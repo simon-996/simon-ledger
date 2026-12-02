@@ -1,0 +1,16 @@
+# 本地归档：合并前三个仓库的 .git 备份，不纳入版本库
+.repo-archive/
+
+# 单仓 worktree 目录
+.worktrees/
+
+# 根目录临时文件与构建产物（各子仓库自己的 .gitignore 继续生效）
+*.log
+*.apk
+release/
+.tmp/
+.maestro/
+.reasonix/
+
+# 真机验证截图
+android-verification/

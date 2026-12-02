@@ -1,0 +1,6 @@
+# Copy to key.properties (ignored by Git), then fill values locally.
+# storeFile is absolute or relative to the android/ directory.
+storeFile=/private/path/to/release.jks
+storePassword=
+keyAlias=
+keyPassword=

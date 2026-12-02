@@ -1,0 +1,42 @@
+spring:
+  profiles:
+    active: dev
+  main:
+    allow-bean-definition-overriding: true
+  jackson:
+    time-zone: GMT+8
+
+mybatis-plus:
+  mapper-locations: classpath:mapper/*xml
+  type-aliases-package: com.simon.ledger.entity
+  configuration:
+    default-statement-timeout: 25000
+
+sa-token:
+  token-name: simon-ledger
+  timeout: -1
+  active-timeout: -1
+  is-concurrent: true
+  is-share: true
+  token-style: uuid
+  is-read-header: true
+  is-read-cookie: false
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+ledger:
+  auth:
+    # Only these TCP peers may supply X-Real-IP / X-Forwarded-For. Add the
+    # reverse-proxy address (or Docker bridge CIDR) when it is not loopback.
+    trusted-proxies: ${LEDGER_AUTH_TRUSTED_PROXIES:127.0.0.1/32,::1/128}
+  ai:
+    daily-user-limit: 30
+    daily-global-limit: 1000
+    concurrent-user-limit: 1
+    concurrent-instance-limit: 4
+  web:
+    allowed-origin-patterns: http://localhost:*,http://127.0.0.1:*,https://ledger.simon996.com,https://admin-ledger.simon996.com,https://ladmin.simon996.com

@@ -1,0 +1,50 @@
+server:
+  port: 18080
+
+spring:
+  datasource:
+    url: jdbc:mysql://YOUR_MYSQL_HOST:3306/simon_ledger?useUnicode=true&characterEncoding=utf8&zeroDateTimeBehavior=convertToNull&useSSL=true&serverTimezone=GMT%2B8&nullCatalogMeansCurrent=true
+    username: YOUR_MYSQL_USERNAME
+    password: YOUR_MYSQL_PASSWORD
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  data:
+    redis:
+      host: YOUR_REDIS_HOST
+      port: 6379
+      password: YOUR_REDIS_PASSWORD
+      timeout: 600ms
+      database: 0
+
+mybatis-plus:
+  configuration:
+    log-impl: org.apache.ibatis.logging.nologging.NoLoggingImpl
+
+sa-token:
+  is-log: false
+  timeout: 604800
+  active-timeout: 86400
+  is-share: false
+
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+
+ledger:
+  auth:
+    # 仅当直连来源属于下列可信代理时才采信 X-Real-IP / X-Forwarded-For。
+    # 若 API 运行在 Docker 容器中并由宿主机 Nginx 反代，请务必填入 Nginx / Docker 网桥网段（如 172.16.0.0/12），
+    # 否则所有用户会共用代理 IP 的限流配额。也可通过环境变量 LEDGER_AUTH_TRUSTED_PROXIES 注入。
+    trusted-proxies: ${LEDGER_AUTH_TRUSTED_PROXIES:127.0.0.1/32,::1/128}
+  ai:
+    daily-user-limit: 30
+    daily-global-limit: 1000
+    daily-image-user-limit: 10
+    daily-image-global-limit: 200
+  # AI provider credentials are read only from server environment variables:
+  # DEEPSEEK_API_KEY, TENCENT_ASR_SECRET_ID, TENCENT_ASR_SECRET_KEY.
+  # TENCENT_OCR_SECRET_ID / TENCENT_OCR_SECRET_KEY are optional and fall back
+  # to the ASR credentials when omitted. Leave their values out of this file.
+  web:
+    allowed-origin-patterns: https://ledger.simon996.com,https://admin-ledger.simon996.com,https://ladmin.simon996.com

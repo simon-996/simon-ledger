@@ -1,0 +1,13 @@
+target/
+logs/
+upload/
+.worktrees/
+
+.idea/
+*.iml
+
+.DS_Store
+
+src/main/resources/application-dev.yml
+src/main/resources/application-prod.yml
+*.env
