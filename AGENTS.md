@@ -1,90 +1,70 @@
-# Simon Ledger Workspace Guidelines (`AGENTS.md`)
+# Simon Ledger 单仓指南（`AGENTS.md`）
 
-This workspace coordinates three independent Git repositories (default branch: `master`):
+一个仓库覆盖三端，默认分支 `master`。三端各自独立构建、独立验证，但同一个功能在同一个分支、同一个 worktree 里改完。
 
-| Repository | Stack | Default Branch | Verification Commands |
-| --- | --- | --- | --- |
-| `simon_ledger_flutter/` | Flutter client | `master` | `flutter analyze --no-fatal-infos`, `flutter test` |
-| `simon-ledger-api/` | Spring Boot 3.5 / Java 21 (Maven) | `master` | `mvn test` |
-| `simon-ledger-admin/` | React 19 + Vite + Vitest | `master` | `npm run lint`, `npm test`, `npm run build` |
+| 目录 | 技术栈 | 验证命令 |
+| --- | --- | --- |
+| `simon_ledger_flutter/` | Flutter 客户端 | `flutter analyze --no-fatal-infos`、`flutter test` |
+| `simon-ledger-api/` | Spring Boot 3.5 / Java 21（Maven） | `mvn test` |
+| `simon-ledger-admin/` | React 19 + Vite + Vitest | `npm run lint`、`npm test`、`npm run build` |
 
-All three repositories already list `.worktrees/` in `.gitignore` and contain their own repo-level `AGENTS.md`.
+## 1. 分支与 worktree
 
----
+功能、修复、性能优化、重构都走独立分支 + worktree，保证主工作区的 `master` 始终干净可发布。
 
-## 1. Branch & Worktree Workflow (Required by Default)
+1. 分支命名：`feat/<slug>`、`fix/<slug>`、`perf/<slug>`、`refactor/<slug>`、`docs/<slug>`。`<slug>` 保持短小，避免 Windows 路径过长。
+2. 在仓库根目录建一次即可，三端共用同一个 worktree：
 
-Every feature, bug fix, performance change, or refactor MUST be developed in an isolated branch and `git worktree` so the primary checkout stays clean on `master` and parallel tasks do not collide.
-
-1. **Keep the primary checkout clean on `master`**
-   - Do not implement feature/fix code directly on `master` in the primary checkout.
-   - Narrow exemption: tiny, single-file doc/typo/config tweaks with no concurrent work may be edited directly only if explicitly agreed by the user.
-2. **Branch naming**
-   - `feat/<short-slug>` — new features
-   - `fix/<short-slug>` — bug fixes
-   - `perf/<short-slug>` — performance work
-   - `refactor/<short-slug>` — refactoring
-   - `docs/<short-slug>` — standalone documentation
-   - Keep `<short-slug>` concise (e.g., `feat/ledger-export`) to avoid Windows MAX_PATH issues with Gradle/Node paths.
-3. **Create a branch + worktree**
-   From the target repository root:
    ```powershell
-   git fetch origin # when remote is reachable
-   git worktree add -b <type>/<short-slug> .worktrees/<short-slug> master
+   git worktree add -b feat/<slug> .worktrees/<slug> master
    ```
-4. **Cross-repo changes**
-   - When a feature spans multiple repos, use the **same `<type>/<short-slug>` branch name and `.worktrees/<short-slug>` directory name** in every affected repo.
-   - Merge back in dependency order: `simon-ledger-api` first, then `simon_ledger_flutter` and/or `simon-ledger-admin`.
 
----
+   `.worktrees/` 已在根 `.gitignore` 中，不要提交。
+3. 跨端改动（接口 + 客户端）放在同一个分支里，一次提交面覆盖三端；不再需要在多个仓库之间对齐分支名和合并顺序。
 
-## 2. Worktree Environment Setup
+## 2. 新 worktree 的初始化
 
-Untracked/gitignored local configuration and dependency directories are not copied automatically into `.worktrees/<short-slug>`:
+worktree 不会带上被忽略的本地配置和依赖目录，首次进入需要补齐：
 
-- **`simon_ledger_flutter/`**:
-  - Run `flutter pub get` inside the worktree before testing or building.
-  - Copy/link `android/local.properties` (and `android/key.properties` if release signing is needed) into the worktree when running Android/Gradle tasks.
-- **`simon-ledger-admin/`**:
-  - Run `npm ci` inside the worktree before running `lint`, `test`, or `build`.
-  - Copy `.env.local` if local dev environment variables are needed.
-- **`simon-ledger-api/`**:
-  - Maven shares the local `~/.m2` cache automatically across worktrees.
+- **`simon_ledger_flutter/`**：`flutter pub get`；跑 Android / Gradle 任务时把 `android/local.properties` 从主工作区复制过来，发布签名再补 `android/key.properties`。
+- **`simon-ledger-admin/`**：`npm ci`；需要本地环境变量时复制 `.env.local`。
+- **`simon-ledger-api/`**：直接 `mvn test`，本地 `~/.m2` 缓存跨 worktree 共享。
 
----
+## 3. 合并前的验证
 
-## 3. Testing, Sync & Merge Gate
+1. 新增行为要有测试覆盖：正常路径、边界情况、回归护栏。
+2. 在 worktree 里同步最新 `master`：
 
-Before merging any branch back into `master`:
-
-1. **Test coverage**: Add or update automated tests covering new behavior, edge cases, and regression guards.
-2. **Sync latest `master` inside the worktree**:
    ```powershell
-   git fetch origin # if available
+   git fetch origin
    git merge master
    ```
-   Resolve any merge conflicts in the worktree (never blindly overwrite).
-3. **Run full verification after syncing `master`**:
-   - `simon_ledger_flutter`: `flutter analyze --no-fatal-infos` and `flutter test` (if unrelated pre-existing failures exist, verify they already fail identically on `master` and document them).
-   - `simon-ledger-api`: `mvn test`.
-   - `simon-ledger-admin`: `npm run lint`, `npm test`, and `npm run build`.
 
----
+   冲突在 worktree 里解决，不要盲目覆盖。
+3. 同步后按改动范围跑验证，跨端改动三端全跑：
+   - `simon_ledger_flutter`：`flutter analyze --no-fatal-infos` 与 `flutter test`（若存在无关的历史失败，先确认在 `master` 上同样失败并记录）
+   - `simon-ledger-api`：`mvn test`
+   - `simon-ledger-admin`：`npm run lint`、`npm test`、`npm run build`
 
-## 4. Merge Back & Cleanup (Mandatory)
+## 4. 合并与清理
 
-Once verified green in the worktree:
+验证全绿后回主工作区合并并立即清理：
 
-1. Return to the primary checkout on `master` and merge the feature branch:
-   ```powershell
-   git checkout master
-   git merge --no-ff <type>/<short-slug> # or fast-forward after syncing master
-   ```
-   If any conflict resolution happened during merge, re-run verification on `master`.
-2. Clean up the worktree and merged branch immediately:
-   ```powershell
-   git worktree remove .worktrees/<short-slug>
-   git worktree prune
-   git branch -d <type>/<short-slug>
-   ```
-3. Keep repositories clean: do not leave temporary `.log` files, dangling `.worktrees/*` folders, or unmerged stale local branches behind.
+```powershell
+git checkout master
+git merge --no-ff feat/<slug>    # 同步后也可 fast-forward
+git worktree remove .worktrees/<slug>
+git worktree prune
+git branch -d feat/<slug>
+```
+
+合并过程中解过冲突的，回到 `master` 后重跑对应验证。仓库里不留临时 `.log`、悬空 `.worktrees/*` 目录和未合并的本地分支。
+
+## 5. 部署
+
+- Admin：`./deploy_admin.sh`，默认构建 `simon-ledger-admin/` 并发布到 `simon996.com:/apps/simon_ledger`；远端脚本由 `deploy_admin_server.sh` 维护。
+- 三端的 `Dockerfile`、`nginx.conf`、`.dockerignore` 各自放在自己的目录下，不共用。
+
+## 6. 仓库来源
+
+本仓库由原来的 `simon_ledger_flutter`、`simon-ledger-api`、`simon-ledger-admin` 三个仓库合并而来，合并时未保留逐条提交历史。三个旧仓库在 GitHub 上保留为归档，只作查阅。

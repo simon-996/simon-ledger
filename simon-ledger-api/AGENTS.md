@@ -1,18 +1,19 @@
 # Simon Ledger API Guidelines (`AGENTS.md`)
 
-Stack: Spring Boot 3.5 / Java 21 / Maven. Default branch: `master`. `.worktrees/` is already ignored in `.gitignore`.
+Stack: Spring Boot 3.5 / Java 21 / Maven. This directory is part of the `simon-ledger` monorepo: branches and worktrees are managed once at the repo root (see the root `AGENTS.md`), where `.worktrees/` lives and is already ignored.
 
 ## 1. Branch & Worktree Workflow (Required by Default)
 
 Do not develop features, fixes, or refactors directly on `master` in the primary checkout. Isolate each task in its own branch and worktree (tiny single-file doc/typo tweaks with no concurrent work may be exempted only if explicitly agreed by the user):
 
 ```powershell
+# run at the monorepo root, shared by all three packages
 git fetch origin # when remote is reachable
 git worktree add -b <type>/<short-slug> .worktrees/<short-slug> master
 ```
 
 - **Branch prefixes**: `feat/`, `fix/`, `perf/`, `refactor/`, `docs/`.
-- **Cross-repo coordination**: if the change alters API contracts consumed by `simon_ledger_flutter` or `simon-ledger-admin`, use the same `<type>/<short-slug>` branch and `.worktrees/<short-slug>` directory name across affected repos, and **merge `simon-ledger-api` back to `master` first**.
+- **Cross-package changes**: if the change alters API contracts consumed by `simon_ledger_flutter/` or `simon-ledger-admin/`, make the client-side edits in the same branch and the same worktree, and commit all packages together. No per-repo branch alignment or merge ordering is needed any more.
 
 ## 2. Worktree Environment
 
@@ -32,7 +33,7 @@ Maven shares the local `~/.m2` repository cache across worktrees automatically. 
 
 ## 4. Merge Back & Cleanup (Mandatory)
 
-From the primary checkout on `master`:
+From the monorepo root, on `master`:
 
 ```powershell
 git checkout master
