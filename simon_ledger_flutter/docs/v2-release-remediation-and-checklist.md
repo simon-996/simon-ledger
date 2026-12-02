@@ -14,7 +14,7 @@
 | **R3** | 发版前必改 | `simon_ledger_flutter` | 递增 `pubspec.yaml` 版本号（如 `2.0.9+11` → `2.1.0+12`）并重跑全量校验 | `[x]` |
 | **R4** | 发版前必做 | 三个仓库 | 分别把本地尚未推送的提交 `git push` 到 `origin/master` | `[x]` |
 | **R5** | 发版前必测 | 物理 Android 真机 + 后台 | 插上真实手机安装全量包，临时借用服务器 AI Key（仅内存注入）跑完真机与 AI 实测并重打最终包 | `[x]` R5.1–R5.7 已通过，UI 回归与正式全量 APK 验证完成 |
-| **R6** | 正式上线 SOP | 数据库 → API → Admin → Web → APK | 按不可颠倒的顺序执行 SQL（**含 `010` 和 `011`**）、部署服务并验收 | `[ ]` 等待生产确认，先备份数据库 |
+| **R6** | 正式上线 SOP | 数据库 → API → Admin → Web → APK | 按不可颠倒的顺序执行 SQL（**含 `010` 和 `011`**）、部署服务并验收 | `[ ]` 数据库、API、Admin、Web 已验收，等待正式 APK 真机线上回归 |
 
 ### 执行记录（2026-12-01）
 
@@ -44,7 +44,16 @@
 - Flutter `master` `8d0cbe0` 执行 `flutter build apk --release`，未传 `API_BASE_URL`，未拆 ABI。包名 `com.simon.ledger`，版本 `2.1.0+12`，71,055,711 B，文件 SHA-256 `D33C0982B3F7B7DB6317264DCEBA62F63AD9D2B141F716A65088980A019AB75D`。 发布文件保存在工作区 `release/SimonLedger-2.1.0+12-release.apk`，旁有 `.sha256` 校验文件。
 - `apksigner verify --verbose --print-certs` 通过，证书 SHA-256 `01:C5:65:67:0C:D3:09:FA:59:A5:F5:75:41:63:96:4F:3A:08:E1:E6:1C:45:E4:6D:A5:44:CE:96:1D:F4:19:08` 与 `web/.well-known/assetlinks.json` 一致。`libapp.so` 的 arm64-v8a / armeabi-v7a / x86_64 各含 1 次 `https://ledger-api.simon996.com`、0 次 `http://127.0.0.1:18080`。
 - 设备 Xiaomi 17 Pro（`a46f435c`），深色、字体 `1.15`，用 `wm size 1040x2264` 在 520 dpi 下模拟 320 dp 窄屏。正式包离线复测记账、账本列表、详情、统计、待核对与退出登录弹窗。币种选择器完整显示 CNY / JPY / HKD / THB，窄屏记账币种按钮无溢出，深色操作图标可读。AI 复选框与信息弹窗用同一源码树的 arm64 测试包和本机授权桩验证，覆盖原始宽度与 320 dp，弹窗正文和关闭按钮完整，复选框可切换。沿用已记录的 R5.7 OCR 服务实测。 证据为工作区 `android-verification/19`–`35`，其中 `24`–`28` 来自本机联调包。
-- 已装回正式包、退出临时账号、停止本机授权桩、移除 USB 转发，并恢复屏幕尺寸、字体、深色、息屏/常亮及飞行模式。本轮视觉验证未使用 AI Key。正式包线上联调留在 R6。 R6 等待确认，首项为数据库完整备份。
+- 已装回正式包、退出临时账号、停止本机授权桩、移除 USB 转发，并恢复屏幕尺寸、字体、深色、息屏/常亮及飞行模式。本轮视觉验证未使用 AI Key。正式包线上联调留在 R6。
+
+### R6 生产执行记录（2026-12-02）
+
+- `[x]` 数据库备份。生产服务器 `/apps/simon_ledger/backups/simon_ledger-pre-r6-20261202-184904.sql.gz`，12 张表，48,253 B，权限 `600`。`gzip -t`、SQL 完成标记及同目录 `.sha256` 校验通过。
+- `[x]` `008`–`011` 校验。`currency_rates_to_cny`、`date_precision`（默认 `TIME`）、`split_mode`（默认 `EQUAL`）、`custom_categories` 已存在，`008` 的其他字段也匹配，无需补跑。
+- `[x]` API `0acb561`。`mvn -B -ntp clean package` 通过，684 项中 18 项跳过。首次部署缺少外置生产 YAML，脚本已回滚。服务器按应用 UID 只读挂载与旧配置一致的生产 YAML 后，镜像 `simon_ledger-api:20261202193903-1601667` 通过 `/api/health`、MySQL `SELECT 1` 和 Redis `PING`。已核对可信代理覆盖 Docker 网桥以及 OpenResty 配置的 `X-Real-IP $remote_addr`。
+- `[x]` Admin `babd8db`。lint、26 项测试、build 通过。公网首页、JS、CSS 各与本次产物逐文件 SHA-256 一致，保留已有容器。生产登录后验证用户三态筛选、加入账本数、授权与撤销确认弹窗、用量卡片及审计动作和 IP。两类确认弹窗均已取消。
+- `[x]` Web。使用 Flutter 构建产物和仓库 `Dockerfile`、`nginx.conf` 部署为 `simon_ledger-web:deploy-20261202205120-1603788`。公网发布版本 `1cf8afd0fb24cc2f`，入口 `no-store`、JS 与 OTF Brotli、OTF 类型及 `assetlinks.json` 直出与指纹匹配均通过。
+- `[ ]` 正式 APK 线上回归。`adb -s a46f435c get-state` 返回设备未找到。设备重新连上并登录生产测试账号后，验证有效邀请链接唤起、云端新增及删除测试流水，再分发已校验的 APK。
 
 ---
 
