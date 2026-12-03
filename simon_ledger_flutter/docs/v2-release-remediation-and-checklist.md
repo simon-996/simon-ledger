@@ -14,7 +14,7 @@
 | **R3** | 发版前必改 | `simon_ledger_flutter` | 递增 `pubspec.yaml` 版本号（如 `2.0.9+11` → `2.1.0+12`）并重跑全量校验 | `[x]` |
 | **R4** | 发版前必做 | 三个仓库 | 分别把本地尚未推送的提交 `git push` 到 `origin/master` | `[x]` |
 | **R5** | 发版前必测 | 物理 Android 真机 + 后台 | 插上真实手机安装全量包，临时借用服务器 AI Key（仅内存注入）跑完真机与 AI 实测并重打最终包 | `[x]` R5.1–R5.7 已通过，UI 回归与正式全量 APK 验证完成 |
-| **R6** | 正式上线 SOP | 数据库 → API → Admin → Web → APK | 按不可颠倒的顺序执行 SQL（**含 `010` 和 `011`**）、部署服务并验收 | `[ ]` 数据库、API、Admin、Web 已验收，等待正式 APK 真机线上回归 |
+| **R6** | 正式上线 SOP | 数据库 → API → Admin → Web → APK | 按不可颠倒的顺序执行 SQL（**含 `010` 和 `011`**）、部署服务并验收 | `[ ]` 生产服务和正式 APK 云端读写已验收，待真机 App Links 自动唤起通过 |
 
 ### 执行记录（2026-12-01）
 
@@ -53,7 +53,15 @@
 - `[x]` API `0acb561`。`mvn -B -ntp clean package` 通过，684 项中 18 项跳过。首次部署缺少外置生产 YAML，脚本已回滚。服务器按应用 UID 只读挂载与旧配置一致的生产 YAML 后，镜像 `simon_ledger-api:20261202193903-1601667` 通过 `/api/health`、MySQL `SELECT 1` 和 Redis `PING`。已核对可信代理覆盖 Docker 网桥以及 OpenResty 配置的 `X-Real-IP $remote_addr`。
 - `[x]` Admin `babd8db`。lint、26 项测试、build 通过。公网首页、JS、CSS 各与本次产物逐文件 SHA-256 一致，保留已有容器。生产登录后验证用户三态筛选、加入账本数、授权与撤销确认弹窗、用量卡片及审计动作和 IP。两类确认弹窗均已取消。
 - `[x]` Web。使用 Flutter 构建产物和仓库 `Dockerfile`、`nginx.conf` 部署为 `simon_ledger-web:deploy-20261202205120-1603788`。公网发布版本 `1cf8afd0fb24cc2f`，入口 `no-store`、JS 与 OTF Brotli、OTF 类型及 `assetlinks.json` 直出与指纹匹配均通过。
-- `[ ]` 正式 APK 线上回归。`adb -s a46f435c get-state` 返回设备未找到。设备重新连上并登录生产测试账号后，验证有效邀请链接唤起、云端新增及删除测试流水，再分发已校验的 APK。
+- 2026-12-02 真机暂未连接。2026-12-03 补测结果见下方。
+
+### R6 正式 APK 真机线上补测（2026-12-03）
+
+- `[x]` 已安装产物。对 `adb -s a46f435c shell pm path` 返回的 APK 执行 `sha256sum`，与正式发布文件一致。设备为 Xiaomi 17 Pro，Android 17，App 版本为 `2.1.0+12`。
+- `[x]` 生产云端读写。通过正式 APK 注册并登录专用测试账号，创建多端测试账本 `r6smoke1203`。新增 CNY 1.00 餐饮支出后，生产库读到 1 条活跃流水。App 删除并刷新同步后，生产库读到 0 条活跃流水和 1 条软删除流水。截图在工作区 `android-verification/37`–`38`。
+- `[x]` 邀请确认页。给测试账本生成一条仅查看、限用一次的有效邀请。临时在 Android 打开支持的链接设置中选中生产域名后，从手机 Edge 点击链接，按浏览器提示打开正式 APK，显示该测试账本的加入确认页。已撤销邀请，生产库确认没有活跃邀请、没有加入。截图在工作区 `android-verification/41`–`43`。
+- `[ ]` App Links 自动验收。公网 `assetlinks.json` 直接返回 200，证书匹配，Google Digital Asset Links 返回 `linked=true`。真机通过移动数据和已保存的 Wi‑Fi 分别运行 `pm verify-app-links --re-verify`，`pm get-app-links` 均返回设备验证器错误 `1024`。默认设置下从 Edge 点击有效链接进入 Web，见 `android-verification/40`。保留此项待通过后再分发 APK。
+- 手机已退出测试账号，恢复链接选择、Wi‑Fi、输入法和息屏设置。已停止本机链接测试页并移除 USB 转发。
 
 ---
 
