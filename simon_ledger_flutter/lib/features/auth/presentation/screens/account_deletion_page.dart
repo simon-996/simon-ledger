@@ -82,7 +82,7 @@ class _AccountDeletionPageState extends ConsumerState<AccountDeletionPage> {
     final colorScheme = Theme.of(context).colorScheme;
     return AppBackdrop(
       child: Scaffold(
-        backgroundColor: Colors.transparent,
+        backgroundColor: AppPalette.transparent,
         appBar: AppBar(title: const Text('注销账号')),
         body: AppContentFrame(
           child: _loading

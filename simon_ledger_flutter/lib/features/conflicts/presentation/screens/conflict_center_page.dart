@@ -21,7 +21,7 @@ class ConflictCenterPage extends ConsumerWidget {
 
     return AppBackdrop(
       child: Scaffold(
-        backgroundColor: Colors.transparent,
+        backgroundColor: AppPalette.transparent,
         appBar: AppBar(title: const Text('待核对')),
         body: AppContentFrame(
           child: recordsAsync.when(
@@ -305,7 +305,7 @@ class _ConflictRecordTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     return Material(
-      color: Colors.transparent,
+      color: AppPalette.transparent,
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(
           horizontal: AppSpace.controlInset,

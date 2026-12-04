@@ -1646,7 +1646,7 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
                                 showModalBottomSheet<void>(
                                   context: context,
                                   isScrollControlled: true,
-                                  backgroundColor: Colors.transparent,
+                                  backgroundColor: AppPalette.transparent,
                                   builder: (context) => TransactionDetailSheet(
                                     transaction: record,
                                     peoplePool:

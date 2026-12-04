@@ -308,7 +308,7 @@ class _ProfileAvatarChoice extends StatelessWidget {
             border: Border.all(color: borderColor),
           ),
           child: Material(
-            color: Colors.transparent,
+            color: AppPalette.transparent,
             borderRadius: AppBorderRadius.control,
             clipBehavior: Clip.antiAlias,
             child: InkWell(

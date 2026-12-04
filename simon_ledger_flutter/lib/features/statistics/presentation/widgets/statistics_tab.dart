@@ -326,11 +326,11 @@ class _StatisticsTabState extends ConsumerState<StatisticsTab> {
         children: [
           Padding(
             padding: EdgeInsets.fromLTRB(
-              MediaQuery.sizeOf(context).width < 380
+              MediaQuery.sizeOf(context).width < AppLayout.compactBreakpoint
                   ? AppSpace.sm
                   : AppTheme.pagePadding,
               AppSpace.page,
-              MediaQuery.sizeOf(context).width < 380
+              MediaQuery.sizeOf(context).width < AppLayout.compactBreakpoint
                   ? AppSpace.sm
                   : AppTheme.pagePadding,
               AppSpace.md,
@@ -825,7 +825,7 @@ class _StatisticsTabState extends ConsumerState<StatisticsTab> {
                                     await showModalBottomSheet<bool>(
                                       context: context,
                                       isScrollControlled: true,
-                                      backgroundColor: Colors.transparent,
+                                      backgroundColor: AppPalette.transparent,
                                       builder: (context) =>
                                           TransactionDetailSheet(
                                             transaction: t,
@@ -1570,7 +1570,8 @@ class _StatsFilterPanel extends StatelessWidget {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final stackHeader = constraints.maxWidth < 380 || largeText;
+        final stackHeader =
+            constraints.maxWidth < AppLayout.compactBreakpoint || largeText;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [

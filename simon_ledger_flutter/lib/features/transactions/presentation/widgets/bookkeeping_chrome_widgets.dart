@@ -315,7 +315,7 @@ class _QuickEntryHeader extends StatelessWidget {
           ? colorScheme.error.withValues(alpha: 0.72)
           : AppColors.of(context).cardBorder,
       child: Material(
-        color: Colors.transparent,
+        color: AppPalette.transparent,
         borderRadius: AppBorderRadius.card,
         clipBehavior: Clip.antiAlias,
         child: InkWell(

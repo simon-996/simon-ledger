@@ -43,7 +43,7 @@ class _LedgerMembersPageState extends ConsumerState<LedgerMembersPage> {
     final currentUser = ref.watch(currentUserProvider).value;
     return AppBackdrop(
       child: Scaffold(
-        backgroundColor: Colors.transparent,
+        backgroundColor: AppPalette.transparent,
         appBar: AppBar(
           title: Text(_role == 'owner' ? '成员管理 · 群主' : '成员管理'),
           actions: [

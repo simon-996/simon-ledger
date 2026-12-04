@@ -24,6 +24,7 @@ abstract final class AppPalette {
   static const settlement = Color(0xFF5B4BE0);
   static const onSettlement = Color(0xFFFFFFFF);
   static const settlementContainer = Color(0xFFF3F1FF);
+  static const transparent = Color(0x00000000);
   static const success = Color(0xFF15803D);
   static const successContainer = Color(0xFFECFDF3);
   static const background = Color(0xFFF4F5F8);

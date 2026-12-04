@@ -317,7 +317,7 @@ class _LedgerListTabState extends ConsumerState<LedgerListTab> {
               end: 8,
             ).evaluate(animation);
             return Material(
-              color: Colors.transparent,
+              color: AppPalette.transparent,
               elevation: elevation,
               borderRadius: AppBorderRadius.card,
               child: child,
@@ -817,7 +817,7 @@ class _LedgerCard extends StatelessWidget {
           ],
         ),
         child: Material(
-          color: Colors.transparent,
+          color: AppPalette.transparent,
           borderRadius: cardRadius,
           clipBehavior: Clip.antiAlias,
           child: InkWell(
@@ -924,7 +924,7 @@ class _LedgerCard extends StatelessWidget {
                                 position: PopupMenuPosition.under,
                                 offset: const Offset(0, 8),
                                 color: colorScheme.surface,
-                                surfaceTintColor: Colors.transparent,
+                                surfaceTintColor: AppPalette.transparent,
                                 elevation: 8,
                                 clipBehavior: Clip.antiAlias,
                                 shape: RoundedRectangleBorder(
@@ -1350,7 +1350,7 @@ class _LedgerInfoDialog extends StatelessWidget {
         vertical: AppSpace.xl,
       ),
       backgroundColor: colorScheme.surface,
-      surfaceTintColor: Colors.transparent,
+      surfaceTintColor: AppPalette.transparent,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: AppBorderRadius.dialog,

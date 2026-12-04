@@ -16,7 +16,7 @@ class AppearanceSettingsPage extends ConsumerWidget {
     final colorScheme = Theme.of(context).colorScheme;
     return AppBackdrop(
       child: Scaffold(
-        backgroundColor: Colors.transparent,
+        backgroundColor: AppPalette.transparent,
         appBar: AppBar(title: const Text('外观设置')),
         body: AppContentFrame(
           maxWidth: AppLayout.compactWidth,

@@ -79,7 +79,7 @@ class _ConflictDetailPageState extends ConsumerState<ConflictDetailPage> {
     }
     return AppBackdrop(
       child: Scaffold(
-        backgroundColor: Colors.transparent,
+        backgroundColor: AppPalette.transparent,
         appBar: AppBar(title: Text('${_entityLabel(_record.entityType)}待核对')),
         body: AppContentFrame(
           child: ConflictDetailContent(

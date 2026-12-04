@@ -1373,7 +1373,7 @@ class _PersonSelectTile extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
 
     return Material(
-      color: Colors.transparent,
+      color: AppPalette.transparent,
       child: InkWell(
         borderRadius: AppBorderRadius.control,
         onTap: onTap,

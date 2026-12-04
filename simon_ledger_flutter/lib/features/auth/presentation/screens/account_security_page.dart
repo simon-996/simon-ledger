@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:simon_ledger_flutter/core/theme/app_tokens.dart';
+import 'package:simon_ledger_flutter/core/theme/app_theme.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/di/providers.dart';
@@ -17,7 +17,7 @@ class AccountSecurityPage extends ConsumerWidget {
     final colorScheme = Theme.of(context).colorScheme;
     return AppBackdrop(
       child: Scaffold(
-        backgroundColor: Colors.transparent,
+        backgroundColor: AppPalette.transparent,
         appBar: AppBar(title: const Text('账号与安全')),
         body: AppContentFrame(
           child: ListView(
@@ -64,7 +64,7 @@ class AccountSecurityPage extends ConsumerWidget {
                   ),
                 ),
                 child: Material(
-                  color: Colors.transparent,
+                  color: AppPalette.transparent,
                   child: ListTile(
                     key: const ValueKey('account-deletion-entry'),
                     contentPadding: const EdgeInsets.symmetric(
@@ -136,7 +136,7 @@ class _SecurityCard extends StatelessWidget {
         border: Border.all(color: colorScheme.outlineVariant),
       ),
       child: Material(
-        color: Colors.transparent,
+        color: AppPalette.transparent,
         child: ListTile(
           contentPadding: const EdgeInsets.symmetric(
             horizontal: AppSpace.lg,

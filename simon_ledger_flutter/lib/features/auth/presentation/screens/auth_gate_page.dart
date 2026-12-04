@@ -19,7 +19,7 @@ class AuthGatePage extends StatelessWidget {
       appBar: AppBar(
         title: const Text('登录后加入账本'),
         backgroundColor: colorScheme.surface,
-        surfaceTintColor: Colors.transparent,
+        surfaceTintColor: AppPalette.transparent,
       ),
       body: SafeArea(
         child: AppContentFrame(

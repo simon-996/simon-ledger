@@ -133,7 +133,7 @@ class _AppearanceSettingsCard extends ConsumerWidget {
         border: Border.all(color: colorScheme.outlineVariant),
       ),
       child: Material(
-        color: Colors.transparent,
+        color: AppPalette.transparent,
         child: ListTile(
           key: const ValueKey('account-appearance-entry'),
           contentPadding: const EdgeInsets.symmetric(
@@ -171,7 +171,7 @@ class _AccountSecurityCard extends StatelessWidget {
         border: Border.all(color: colorScheme.outlineVariant),
       ),
       child: Material(
-        color: Colors.transparent,
+        color: AppPalette.transparent,
         child: ListTile(
           key: const ValueKey('account-security-entry'),
           contentPadding: const EdgeInsets.symmetric(

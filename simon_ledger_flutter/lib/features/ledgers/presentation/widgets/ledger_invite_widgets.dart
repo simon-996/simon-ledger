@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:simon_ledger_flutter/core/widgets/app_buttons.dart';
-import 'package:simon_ledger_flutter/core/theme/app_tokens.dart';
+import 'package:simon_ledger_flutter/core/theme/app_theme.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
@@ -614,7 +614,7 @@ class _LedgerInviteJoinPageState extends ConsumerState<LedgerInviteJoinPage> {
 
     return AppBackdrop(
       child: Scaffold(
-        backgroundColor: Colors.transparent,
+        backgroundColor: AppPalette.transparent,
         appBar: AppBar(title: const Text('账本邀请')),
         body: SafeArea(
           child: Center(

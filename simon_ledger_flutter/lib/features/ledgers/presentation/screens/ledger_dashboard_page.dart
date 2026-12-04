@@ -667,7 +667,7 @@ class _LedgerDashboardPageState extends ConsumerState<LedgerDashboardPage> {
 
     return AppBackdrop(
       child: Scaffold(
-        backgroundColor: Colors.transparent,
+        backgroundColor: AppPalette.transparent,
         appBar: AppBar(
           centerTitle: true,
           leadingWidth: 64,
@@ -1300,7 +1300,7 @@ class _LedgerDashboardPageState extends ConsumerState<LedgerDashboardPage> {
                                                     context: context,
                                                     isScrollControlled: true,
                                                     backgroundColor:
-                                                        Colors.transparent,
+                                                        AppPalette.transparent,
                                                     builder: (context) =>
                                                         TransactionDetailSheet(
                                                           transaction: t,

@@ -120,7 +120,7 @@ class _TransactionTypeButton extends StatelessWidget {
           ),
         ),
         child: Material(
-          color: Colors.transparent,
+          color: AppPalette.transparent,
           borderRadius: AppBorderRadius.sm,
           clipBehavior: Clip.antiAlias,
           child: InkWell(
@@ -269,7 +269,7 @@ class _PaymentModeOption extends StatelessWidget {
           ),
         ),
         child: Material(
-          color: Colors.transparent,
+          color: AppPalette.transparent,
           borderRadius: AppBorderRadius.sm,
           clipBehavior: Clip.antiAlias,
           child: InkWell(
@@ -477,7 +477,7 @@ class _AddCategoryQuickItem extends StatelessWidget {
           borderRadius: AppBorderRadius.sm,
         ),
         child: Material(
-          color: Colors.transparent,
+          color: AppPalette.transparent,
           child: InkWell(
             borderRadius: AppBorderRadius.sm,
             onTap: onTap,
@@ -671,7 +671,7 @@ class _CategoryQuickItem extends StatelessWidget {
           ),
         ),
         child: Material(
-          color: Colors.transparent,
+          color: AppPalette.transparent,
           borderRadius: AppBorderRadius.sm,
           clipBehavior: Clip.antiAlias,
           child: InkWell(

@@ -180,7 +180,7 @@ class _HomePageState extends ConsumerState<HomePage> {
 
         return AppBackdrop(
           child: Scaffold(
-            backgroundColor: Colors.transparent,
+            backgroundColor: AppPalette.transparent,
             resizeToAvoidBottomInset: false,
             extendBody: !wide,
             body: SafeArea(
