@@ -1,8 +1,9 @@
+import 'dart:ui' show Tristate;
+
 import 'package:flutter/material.dart';
 import 'package:country_flags/country_flags.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simon_ledger_flutter/core/theme/app_theme.dart';
-import 'package:simon_ledger_flutter/core/widgets/app_glass.dart';
 import 'package:simon_ledger_flutter/core/widgets/currency_widgets.dart';
 import 'package:simon_ledger_flutter/features/transactions/presentation/widgets/transaction_form_components.dart';
 
@@ -269,30 +270,192 @@ void main() {
     expect(selected, 'GBP');
   });
 
-  testWidgets('transaction form options use crystal lenses', (tester) async {
+  testWidgets('choice selectors share a solid selected contract', (
+    tester,
+  ) async {
+    for (final theme in [AppTheme.lightTheme, AppTheme.darkTheme]) {
+      var paymentTaps = 0;
+      var currencyTaps = 0;
+      var categoryTaps = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: theme,
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: Column(
+                children: [
+                  PaymentModePanel(
+                    paidByPerson: false,
+                    description: '共同承担',
+                    onChanged: (_) => paymentTaps++,
+                  ),
+                  CurrencySelector(
+                    currencies: const ['CNY', 'USD'],
+                    selectedCurrency: 'CNY',
+                    onChanged: (_) => currencyTaps++,
+                  ),
+                  CategorySelector(
+                    categories: const ['餐饮', '交通'],
+                    selectedCategory: '餐饮',
+                    isIncome: false,
+                    onChanged: (_) => categoryTaps++,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.pumpAndSettle();
+      final scheme = theme.colorScheme;
+      final accent = scheme.primary;
+      final cases = <(ValueKey<String>, bool, Color)>[
+        (const ValueKey('payment-mode-option-共同支出'), true, accent),
+        (const ValueKey('payment-mode-option-个人垫付'), false, accent),
+        (const ValueKey('currency-option-CNY'), true, accent),
+        (const ValueKey('currency-option-USD'), false, accent),
+        (
+          const ValueKey('category-option-餐饮'),
+          true,
+          AppColors.of(tester.element(find.byType(CategorySelector))).expense,
+        ),
+        (
+          const ValueKey('category-option-交通'),
+          false,
+          AppColors.of(tester.element(find.byType(CategorySelector))).expense,
+        ),
+      ];
+      for (final (key, selected, caseAccent) in cases) {
+        final option = tester.widget<AnimatedContainer>(find.byKey(key));
+        final decoration = option.decoration! as BoxDecoration;
+        final side = decoration.border! as Border;
+        final expectedBackground = selected
+            ? Color.alphaBlend(
+                caseAccent.withValues(alpha: 0.10),
+                scheme.surfaceContainerLowest,
+              )
+            : scheme.surfaceContainerLow;
+        expect(
+          decoration.color,
+          expectedBackground,
+          reason: '$key ${theme.brightness} background',
+        );
+        expect(
+          decoration.color!.a,
+          1,
+          reason: '$key ${theme.brightness} must stay opaque',
+        );
+        expect(
+          side.top.color,
+          selected
+              ? caseAccent.withValues(alpha: 0.55)
+              : scheme.outlineVariant.withValues(alpha: 0.72),
+          reason: '$key ${theme.brightness} border',
+        );
+        expect(
+          side.top.width,
+          selected ? 1.2 : 1,
+          reason: '$key ${theme.brightness} border width',
+        );
+        final semantics = tester.getSemantics(find.byKey(key));
+        expect(
+          semantics.flagsCollection.isSelected,
+          selected ? Tristate.isTrue : Tristate.isFalse,
+          reason: '$key ${theme.brightness} semantics',
+        );
+      }
+
+      await tester.tap(find.byKey(const ValueKey('payment-mode-option-个人垫付')));
+      await tester.tap(find.byKey(const ValueKey('currency-option-USD')));
+      await tester.tap(find.byKey(const ValueKey('category-option-交通')));
+      await tester.pumpAndSettle();
+      expect(paymentTaps, 1);
+      expect(currencyTaps, 1);
+      expect(categoryTaps, 1);
+      expect(tester.takeException(), isNull);
+    }
+  });
+
+  testWidgets('transaction type options use solid selected surfaces', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.lightTheme,
         home: Scaffold(
-          body: SingleChildScrollView(
-            child: Column(
+          body: TransactionTypeSelector(selectedType: 0, onChanged: (_) {}),
+        ),
+      ),
+    );
+
+    final scheme = AppTheme.lightTheme.colorScheme;
+    final cases = <(ValueKey<String>, bool, Color)>[
+      (
+        const ValueKey('transaction-type-option-0'),
+        true,
+        AppColors.light.expense,
+      ),
+      (
+        const ValueKey('transaction-type-option-1'),
+        false,
+        AppColors.light.income,
+      ),
+      (
+        const ValueKey('transaction-type-option-2'),
+        false,
+        AppColors.light.settlement,
+      ),
+    ];
+    for (final (key, selected, accent) in cases) {
+      final option = tester.widget<AnimatedContainer>(find.byKey(key));
+      final decoration = option.decoration! as BoxDecoration;
+      final side = decoration.border! as Border;
+      expect(
+        decoration.color,
+        selected
+            ? Color.alphaBlend(
+                accent.withValues(alpha: 0.10),
+                scheme.surfaceContainerLowest,
+              )
+            : scheme.surfaceContainerLow,
+        reason: '$key background',
+      );
+      expect(
+        side.top.color,
+        selected
+            ? accent.withValues(alpha: 0.55)
+            : scheme.outlineVariant.withValues(alpha: 0.72),
+        reason: '$key border',
+      );
+      final semantics = tester.getSemantics(find.byKey(key));
+      expect(
+        semantics.flagsCollection.isSelected,
+        selected ? Tristate.isTrue : Tristate.isFalse,
+        reason: '$key semantics',
+      );
+    }
+  });
+
+  testWidgets('save button fills loose switcher constraints in every state', (
+    tester,
+  ) async {
+    Widget host({required bool loading}) => MaterialApp(
+      theme: AppTheme.lightTheme,
+      home: Scaffold(
+        body: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 18),
+          child: SizedBox(
+            width: 354,
+            child: Stack(
+              alignment: Alignment.center,
               children: [
-                TransactionTypeSelector(selectedType: 0, onChanged: (_) {}),
-                PaymentModePanel(
-                  paidByPerson: false,
-                  description: '共同承担',
-                  onChanged: (_) {},
-                ),
-                CurrencySelector(
-                  currencies: const ['CNY', 'USD'],
-                  selectedCurrency: 'CNY',
-                  onChanged: (_) {},
-                ),
-                CategorySelector(
-                  categories: const ['餐饮', '交通'],
-                  selectedCategory: '餐饮',
-                  isIncome: false,
-                  onChanged: (_) {},
+                TransactionSaveButton(
+                  key: const ValueKey('save-button'),
+                  onPressed: loading ? null : () {},
+                  loading: loading,
+                  readyLabel: '保存记账',
+                  loadingLabel: '准备中',
                 ),
               ],
             ),
@@ -301,19 +464,61 @@ void main() {
       ),
     );
 
-    for (final (key, selected) in [
-      (ValueKey('transaction-type-option-0'), true),
-      (ValueKey('transaction-type-option-1'), false),
-      (ValueKey('payment-mode-option-共同支出'), true),
-      (ValueKey('payment-mode-option-个人垫付'), false),
-      (ValueKey('currency-option-CNY'), true),
-      (ValueKey('currency-option-USD'), false),
-      (ValueKey('category-option-餐饮'), true),
-      (ValueKey('category-option-交通'), false),
-    ]) {
-      final option = tester.widget<AppLiquidLens>(find.byKey(key));
-      expect(option.selected, selected, reason: '$key');
-    }
+    await tester.pumpWidget(host(loading: true));
+    final loadingWidth = tester
+        .getSize(find.byKey(const ValueKey('save-button')))
+        .width;
+    expect(loadingWidth, 354);
+
+    await tester.pumpWidget(host(loading: false));
+    await tester.pump();
+    expect(
+      tester.getSize(find.byKey(const ValueKey('save-button'))).width,
+      loadingWidth,
+    );
+  });
+
+  testWidgets('save spinner follows accent-theme disabled colors', (
+    tester,
+  ) async {
+    final base = AppTheme.lightTheme;
+    final scheme = base.colorScheme;
+    final accentTheme = base.copyWith(
+      filledButtonTheme: FilledButtonThemeData(
+        style: base.filledButtonTheme.style!.copyWith(
+          backgroundColor: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.disabled)
+                ? scheme.surfaceContainerHighest
+                : AppColors.light.expense,
+          ),
+          foregroundColor: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.disabled)
+                ? scheme.onSurfaceVariant
+                : Colors.white,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: accentTheme,
+        home: Scaffold(
+          body: Center(
+            child: TransactionSaveButton(
+              onPressed: null,
+              loading: true,
+              readyLabel: '保存记账',
+              loadingLabel: '准备中',
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final spinner = tester.widget<CircularProgressIndicator>(
+      find.byType(CircularProgressIndicator),
+    );
+    expect(spinner.color, scheme.onSurfaceVariant);
   });
 
   testWidgets('category selector exposes a custom category action', (
@@ -363,5 +568,79 @@ void main() {
       find.byKey(const ValueKey('category-option-add')).hitTestable(),
       findsOneWidget,
     );
+  });
+
+  testWidgets('selectors stay usable at 280dp and 1.8x text', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(280, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    var paymentTaps = 0;
+    var currencyTaps = 0;
+    var categoryTaps = 0;
+    var typeTaps = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(
+            context,
+          ).copyWith(textScaler: const TextScaler.linear(1.8)),
+          child: child!,
+        ),
+        home: Scaffold(
+          body: SingleChildScrollView(
+            padding: const EdgeInsets.all(AppSpace.md),
+            child: Column(
+              children: [
+                TransactionTypeSelector(
+                  selectedType: 0,
+                  onChanged: (_) => typeTaps++,
+                ),
+                PaymentModePanel(
+                  paidByPerson: false,
+                  description: '共同承担',
+                  onChanged: (_) => paymentTaps++,
+                ),
+                CurrencySelector(
+                  currencies: const ['CNY', 'USD'],
+                  selectedCurrency: 'CNY',
+                  onChanged: (_) => currencyTaps++,
+                ),
+                CategorySelector(
+                  categories: const ['餐饮', '交通'],
+                  selectedCategory: '餐饮',
+                  isIncome: false,
+                  onChanged: (_) => categoryTaps++,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    for (final key in [
+      const ValueKey('transaction-type-option-1'),
+      const ValueKey('payment-mode-option-个人垫付'),
+      const ValueKey('currency-option-USD'),
+      const ValueKey('category-option-交通'),
+    ]) {
+      final rect = tester.getRect(find.byKey(key));
+      expect(rect.right, lessThanOrEqualTo(280), reason: '$key');
+      expect(rect.height, greaterThanOrEqualTo(44), reason: '$key');
+    }
+
+    await tester.tap(find.byKey(const ValueKey('transaction-type-option-1')));
+    await tester.tap(find.byKey(const ValueKey('payment-mode-option-个人垫付')));
+    await tester.tap(find.byKey(const ValueKey('currency-option-USD')));
+    await tester.tap(find.byKey(const ValueKey('category-option-交通')));
+    await tester.pumpAndSettle();
+    expect(typeTaps, 1);
+    expect(paymentTaps, 1);
+    expect(currencyTaps, 1);
+    expect(categoryTaps, 1);
+    expect(tester.takeException(), isNull);
   });
 }

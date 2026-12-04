@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/app_buttons.dart';
 import '../../../../core/widgets/app_components.dart';
-import '../../../../core/widgets/app_glass.dart';
 import '../../../../core/widgets/currency_widgets.dart';
 
 export 'transaction_split_summary.dart';
@@ -84,49 +83,71 @@ class _TransactionTypeButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
     final accent = transactionAccentColor(context, value);
-    final mutedColor = colorScheme.onSurfaceVariant;
+    final mutedColor = AppSelectionStyles.foreground(
+      context,
+      selected: selected,
+      accent: accent,
+    );
+    final background = AppSelectionStyles.background(
+      context,
+      selected: selected,
+      accent: accent,
+    );
+    final borderColor = AppSelectionStyles.border(
+      context,
+      selected: selected,
+      accent: accent,
+    );
 
     return Semantics(
       button: true,
       selected: selected,
-      child: AppLiquidLens(
+      child: AnimatedContainer(
         key: ValueKey('transaction-type-option-$value'),
-        selected: selected,
-        borderRadius: 12,
-        child: SizedBox(
-          height: 48,
-          child: Material(
-            color: Colors.transparent,
-            child: InkWell(
-              borderRadius: AppBorderRadius.sm,
-              onTap: selected ? null : () => onChanged(value),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(icon, size: 20, color: selected ? accent : mutedColor),
-                  const SizedBox(width: 8),
-                  Flexible(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpace.xs,
-                      ),
-                      child: Text(
-                        label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                          color: selected ? accent : mutedColor,
-                          fontWeight: selected
-                              ? AppTheme.emphasisWeight
-                              : FontWeight.w500,
-                        ),
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : AppMotion.fast,
+        curve: AppMotion.standard,
+        height: 48,
+        decoration: BoxDecoration(
+          color: background,
+          borderRadius: AppBorderRadius.sm,
+          border: Border.all(
+            color: borderColor,
+            width: AppSelectionStyles.borderWidth(selected: selected),
+          ),
+        ),
+        child: Material(
+          color: Colors.transparent,
+          borderRadius: AppBorderRadius.sm,
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: selected ? null : () => onChanged(value),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(icon, size: 20, color: selected ? accent : mutedColor),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpace.xs,
+                    ),
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                        color: selected ? accent : mutedColor,
+                        fontWeight: selected
+                            ? AppTheme.emphasisWeight
+                            : FontWeight.w500,
                       ),
                     ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),
@@ -211,47 +232,66 @@ class _PaymentModeOption extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final mutedColor = colorScheme.onSurfaceVariant;
+    final accent = colorScheme.primary;
+    final mutedColor = AppSelectionStyles.foreground(
+      context,
+      selected: selected,
+      accent: accent,
+    );
+    final background = AppSelectionStyles.background(
+      context,
+      selected: selected,
+      accent: accent,
+    );
+    final borderColor = AppSelectionStyles.border(
+      context,
+      selected: selected,
+      accent: accent,
+    );
 
     return Semantics(
       button: true,
       selected: selected,
-      child: AppLiquidLens(
+      child: AnimatedContainer(
         key: ValueKey('payment-mode-option-$label'),
-        selected: selected,
-        borderRadius: 12,
-        child: SizedBox(
-          height: 44,
-          child: Material(
-            color: Colors.transparent,
-            borderRadius: AppBorderRadius.sm,
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: onTap,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    icon,
-                    size: 18,
-                    color: selected ? colorScheme.primary : mutedColor,
-                  ),
-                  const SizedBox(width: 7),
-                  Flexible(
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                        color: selected ? colorScheme.primary : mutedColor,
-                        fontWeight: selected
-                            ? AppTheme.emphasisWeight
-                            : FontWeight.w500,
-                      ),
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : AppMotion.fast,
+        curve: AppMotion.standard,
+        constraints: const BoxConstraints(minHeight: 44),
+        decoration: BoxDecoration(
+          color: background,
+          borderRadius: AppBorderRadius.sm,
+          border: Border.all(
+            color: borderColor,
+            width: AppSelectionStyles.borderWidth(selected: selected),
+          ),
+        ),
+        child: Material(
+          color: Colors.transparent,
+          borderRadius: AppBorderRadius.sm,
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(icon, size: 18, color: selected ? accent : mutedColor),
+                const SizedBox(width: 7),
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                      color: selected ? accent : mutedColor,
+                      fontWeight: selected
+                          ? AppTheme.emphasisWeight
+                          : FontWeight.w500,
                     ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),
@@ -594,47 +634,69 @@ class _CategoryQuickItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
     final accent = transactionAccentColor(context, isIncome ? 1 : 0);
-    final mutedColor = colorScheme.onSurfaceVariant;
+    final mutedColor = AppSelectionStyles.foreground(
+      context,
+      selected: selected,
+      accent: accent,
+    );
+    final background = AppSelectionStyles.background(
+      context,
+      selected: selected,
+      accent: accent,
+    );
+    final borderColor = AppSelectionStyles.border(
+      context,
+      selected: selected,
+      accent: accent,
+    );
 
     return Semantics(
       button: true,
       selected: selected,
-      child: AppLiquidLens(
+      child: AnimatedContainer(
         key: ValueKey('category-option-$category'),
-        selected: selected,
-        borderRadius: 12,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 44),
-          child: Material(
-            color: Colors.transparent,
-            child: InkWell(
-              borderRadius: AppBorderRadius.sm,
-              onTap: onTap,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpace.md,
-                  vertical: AppSpace.sm,
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(icon, size: 18, color: selected ? accent : mutedColor),
-                    const SizedBox(width: 6),
-                    Text(
-                      category,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                        color: selected ? accent : mutedColor,
-                        fontWeight: selected
-                            ? AppTheme.emphasisWeight
-                            : FontWeight.w500,
-                      ),
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : AppMotion.fast,
+        curve: AppMotion.standard,
+        constraints: const BoxConstraints(minHeight: 44),
+        decoration: BoxDecoration(
+          color: background,
+          borderRadius: AppBorderRadius.sm,
+          border: Border.all(
+            color: borderColor,
+            width: AppSelectionStyles.borderWidth(selected: selected),
+          ),
+        ),
+        child: Material(
+          color: Colors.transparent,
+          borderRadius: AppBorderRadius.sm,
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpace.md,
+                vertical: AppSpace.sm,
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(icon, size: 18, color: selected ? accent : mutedColor),
+                  const SizedBox(width: 6),
+                  Text(
+                    category,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                      color: selected ? accent : mutedColor,
+                      fontWeight: selected
+                          ? AppTheme.emphasisWeight
+                          : FontWeight.w500,
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ),

@@ -838,3 +838,44 @@ class AppTheme {
     ).copyWith(overlayColor: _filledButtonOverlayColor());
   }
 }
+
+/// Shared solid selection treatment for choice tiles and currency options.
+///
+/// Selected backgrounds composite the accent over an opaque theme surface so
+/// no backdrop layer can bleed through; unselected tiles stay on the ordinary
+/// theme surface with a hairline outline.
+abstract final class AppSelectionStyles {
+  static Color background(
+    BuildContext context, {
+    required bool selected,
+    required Color accent,
+  }) {
+    final colorScheme = Theme.of(context).colorScheme;
+    if (!selected) return colorScheme.surfaceContainerLow;
+    return Color.alphaBlend(
+      accent.withValues(alpha: 0.10),
+      colorScheme.surfaceContainerLowest,
+    );
+  }
+
+  static Color border(
+    BuildContext context, {
+    required bool selected,
+    required Color accent,
+  }) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return selected
+        ? accent.withValues(alpha: 0.55)
+        : colorScheme.outlineVariant.withValues(alpha: 0.72);
+  }
+
+  static double borderWidth({required bool selected}) => selected ? 1.2 : 1;
+
+  static Color foreground(
+    BuildContext context, {
+    required bool selected,
+    required Color accent,
+  }) {
+    return selected ? accent : Theme.of(context).colorScheme.onSurfaceVariant;
+  }
+}

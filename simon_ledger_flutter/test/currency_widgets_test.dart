@@ -2,7 +2,6 @@ import 'package:country_flags/country_flags.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simon_ledger_flutter/core/theme/app_theme.dart';
-import 'package:simon_ledger_flutter/core/widgets/app_glass.dart';
 import 'package:simon_ledger_flutter/core/widgets/currency_widgets.dart';
 
 Widget _switcherHost({
@@ -11,9 +10,10 @@ Widget _switcherHost({
   required ValueChanged<String> onChanged,
   double width = 600,
   double textScale = 1,
+  ThemeData? theme,
 }) {
   return MaterialApp(
-    theme: AppTheme.lightTheme,
+    theme: theme ?? AppTheme.lightTheme,
     home: MediaQuery(
       data: MediaQueryData(textScaler: TextScaler.linear(textScale)),
       child: Scaffold(
@@ -67,11 +67,10 @@ void main() {
       ),
     );
     expect(find.byType(AppCurrencySwitcher), findsOneWidget);
-    expect(find.byType(AppLiquidLens), findsNothing);
     expect(find.byKey(const ValueKey('currency-picker')), findsNothing);
   });
 
-  testWidgets('two and three currencies stay inline with selectable lenses', (
+  testWidgets('two and three currencies stay inline with solid options', (
     tester,
   ) async {
     var selected = 'CNY';
@@ -82,10 +81,12 @@ void main() {
         onChanged: (value) => selected = value,
       ),
     );
-    expect(find.byType(AppLiquidLens), findsNWidgets(3));
     expect(find.byType(CountryFlag), findsNWidgets(3));
     expect(find.text('¥ CNY'), findsOneWidget);
     expect(find.text('US\$ USD'), findsOneWidget);
+    for (final code in const ['CNY', 'USD', 'EUR']) {
+      expect(find.byKey(ValueKey('currency-option-$code')), findsOneWidget);
+    }
 
     await tester.tap(find.byKey(const ValueKey('currency-option-EUR')));
     expect(selected, 'EUR');
@@ -155,7 +156,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.byType(AppLiquidLens), findsNothing);
+    expect(find.byKey(const ValueKey('currency-option-CNY')), findsNothing);
     expect(find.byKey(const ValueKey('currency-picker')), findsOneWidget);
     expect(find.text('¥ CNY'), findsOneWidget);
     expect(find.byType(CountryFlag), findsOneWidget);
@@ -177,5 +178,158 @@ void main() {
     await tester.pumpAndSettle();
     expect(selected, 'EUR');
     expect(find.byType(BottomSheet), findsNothing);
+  });
+
+  testWidgets('currency options and picker current item stay solid', (
+    tester,
+  ) async {
+    for (final theme in [AppTheme.lightTheme, AppTheme.darkTheme]) {
+      await tester.pumpWidget(
+        _switcherHost(
+          currencies: const ['CNY', 'USD'],
+          selected: 'CNY',
+          onChanged: (_) {},
+          theme: theme,
+        ),
+      );
+      await tester.pumpAndSettle();
+      final scheme = theme.colorScheme;
+      for (final (code, selected) in [('CNY', true), ('USD', false)]) {
+        final option = tester.widget<AnimatedContainer>(
+          find.byKey(ValueKey('currency-option-$code')),
+        );
+        final decoration = option.decoration! as BoxDecoration;
+        final border = decoration.border! as Border;
+        final expectedBackground = selected
+            ? Color.alphaBlend(
+                scheme.primary.withValues(alpha: 0.10),
+                scheme.surfaceContainerLowest,
+              )
+            : scheme.surfaceContainerLow;
+        expect(
+          decoration.color,
+          expectedBackground,
+          reason: '$code ${theme.brightness}',
+        );
+        expect(decoration.color!.a, 1, reason: '$code must stay opaque');
+        expect(
+          border.top.color,
+          selected
+              ? scheme.primary.withValues(alpha: 0.55)
+              : scheme.outlineVariant.withValues(alpha: 0.72),
+          reason: '$code ${theme.brightness} border',
+        );
+      }
+
+      await tester.pumpWidget(
+        _switcherHost(
+          currencies: const ['CNY', 'USD', 'EUR', 'JPY'],
+          selected: 'CNY',
+          onChanged: (_) {},
+          width: 320,
+          theme: theme,
+        ),
+      );
+      await tester.pumpAndSettle();
+      final trigger = tester.widget<AnimatedContainer>(
+        find
+            .ancestor(
+              of: find.byKey(const ValueKey('currency-picker')),
+              matching: find.byType(AnimatedContainer),
+            )
+            .first,
+      );
+      final triggerDecoration = trigger.decoration! as BoxDecoration;
+      expect(triggerDecoration.color!.a, 1);
+      expect(
+        (triggerDecoration.border! as Border).top.color,
+        scheme.primary.withValues(alpha: 0.55),
+      );
+
+      await tester.tap(find.byKey(const ValueKey('currency-picker')));
+      await tester.pumpAndSettle();
+      final current = tester.widget<AnimatedContainer>(
+        find.byKey(const ValueKey('currency-result-CNY')),
+      );
+      final currentDecoration = current.decoration! as BoxDecoration;
+      expect(currentDecoration.color!.a, 1);
+      expect(
+        currentDecoration.color,
+        Color.alphaBlend(
+          scheme.primary.withValues(alpha: 0.10),
+          scheme.surfaceContainerLowest,
+        ),
+      );
+      expect(
+        (currentDecoration.border! as Border).top.color,
+        scheme.primary.withValues(alpha: 0.55),
+      );
+      final other = tester.widget<AnimatedContainer>(
+        find.byKey(const ValueKey('currency-result-USD')),
+      );
+      expect(
+        (other.decoration! as BoxDecoration).color,
+        scheme.surfaceContainerLow,
+      );
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.byKey(const ValueKey('currency-result-USD')));
+      await tester.pumpAndSettle();
+    }
+  });
+
+  testWidgets('duplicate and unknown currency codes normalize', (tester) async {
+    var selected = 'ZZZ';
+    await tester.pumpWidget(
+      _switcherHost(
+        currencies: const ['cny', 'CNY', 'usd', 'USD'],
+        selected: selected,
+        onChanged: (value) => selected = value,
+        width: 400,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('currency-option-CNY')), findsOneWidget);
+    expect(find.byKey(const ValueKey('currency-option-USD')), findsOneWidget);
+    expect(find.byType(CountryFlag), findsNWidgets(2));
+    expect(find.byKey(const ValueKey('currency-picker')), findsNothing);
+
+    await tester.pumpWidget(
+      _switcherHost(
+        currencies: const ['CNY', 'USD', 'EUR', 'JPY', 'usd'],
+        selected: selected,
+        onChanged: (_) {},
+        width: 400,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('currency-picker')), findsOneWidget);
+  });
+
+  testWidgets('currency trigger stays usable at 280dp and 1.8x text', (
+    tester,
+  ) async {
+    var selected = 'CNY';
+    await tester.pumpWidget(
+      _switcherHost(
+        currencies: const ['CNY', 'USD', 'EUR', 'JPY'],
+        selected: selected,
+        onChanged: (value) => selected = value,
+        width: 280,
+        textScale: 1.8,
+      ),
+    );
+    await tester.pumpAndSettle();
+    final trigger = find.byKey(const ValueKey('currency-picker'));
+    expect(trigger, findsOneWidget);
+    expect(tester.getSize(trigger).height, greaterThanOrEqualTo(48));
+    expect(tester.getSize(trigger).width, lessThanOrEqualTo(280));
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(trigger);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.byKey(const ValueKey('currency-result-EUR')));
+    await tester.pumpAndSettle();
+    expect(selected, 'EUR');
   });
 }
