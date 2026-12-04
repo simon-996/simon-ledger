@@ -23,6 +23,16 @@
 - 实时 `BackdropFilter` **仅允许**用于 `AppFloatingTabBar`、`AppGlassSidebar` 以及 **瞬态非滚动的 AI 弹窗加载遮罩（`AppAiProcessingOverlay`）**，禁止引入常规滚动卡片、普通弹窗或提示气泡。
 - 禁止使用包裹 `MediaQuery.viewInsetsOf(context)` 的 `AnimatedPadding`，统一用静态 `Padding` 配合 `MediaQuery.viewInsetsOf(context).bottom`。
 - 禁止在列表卡片与普通表面恢复 `AppSpecularRimPainter` 扫描着色器。
+- 记账页顶部的账本选择卡与金额面板使用不透明主题表面，不再叠加半透明底或背景模糊；交易类型选项改用实色浅底加清晰描边表达选中态。
+
+### 1.1 六组统一规则
+
+1. **基底**：浅色与深色 `Scaffold` 的主题底色都不透明；页面自带 `AppBackdrop` 时由它的不透明底层隔离下层路由，页面内部只对 Ink、`surfaceTintColor`、图表背景等确实需要透出的位置使用透明合成。
+2. **卡片**：业务页面禁用 `AppSpecularRimPainter`；`AppSectionCard` 默认使用不透明主题面，显式传色时必须 alpha = 1。强调卡分别使用不透明的 `primaryContainer` / `errorContainer` / `tertiaryContainer`，普通卡保持默认面。
+3. **实时模糊**：仅限 `AppFloatingTabBar`、`AppGlassSidebar`、`AppAiProcessingOverlay` 等核心允许面；`AppGlassSurface` 默认 `enableBlur: false`，开启时有效 sigma 上限为 10，普通卡、列表、弹窗与提示不得开启。
+4. **表单选中态**：`_TransactionTypeButton`、付款方式、分类快捷项与币种选项统一使用实色浅底（对应 accent 以 0.10 预合成到不透明 `surfaceContainerLowest`）加 accent 0.55 描边（选中 1.2dp）；未选为 `surfaceContainerLow` 加 `outlineVariant` 0.72 细边，不再使用透明水晶透镜。
+5. **热区**：一般交互最小 48dp；44dp 只是 `AppButton.secondary` / `subtleDestructive` 的视觉高度基准，由 `MaterialTapTargetSize.padded` 补足 48dp。唯一 `shrinkWrap` 豁免是计算器键盘 `transaction_amount_keypad.dart`。
+6. **搜索与次要按钮**：`AppSearchField` 为全胶囊实底搜索条，焦点描边、48dp 热区、清除只回调一次 `onChanged('')`，可选 `suffixText` 展示结果计数；`AppButton.secondary` 与浅深 `outlinedButtonTheme` 共用 `surface.withValues(alpha: 0.52)` + `cardBorder` + 胶囊规格，禁用前景使用 `onSurfaceVariant`，加载 spinner 与同状态文字同色。
 
 ---
 
@@ -55,9 +65,21 @@
 | `AppRadius.sm` | `12` | `AppBorderRadius.sm` | 小反馈区、图标按钮、轻量 Chip、选择器选项 |
 | `AppRadius.control` | `14` | `AppBorderRadius.control` | 紧凑提示条、小图标容器、统计指标块 |
 | `AppRadius.md` | `20` | `AppBorderRadius.md` | 输入框、人员/分类选项、列表子卡片 |
-| `AppRadius.card` | `28` | `AppBorderRadius.card` | 主内容卡片（`AppSectionCard`） |
-| `AppRadius.sheet` | `34` | `AppBorderRadius.sheet` / `sheetTop` | 底部面板顶部圆角、弹窗、大容器 |
+| `AppRadius.card` | `28` | `AppBorderRadius.card` | 主内容卡片（`AppSectionCard`）、记账金额面板 |
+| `AppRadius.dialog` | `30` | `AppBorderRadius.dialog` | 居中弹窗（`DialogTheme`、账本信息弹窗） |
+| `AppRadius.sheet` | `34` | `AppBorderRadius.sheet` / `sheetTop` | 底部面板顶部圆角、大容器 |
 | `AppRadius.pill` | `999` | `AppBorderRadius.pill` | 胶囊按钮、胶囊标签、搜索条、底栏外框 |
+
+**容器圆角分工**
+
+| 容器 | 圆角 | 说明 |
+| --- | --- | --- |
+| 主卡片 | `28` | `AppSectionCard`、记账金额面板、账本选择卡 |
+| 子卡片与普通输入框 | `20` | 表单输入、人员/分类选项、列表子卡片 |
+| 紧凑指标块与紧凑提示条 | `14` | 统计指标块、紧凑提示条 |
+| 搜索框 | 胶囊 `999` | `AppSearchField` 与账本搜索条 |
+| 居中弹窗 | `30` | `DialogTheme` 与 `_LedgerInfoDialog` |
+| 底部弹层 | 顶部 `34` | `BottomSheetTheme` |
 
 ### 2.3 图标尺寸、头像尺寸与内容列宽
 
@@ -65,7 +87,15 @@
 - **头像尺寸 `AppAvatarSize`**：收敛业务页分散的 Emoji `fontSize: 21/24/36/40` 裸写，统一使用 `sm(20)` / `md(24)` / `lg(36)` / `hero(40)`。
 - **内容列宽 `AppLayout`**：`narrowWidth(520)`（引导与登录首屏）、`compactWidth(680)`（记账与「我的」）、`wideWidth(840)`（账本列表、统计、账本详情）、`minTapTarget(48)`。
 
-### 2.4 文字排版（`AppTypography` / `context.text`）
+### 2.4 颜色语义与深色适配
+
+- **主题面**：浅色使用 `surface` / `surfaceContainerLow` / `surfaceContainerHighest`，深色使用 `darkSurface` / `darkSurfaceMuted` / `darkSurfaceStrong`；边界使用 `outline` / `outlineVariant`，禁用态文字使用 `onSurfaceVariant` 或 `disabledContent`。
+- **Scrim**：模态遮罩统一从 `colorScheme.scrim` 派生；引导页使用 `scrim.withValues(alpha: 0.12)`，不写死黑色。
+- **语义色**：`error` 只表示失败与破坏性操作；`tertiary` 表示警告/待同步；`success` 与 `successContainer`/`onSuccessContainer` 表示成功；收入 `income`、支出 `expense`、结清 `settlement` 各自成对提供前景与容器色。
+- **角色徽标**：群主 `tertiaryContainer/onTertiaryContainer`，管理员 `primaryContainer/onPrimaryContainer`，可记账 `successContainer/onSuccessContainer`，仅查看 `surfaceContainerHighest/onSurfaceVariant`。
+- **深色字体**：`AppFonts.family` 与 `AppFonts.fallback` 必须覆盖正文、分段按钮、文字按钮与 Chip 的 `labelStyle` / `secondaryLabelStyle`，避免深色端回落到系统默认字体。
+
+### 2.5 文字排版（`AppTypography` / `context.text`）
 
 通过 `BuildContext` 扩展 `context.text.<token>`（基于当前主题浅深色与 `tabularFigures` 派生），业务页**禁止再写裸 `TextStyle(fontSize: ...)` 或直接叠 `FontWeight.w800/w900`**：
 
@@ -107,12 +137,14 @@
 
 **补充规则**：
 - `loading == true` 时按钮禁止点击，并以居中 18px `CircularProgressIndicator` 或紧凑加载态保持原按钮宽高不跳动。
+- `loadingLabel` 可在加载期间替换文案（如「保存记账」→「保存中」），按钮宽度仍由容器约束保持稳定。
 - `expand == true` 时撑满容器宽度，默认沿页面左右基线对齐。
+- 原生 `OutlinedButton` 与 `AppButton.secondary` 共用同一套主题规格：浅表面底、`cardBorder` 细边、胶囊圆角、44dp 视觉高度与 48dp 点击热区。
 
 ### 3.2 输入组件（`lib/core/widgets/app_inputs.dart`）
 
-- **`AppTextField`**：统一表单输入封装，内置标准圆角（`AppRadius.md` 边界或主题 `InputDecorationTheme`）、可选前置图标、可选错误提示与密码显隐切换（`showPasswordToggle: true`）。
-- **`AppSearchField`**：统一 iOS 搜索条式浅底输入（`AppRadius.md` 胶囊感、极细边框、前置搜索图标、输入非空时展示 `AppIconSize.sm` 一键清除按钮），复用在账本列表搜索、详情搜索与币种搜索面板。
+- **`AppTextField`**：统一表单输入封装，内置标准圆角（`AppRadius.md` 边界或主题 `InputDecorationTheme`）、可选前置图标与颜色、`helperText`、`maxLength` / `maxLengthEnforcement`、`autocorrect` / `enableSuggestions`，以及带 `passwordToggleKey` 的密码显隐切换。禁用时输入框与密码按钮同时失效。
+- **`AppSearchField`**：统一 iOS 搜索条式浅底输入（`AppBorderRadius.pill` 全胶囊、实底、焦点描边、前置搜索图标、输入非空时展示 `AppIconSize.sm` 一键清除按钮），可选 `suffixText` 在清除按钮左侧显示结果计数；复用在账本列表搜索、详情搜索与币种搜索面板。
 
 ---
 
@@ -126,8 +158,8 @@
    - **完整态**（单币种只读详情或选择列表）：`CurrencyFlag` + `¥ CNY · 人民币`。
 2. **`AppCurrencySwitcher`**：
    - `currencies.length <= 1`：不显示切换器，总览卡/输入区仅以 `AppCurrencyBadge` 只读展示当前币种；
-   - `2 <= currencies.length <= 3`：行内等宽/自适应平铺选项（选中态走透明水晶透镜 `AppLiquidLens` + 主色文字），每项显示 **国旗 + 符号/代码**；若宽度极其紧凑，降级为 **国旗 + 代码**；
-   - `currencies.length > 3`：收拢为单个交互触发器（展示当前币种 `AppCurrencyBadge` + 下拉箭头，点击热区 `≥ 48`），点击后在手机端打开带搜索的底部选择面板、宽屏打开居中弹窗，防止横向溢出或挤压金额区。
+   - `2 <= currencies.length <= 3`：行内等宽/自适应平铺选项（选中态使用不透明浅底 + 主色描边，未选使用普通主题面 + 弱边界），每项显示 **国旗 + 符号/代码**；若宽度极其紧凑，降级为 **国旗 + 代码**；
+   - `currencies.length > 3`：收拢为单个交互触发器（展示当前币种 `AppCurrencyBadge` + 下拉箭头，触发器同样使用实底 + 主色描边，点击热区 `≥ 48`），点击后在手机端打开带搜索的底部选择面板、宽屏打开居中弹窗；选择面板当前项复用同一实底/描边口径，防止横向溢出或挤压金额区。
 
 ---
 

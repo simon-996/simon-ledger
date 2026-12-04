@@ -98,3 +98,17 @@
    flutter test
    ```
 3. 全部通过后切回主工作区 `master` 合入 `feat/ui-polish`，立即移除 `.worktrees/ui-polish` 并清理分支。
+
+---
+
+## 5. 核验状态（2026-12-04，`simon/ui2`）
+
+| 项 | 状态 | 证据 |
+| --- | --- | --- |
+| 未登录与已登录本机能力一致 | 已完成 | `test/guest_account_parity_test.dart`、`test/auth_entry_layout_test.dart`、`test/auth_welcome_preference_test.dart` 通过 |
+| AI 遮罩合成层动画与静态 sigma | 已完成 | `test/app_ai_processing_overlay_test.dart`、`test/design_system_guards_test.dart`「AI overlay keeps a static sigma」通过 |
+| `AppButton.secondary` / `subtleDestructive` 48dp 热区 | 已完成 | `test/app_buttons_inputs_test.dart` 的 secondary / subtle destructive 用例通过 |
+| 货币切换器 1.5x–2.0x 大字自适应 | 已完成 | `test/currency_widgets_test.dart` 的「large text keeps inline and collapsed switchers unclipped」与 280dp × 1.8x 触发器用例通过 |
+| 浅深/1.8x/280dp 端侧组合验收 | 待卡 09 | widget 组合已覆盖；Android/Web 真机与 Chrome 交互记录尚待执行，不以测试替代真机结论 |
+
+> 本轮只勾选有可复现测试或运行记录支撑的项目；未跑过的设备项保持「待卡 09」，不做推定完成。
