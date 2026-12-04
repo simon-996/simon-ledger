@@ -7,7 +7,7 @@
 # 根目录临时文件与构建产物（各子仓库自己的 .gitignore 继续生效）
 *.log
 *.apk
-release/
+/release/
 .tmp/
 .maestro/
 .reasonix/
