@@ -25,6 +25,27 @@ void main() {
     expect(find.widgetWithText(FilledButton, '保留本机版本'), findsOneWidget);
     expect(find.widgetWithText(OutlinedButton, '使用多端版本'), findsOneWidget);
 
+    final context = tester.element(find.text('需要你的选择'));
+    final scheme = Theme.of(context).colorScheme;
+    final summaryCard = tester.widget<AppSectionCard>(
+      find
+          .ancestor(
+            of: find.text('需要你的选择'),
+            matching: find.byType(AppSectionCard),
+          )
+          .first,
+    );
+    expect(summaryCard.color, scheme.primaryContainer);
+    expect(summaryCard.color?.a, 1);
+
+    final changedCard = tester.widget<AppSectionCard>(
+      find
+          .ancestor(of: find.text('有差异'), matching: find.byType(AppSectionCard))
+          .first,
+    );
+    expect(changedCard.color, scheme.primaryContainer);
+    expect(changedCard.color?.a, 1);
+
     await tester.tap(find.textContaining('查看相同字段'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text('备注'), 200);

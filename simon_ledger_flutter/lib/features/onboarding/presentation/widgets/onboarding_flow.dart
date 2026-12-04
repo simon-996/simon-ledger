@@ -13,7 +13,7 @@ Future<OnboardingAction?> showOnboardingFlow(BuildContext context) {
     context: context,
     barrierDismissible: false,
     barrierLabel: '新用户引导',
-    barrierColor: Colors.black.withValues(alpha: 0.12),
+    barrierColor: Theme.of(context).colorScheme.scrim.withValues(alpha: 0.12),
     transitionDuration: AppMotion.normal,
     pageBuilder: (context, animation, secondaryAnimation) {
       return const SimonOnboardingFlow();
@@ -227,7 +227,7 @@ class _OnboardingStepView extends StatelessWidget {
                         duration: AppMotion.slow,
                         curve: AppMotion.emphasized,
                         child: AppGlassSurface(
-                          borderRadius: 34,
+                          borderRadius: AppRadius.sheet,
                           padding: EdgeInsets.zero,
                           child: SizedBox(
                             width: visualSize,

@@ -69,6 +69,11 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('account-deletion-entry')));
     await tester.pumpAndSettle();
 
+    expect(find.text('注销账号'), findsOneWidget);
+    expect(find.text('注销云端账号'), findsNothing);
+    final historyIcon = tester.widget<Icon>(find.byIcon(Icons.history_rounded));
+    final context = tester.element(find.text('注销账号'));
+    expect(historyIcon.color, Theme.of(context).colorScheme.tertiary);
     expect(find.text('这是不可撤销的操作'), findsOneWidget);
     expect(find.textContaining('需指定接手人'), findsOneWidget);
     expect(
@@ -94,7 +99,9 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     await tester.tap(
-      find.byKey(const ValueKey('account-deletion-successor-shared-owned')).first,
+      find
+          .byKey(const ValueKey('account-deletion-successor-shared-owned'))
+          .first,
     );
     await tester.pumpAndSettle();
     await tester.tap(find.text('小林 · lin@example.test').last);

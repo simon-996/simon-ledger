@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:simon_ledger_flutter/core/widgets/app_buttons.dart';
-import 'package:simon_ledger_flutter/core/theme/app_tokens.dart';
+import 'package:simon_ledger_flutter/core/theme/app_theme.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/di/providers.dart';
@@ -525,16 +525,30 @@ class _RoleBadge extends StatelessWidget {
         background: Theme.of(context).colorScheme.surfaceContainerHighest,
       );
     }
-    final (label, color) = switch (role) {
-      'owner' => ('群主', const Color(0xFFB45309)),
-      'admin' => ('管理员', const Color(0xFF2F54EB)),
-      'editor' => ('可记账', const Color(0xFF0E8A6D)),
-      _ => ('仅查看', const Color(0xFF5B6475)),
+    final colorScheme = Theme.of(context).colorScheme;
+    final colors = AppColors.of(context);
+    final (label, color, background) = switch (role) {
+      'owner' => (
+        '群主',
+        colorScheme.onTertiaryContainer,
+        colorScheme.tertiaryContainer,
+      ),
+      'admin' => (
+        '管理员',
+        colorScheme.onPrimaryContainer,
+        colorScheme.primaryContainer,
+      ),
+      'editor' => ('可记账', colors.onSuccessContainer, colors.successContainer),
+      _ => (
+        '仅查看',
+        colorScheme.onSurfaceVariant,
+        colorScheme.surfaceContainerHighest,
+      ),
     };
     return _Pill(
       label: isSelf ? '$label · 我' : label,
       color: color,
-      background: color.withValues(alpha: 0.11),
+      background: background,
     );
   }
 }

@@ -325,10 +325,14 @@ class _StatisticsTabState extends ConsumerState<StatisticsTab> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppTheme.pagePadding,
+            padding: EdgeInsets.fromLTRB(
+              MediaQuery.sizeOf(context).width < 380
+                  ? AppSpace.sm
+                  : AppTheme.pagePadding,
               AppSpace.page,
-              AppTheme.pagePadding,
+              MediaQuery.sizeOf(context).width < 380
+                  ? AppSpace.sm
+                  : AppTheme.pagePadding,
               AppSpace.md,
             ),
             child: _StatsFilterPanel(
@@ -700,12 +704,6 @@ class _StatisticsTabState extends ConsumerState<StatisticsTab> {
                                             'statistics-settlement-mode',
                                           ),
                                           showSelectedIcon: false,
-                                          style: SegmentedButton.styleFrom(
-                                            visualDensity:
-                                                VisualDensity.compact,
-                                            tapTargetSize: MaterialTapTargetSize
-                                                .shrinkWrap,
-                                          ),
                                           segments: const [
                                             ButtonSegment(
                                               value: true,
@@ -1521,13 +1519,12 @@ class _StatsFilterPanel extends StatelessWidget {
         calendarMonth.year == DateTime.now().year &&
         calendarMonth.month == DateTime.now().month;
     final largeText = MediaQuery.textScalerOf(context).scale(1) > 1.2;
-    final stackHeader = MediaQuery.sizeOf(context).width < 380 || largeText;
 
     final ledgerPicker = InkWell(
       onTap: onLedgerTap,
       borderRadius: AppBorderRadius.sm,
       child: Container(
-        height: 44,
+        height: AppLayout.minTapTarget,
         padding: const EdgeInsets.symmetric(horizontal: AppSpace.compactInset),
         decoration: BoxDecoration(
           color: colorScheme.surfaceContainerLow,
@@ -1557,10 +1554,6 @@ class _StatsFilterPanel extends StatelessWidget {
     );
     final typeSelector = SegmentedButton<int>(
       showSelectedIcon: false,
-      style: SegmentedButton.styleFrom(
-        visualDensity: VisualDensity.compact,
-        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      ),
       segments: const [
         ButtonSegment(value: 0, label: Text('支出')),
         ButtonSegment(value: 1, label: Text('收入')),
@@ -1575,83 +1568,88 @@ class _StatsFilterPanel extends StatelessWidget {
       icon: const Icon(Icons.restart_alt_rounded),
     );
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (stackHeader)
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              ledgerPicker,
-              const SizedBox(height: AppTheme.spacingSmall),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final stackHeader = constraints.maxWidth < 380 || largeText;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (stackHeader)
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  ledgerPicker,
+                  const SizedBox(height: AppTheme.spacingSmall),
+                  Row(
+                    children: [
+                      Expanded(child: typeSelector),
+                      resetButton,
+                    ],
+                  ),
+                ],
+              )
+            else
               Row(
                 children: [
-                  Expanded(child: typeSelector),
+                  Expanded(child: ledgerPicker),
+                  const SizedBox(width: AppTheme.spacingSmall),
+                  typeSelector,
                   resetButton,
                 ],
               ),
-            ],
-          )
-        else
-          Row(
-            children: [
-              Expanded(child: ledgerPicker),
-              const SizedBox(width: AppTheme.spacingSmall),
-              typeSelector,
-              resetButton,
-            ],
-          ),
-        const SizedBox(height: AppTheme.spacingSmall),
-        Wrap(
-          spacing: 6,
-          runSpacing: 6,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            for (final (filter, label) in const [
-              (TimeFilter.week, '近7天'),
-              (TimeFilter.month, '本月'),
-              (TimeFilter.year, '本年'),
-              (TimeFilter.all, '全部'),
-            ])
-              ChoiceChip(
-                showCheckmark: false,
-                labelPadding: const EdgeInsets.symmetric(
-                  horizontal: AppSpace.xxs,
+            const SizedBox(height: AppTheme.spacingSmall),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                for (final (filter, label) in const [
+                  (TimeFilter.week, '近7天'),
+                  (TimeFilter.month, '本月'),
+                  (TimeFilter.year, '本年'),
+                  (TimeFilter.all, '全部'),
+                ])
+                  ChoiceChip(
+                    showCheckmark: false,
+                    labelPadding: const EdgeInsets.symmetric(
+                      horizontal: AppSpace.xxs,
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpace.sm,
+                      vertical: AppSpace.xs,
+                    ),
+                    visualDensity: VisualDensity.standard,
+                    materialTapTargetSize: MaterialTapTargetSize.padded,
+                    label: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    selected:
+                        timeFilter == filter &&
+                        (filter != TimeFilter.month || monthIsCurrent),
+                    onSelected: (_) => onTimeChanged(filter),
+                  ),
+                AppIconButton(
+                  key: const ValueKey('statistics-custom-date'),
+                  icon: Icons.calendar_month_outlined,
+                  tooltip: '自定义时间',
+                  selected: timeFilter == TimeFilter.custom,
+                  onPressed: () => _pickCustomRange(context),
                 ),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpace.sm,
-                  vertical: AppSpace.xs,
-                ),
-                visualDensity: VisualDensity.compact,
-                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                label: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                selected:
-                    timeFilter == filter &&
-                    (filter != TimeFilter.month || monthIsCurrent),
-                onSelected: (_) => onTimeChanged(filter),
+              ],
+            ),
+            const SizedBox(height: 2),
+            Text(
+              rangeLabel,
+              key: const ValueKey('statistics-range-label'),
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: colorScheme.onSurfaceVariant,
               ),
-            AppIconButton(
-              key: const ValueKey('statistics-custom-date'),
-              icon: Icons.calendar_month_outlined,
-              tooltip: '自定义时间',
-              selected: timeFilter == TimeFilter.custom,
-              onPressed: () => _pickCustomRange(context),
             ),
           ],
-        ),
-        const SizedBox(height: 2),
-        Text(
-          rangeLabel,
-          key: const ValueKey('statistics-range-label'),
-          style: Theme.of(
-            context,
-          ).textTheme.bodySmall?.copyWith(color: colorScheme.onSurfaceVariant),
-        ),
-      ],
+        );
+      },
     );
   }
 }

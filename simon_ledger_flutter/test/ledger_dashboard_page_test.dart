@@ -9,6 +9,7 @@ import 'package:simon_ledger_flutter/core/models/person.dart';
 import 'package:simon_ledger_flutter/core/models/transaction_record.dart';
 import 'package:simon_ledger_flutter/core/utils/transaction_date.dart';
 import 'package:simon_ledger_flutter/core/theme/app_theme.dart';
+import 'package:simon_ledger_flutter/core/widgets/app_components.dart';
 import 'package:simon_ledger_flutter/features/ledgers/presentation/screens/ledger_dashboard_page.dart';
 
 void main() {
@@ -355,6 +356,14 @@ void main() {
     expect(find.text('咖啡'), findsNothing);
     expect(find.text('收入 · CNY'), findsOneWidget);
     final heading = find.byKey(const ValueKey('dashboard-summary-heading'));
+    final summaryCard = tester.widget<AppSectionCard>(
+      find.ancestor(of: heading, matching: find.byType(AppSectionCard)).first,
+    );
+    expect(summaryCard.color?.a, 1);
+    expect(
+      summaryCard.color,
+      Theme.of(tester.element(heading)).colorScheme.primaryContainer,
+    );
     expect(
       find.descendant(of: heading, matching: find.text('收入')),
       findsOneWidget,

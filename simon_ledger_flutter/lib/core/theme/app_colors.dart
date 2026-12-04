@@ -89,6 +89,8 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.surfaceMuted,
     required this.cardBorder,
     required this.success,
+    required this.successContainer,
+    required this.onSuccessContainer,
     required this.info,
     required this.disabledContent,
     required List<Color> chartColors,
@@ -105,6 +107,8 @@ class AppColors extends ThemeExtension<AppColors> {
     surfaceMuted: AppPalette.surfaceMuted,
     cardBorder: AppPalette.cardBorder,
     success: AppPalette.success,
+    successContainer: AppPalette.successContainer,
+    onSuccessContainer: Color(0xFF14532D),
     info: AppPalette.primary,
     disabledContent: AppPalette.disabledContent,
     chartColors: AppPalette.chartColors,
@@ -122,6 +126,8 @@ class AppColors extends ThemeExtension<AppColors> {
     surfaceMuted: Color(0xFF1E2532),
     cardBorder: Color(0xFF262F40),
     success: Color(0xFF4ADE80),
+    successContainer: Color(0xFF12351F),
+    onSuccessContainer: Color(0xFFBBF7D0),
     info: Color(0xFF6C8CFF),
     disabledContent: Color(0xFF647084),
     chartColors: [
@@ -149,6 +155,8 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color surfaceMuted;
   final Color cardBorder;
   final Color success;
+  final Color successContainer;
+  final Color onSuccessContainer;
   final Color info;
   final Color disabledContent;
   final List<Color> _chartColors;
@@ -224,6 +232,8 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? surfaceMuted,
     Color? cardBorder,
     Color? success,
+    Color? successContainer,
+    Color? onSuccessContainer,
     Color? info,
     Color? disabledContent,
     List<Color>? chartColors,
@@ -238,6 +248,8 @@ class AppColors extends ThemeExtension<AppColors> {
     surfaceMuted: surfaceMuted ?? this.surfaceMuted,
     cardBorder: cardBorder ?? this.cardBorder,
     success: success ?? this.success,
+    successContainer: successContainer ?? this.successContainer,
+    onSuccessContainer: onSuccessContainer ?? this.onSuccessContainer,
     info: info ?? this.info,
     disabledContent: disabledContent ?? this.disabledContent,
     chartColors: List.unmodifiable(chartColors ?? this.chartColors),
@@ -262,6 +274,16 @@ class AppColors extends ThemeExtension<AppColors> {
       surfaceMuted: Color.lerp(surfaceMuted, other.surfaceMuted, t)!,
       cardBorder: Color.lerp(cardBorder, other.cardBorder, t)!,
       success: Color.lerp(success, other.success, t)!,
+      successContainer: Color.lerp(
+        successContainer,
+        other.successContainer,
+        t,
+      )!,
+      onSuccessContainer: Color.lerp(
+        onSuccessContainer,
+        other.onSuccessContainer,
+        t,
+      )!,
       info: Color.lerp(info, other.info, t)!,
       disabledContent: Color.lerp(disabledContent, other.disabledContent, t)!,
       chartColors: List.unmodifiable(

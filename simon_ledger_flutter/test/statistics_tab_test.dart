@@ -1,3 +1,5 @@
+import 'dart:ui' show Tristate;
+
 import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:simon_ledger_flutter/core/database/database_service.dart';
 import 'package:simon_ledger_flutter/core/di/providers.dart';
 import 'package:simon_ledger_flutter/core/models/ledger.dart';
+import 'package:simon_ledger_flutter/core/models/person.dart';
 import 'package:simon_ledger_flutter/core/models/transaction_record.dart';
 import 'package:simon_ledger_flutter/core/theme/app_theme.dart';
 import 'package:simon_ledger_flutter/core/utils/transaction_date.dart';
@@ -240,6 +243,24 @@ void main() {
         tester.getTopLeft(find.text('全部')).dy,
         moreOrLessEquals(timeFilterTop),
       );
+      for (final chip in tester.widgetList<ChoiceChip>(
+        find.byType(ChoiceChip),
+      )) {
+        expect(chip.materialTapTargetSize, MaterialTapTargetSize.padded);
+      }
+      for (final label in ['近7天', '本月', '本年', '全部']) {
+        final chipSize = tester.getSize(
+          find.ancestor(
+            of: find.text(label),
+            matching: find.byType(ChoiceChip),
+          ),
+        );
+        expect(
+          chipSize.height,
+          greaterThanOrEqualTo(AppLayout.minTapTarget),
+          reason: '$label keeps a 48dp tap target',
+        );
+      }
       final now = DateTime.now();
       expect(find.text('${now.year}年${now.month}月'), findsOneWidget);
       final customButtonSize = tester.getSize(
@@ -249,6 +270,142 @@ void main() {
       expect(customButtonSize.height, greaterThanOrEqualTo(48));
     },
   );
+
+  testWidgets('statistics time filters fit a 280dp screen', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.binding.setSurfaceSize(const Size(280, 780));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final database = DatabaseService();
+    final ledger = Ledger()
+      ..uuid = 'narrow-stats-ledger'
+      ..name = '旅行账本'
+      ..baseCurrencyCode = 'CNY';
+    await database.saveLedger(ledger);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          databaseProvider.overrideWithValue(database),
+          authTokenProvider.overrideWith((ref) async => null),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: Scaffold(body: StatisticsTab(ledgers: [ledger])),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 120));
+
+    expect(tester.takeException(), isNull);
+    for (final label in ['近7天', '本月', '本年', '全部']) {
+      expect(find.text(label), findsOneWidget);
+    }
+  });
+
+  testWidgets('statistics segmented controls keep 48dp hit targets', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.binding.setSurfaceSize(const Size(390, 1400));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final database = DatabaseService();
+    final ledger = Ledger()
+      ..uuid = 'segmented-ledger'
+      ..name = '旅行账本'
+      ..baseCurrencyCode = 'CNY'
+      ..personUuids = ['p1', 'p2'];
+    await database.saveLedger(ledger);
+    for (final (uuid, name) in [('p1', 'Simon'), ('p2', 'Nora')]) {
+      await database.savePerson(
+        Person()
+          ..uuid = uuid
+          ..name = name,
+      );
+    }
+    await database.saveTransaction(
+      TransactionRecord()
+        ..uuid = 'seg-expense-1'
+        ..ledgerUuid = ledger.uuid
+        ..type = 0
+        ..amount = 30
+        ..currencyCode = 'CNY'
+        ..category = '餐饮'
+        ..note = ''
+        ..payerPersonUuid = 'p1'
+        ..personUuids = ['p1', 'p2']
+        ..createdAt = DateTime.now(),
+    );
+    await database.saveTransaction(
+      TransactionRecord()
+        ..uuid = 'seg-expense-2'
+        ..ledgerUuid = ledger.uuid
+        ..type = 0
+        ..amount = 10
+        ..currencyCode = 'CNY'
+        ..category = '交通'
+        ..note = ''
+        ..payerPersonUuid = 'p2'
+        ..personUuids = ['p1', 'p2']
+        ..createdAt = DateTime.now(),
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          databaseProvider.overrideWithValue(database),
+          authTokenProvider.overrideWith((ref) async => null),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: Scaffold(body: StatisticsTab(ledgers: [ledger])),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final ledgerSelector = find
+        .ancestor(of: find.text('旅行账本'), matching: find.byType(InkWell))
+        .first;
+    expect(
+      tester.getSize(ledgerSelector).height,
+      greaterThanOrEqualTo(AppLayout.minTapTarget),
+    );
+
+    final settlementToggle = find.byKey(
+      const ValueKey('statistics-settlement-mode'),
+    );
+    expect(settlementToggle, findsOneWidget);
+    expect(
+      tester.getSize(settlementToggle).height,
+      greaterThanOrEqualTo(AppLayout.minTapTarget),
+    );
+    final settlementRect = tester.getRect(settlementToggle);
+    await tester.tapAt(settlementRect.centerRight - const Offset(2, 0));
+    await tester.pumpAndSettle();
+
+    final typeSelector = find.byType(SegmentedButton<int>);
+    expect(typeSelector, findsOneWidget);
+    expect(
+      tester.getSize(typeSelector).height,
+      greaterThanOrEqualTo(AppLayout.minTapTarget),
+    );
+    final typeRect = tester.getRect(typeSelector);
+    await tester.tapAt(typeRect.topCenter + const Offset(24, 2));
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .getSemantics(
+            find.descendant(of: typeSelector, matching: find.text('收入')),
+          )
+          .flagsCollection
+          .isSelected,
+      Tristate.isTrue,
+    );
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('statistics summary uses a white Apple surface', (tester) async {
     SharedPreferences.setMockInitialValues({});

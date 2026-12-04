@@ -842,9 +842,7 @@ class _LedgerDashboardPageState extends ConsumerState<LedgerDashboardPage> {
                     ),
                     child: AppSectionCard(
                       padding: const EdgeInsets.all(AppSpace.xl - AppSpace.xs),
-                      color: colorScheme.primaryContainer.withValues(
-                        alpha: 0.42,
-                      ),
+                      color: colorScheme.primaryContainer,
                       borderColor: colorScheme.primary.withValues(alpha: 0.12),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1033,11 +1031,6 @@ class _LedgerDashboardPageState extends ConsumerState<LedgerDashboardPage> {
                                         'settlement-mode-toggle',
                                       ),
                                       showSelectedIcon: false,
-                                      style: SegmentedButton.styleFrom(
-                                        visualDensity: VisualDensity.compact,
-                                        tapTargetSize:
-                                            MaterialTapTargetSize.shrinkWrap,
-                                      ),
                                       segments: const [
                                         ButtonSegment(
                                           value: true,

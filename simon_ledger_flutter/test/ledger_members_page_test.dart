@@ -5,6 +5,7 @@ import 'package:simon_ledger_flutter/core/di/providers.dart';
 import 'package:simon_ledger_flutter/core/models/ledger.dart';
 import 'package:simon_ledger_flutter/core/network/api_client.dart';
 import 'package:simon_ledger_flutter/core/network/token_store.dart';
+import 'package:simon_ledger_flutter/core/theme/app_theme.dart';
 import 'package:simon_ledger_flutter/core/repositories/auth_repository.dart';
 import 'package:simon_ledger_flutter/core/repositories/member_repository.dart';
 import 'package:simon_ledger_flutter/features/auth/presentation/providers/auth_provider.dart';
@@ -105,6 +106,84 @@ void main() {
     expect(find.byKey(const ValueKey('member-menu-member-self')), findsNothing);
     expect(find.text('转让群主'), findsNothing);
     expect(find.text('邀请成员加入'), findsOneWidget);
+  });
+
+  testWidgets('role badges use semantic container pairs', (tester) async {
+    final repository = _FakeMemberRepository([
+      const LedgerMemberSummary(
+        uuid: 'member-owner',
+        userUuid: 'user-owner',
+        nickname: 'Simon',
+        role: 'owner',
+        version: 2,
+      ),
+      const LedgerMemberSummary(
+        uuid: 'member-admin',
+        userUuid: 'user-admin',
+        nickname: '阿杰',
+        role: 'admin',
+        version: 2,
+      ),
+      const LedgerMemberSummary(
+        uuid: 'member-editor',
+        userUuid: 'user-editor',
+        nickname: '小林',
+        role: 'editor',
+        version: 2,
+      ),
+      const LedgerMemberSummary(
+        uuid: 'member-viewer',
+        userUuid: 'user-viewer',
+        nickname: '小周',
+        role: 'viewer',
+        version: 2,
+      ),
+    ]);
+
+    await tester.pumpWidget(
+      _shell(
+        ledger: _ledger(role: 'owner'),
+        repository: repository,
+        currentUser: _user('user-owner', 'Simon'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final context = tester.element(find.byType(LedgerMembersPage));
+    final theme = Theme.of(context);
+    final colors = AppColors.of(context);
+
+    void expectBadge(String label, Color background, Color foreground) {
+      final pill = tester.widget<Container>(
+        find
+            .ancestor(of: find.text(label), matching: find.byType(Container))
+            .first,
+      );
+      expect(
+        (pill.decoration! as BoxDecoration).color,
+        background,
+        reason: label,
+      );
+      final text = tester.widget<Text>(find.text(label));
+      expect(text.style?.color, foreground, reason: label);
+    }
+
+    expectBadge(
+      '群主 · 我',
+      theme.colorScheme.tertiaryContainer,
+      theme.colorScheme.onTertiaryContainer,
+    );
+    expectBadge(
+      '管理员',
+      theme.colorScheme.primaryContainer,
+      theme.colorScheme.onPrimaryContainer,
+    );
+    expectBadge('可记账', colors.successContainer, colors.onSuccessContainer);
+    expectBadge(
+      '仅查看',
+      theme.colorScheme.surfaceContainerHighest,
+      theme.colorScheme.onSurfaceVariant,
+    );
   });
 }
 

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simon_ledger_flutter/core/theme/app_theme.dart';
+import 'package:simon_ledger_flutter/core/widgets/app_glass.dart';
 import 'package:simon_ledger_flutter/features/onboarding/presentation/widgets/onboarding_flow.dart';
 
 void main() {
@@ -136,5 +137,36 @@ void main() {
     expect(find.text('创建账本'), findsOneWidget);
     expect(find.text('先登录同步'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('onboarding uses the themed scrim and sheet radius', (
+    tester,
+  ) async {
+    final sentinel = const Color(0xFF123456);
+    final theme = AppTheme.lightTheme.copyWith(
+      colorScheme: AppTheme.lightTheme.colorScheme.copyWith(scrim: sentinel),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: theme,
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: FilledButton(
+              onPressed: () => showOnboardingFlow(context),
+              child: const Text('打开引导'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('打开引导'));
+    await tester.pumpAndSettle();
+
+    final barrier = tester.widget<ModalBarrier>(find.byType(ModalBarrier).last);
+    expect(barrier.color, sentinel.withValues(alpha: 0.12));
+    final glass = tester.widget<AppGlassSurface>(
+      find.byType(AppGlassSurface).first,
+    );
+    expect(glass.borderRadius, AppRadius.sheet);
   });
 }

@@ -82,7 +82,7 @@ class _AccountDeletionPageState extends ConsumerState<AccountDeletionPage> {
     return AppBackdrop(
       child: Scaffold(
         backgroundColor: Colors.transparent,
-        appBar: AppBar(title: const Text('注销云端账号')),
+        appBar: AppBar(title: const Text('注销账号')),
         body: AppContentFrame(
           child: _loading
               ? const AppLoadingState(
@@ -186,7 +186,7 @@ class _AccountDeletionPageState extends ConsumerState<AccountDeletionPage> {
             _ImpactCard(
               ledger: ledger,
               icon: Icons.history_rounded,
-              color: const Color(0xFFB45309),
+              color: colorScheme.tertiary,
               title: '${ledger.name} · 保留历史流水',
               description:
                   '你将被移除成员身份，${ledger.transactionCount} 笔历史流水仍保留，昵称会匿名为“已注销用户”。',

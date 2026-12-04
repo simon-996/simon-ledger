@@ -457,7 +457,7 @@ class _ConflictSummary extends StatelessWidget {
         ? '本机准备删除，但多端已有更新。请确认是继续删除，还是保留多端内容。'
         : '本机和多端都发生了变化。请比较不同字段后，明确选择一个版本。';
     return AppSectionCard(
-      color: colorScheme.primaryContainer.withValues(alpha: 0.36),
+      color: colorScheme.primaryContainer,
       borderColor: colorScheme.primary.withValues(alpha: 0.12),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -541,7 +541,7 @@ class _FieldComparisonCard extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
     return AppSectionCard(
       color: changed
-          ? colorScheme.primaryContainer.withValues(alpha: 0.26)
+          ? colorScheme.primaryContainer
           : colorScheme.surfaceContainerLowest,
       borderColor: changed ? colorScheme.primary.withValues(alpha: 0.16) : null,
       child: Column(

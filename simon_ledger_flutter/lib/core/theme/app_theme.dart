@@ -268,7 +268,10 @@ class AppTheme {
       ),
       segmentedButtonTheme: SegmentedButtonThemeData(
         style: ButtonStyle(
-          visualDensity: VisualDensity.compact,
+          visualDensity: VisualDensity.standard,
+          padding: const WidgetStatePropertyAll(
+            EdgeInsets.symmetric(horizontal: AppSpace.sm),
+          ),
           elevation: WidgetStateProperty.resolveWith((states) {
             return states.contains(WidgetState.selected) ? 3 : 0;
           }),
@@ -551,7 +554,10 @@ class AppTheme {
       ),
       segmentedButtonTheme: SegmentedButtonThemeData(
         style: ButtonStyle(
-          visualDensity: VisualDensity.compact,
+          visualDensity: VisualDensity.standard,
+          padding: const WidgetStatePropertyAll(
+            EdgeInsets.symmetric(horizontal: AppSpace.sm),
+          ),
           elevation: WidgetStateProperty.resolveWith(
             (states) => states.contains(WidgetState.selected) ? 2 : 0,
           ),

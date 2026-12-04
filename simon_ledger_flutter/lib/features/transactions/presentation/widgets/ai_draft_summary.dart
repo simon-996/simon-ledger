@@ -330,7 +330,7 @@ class _AiDraftSummaryState extends State<AiDraftSummary> {
                   const SizedBox(height: 8),
                   Container(
                     decoration: BoxDecoration(
-                      color: colorScheme.errorContainer.withValues(alpha: 0.46),
+                      color: colorScheme.errorContainer,
                       borderRadius: AppBorderRadius.sm,
                       border: Border.all(
                         color: colorScheme.error.withValues(alpha: 0.22),
@@ -404,9 +404,7 @@ class _AiDraftSummaryState extends State<AiDraftSummary> {
       key: ValueKey('ai-summary-card-$field'),
       margin: const EdgeInsets.only(bottom: AppSpace.sm),
       padding: EdgeInsets.zero,
-      color: blocked
-          ? colorScheme.errorContainer.withValues(alpha: 0.34)
-          : null,
+      color: blocked ? colorScheme.errorContainer : null,
       borderColor: blocked ? colorScheme.error.withValues(alpha: 0.34) : null,
       child: InkWell(
         key: ValueKey('ai-summary-edit-$field'),

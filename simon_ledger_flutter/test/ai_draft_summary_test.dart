@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:simon_ledger_flutter/core/models/ai_draft.dart';
 import 'package:simon_ledger_flutter/core/models/ledger.dart';
 import 'package:simon_ledger_flutter/core/models/person.dart';
+import 'package:simon_ledger_flutter/core/widgets/app_components.dart';
 import 'package:simon_ledger_flutter/core/services/ai_draft_queue.dart';
 import 'package:simon_ledger_flutter/features/transactions/presentation/widgets/ai_draft_summary.dart';
 
@@ -132,6 +133,18 @@ void main() {
             .onPressed,
         isNull,
       );
+      final blockedCard = tester.widget<AppSectionCard>(
+        find.byKey(const ValueKey('ai-summary-card-paymentMode')),
+      );
+      final context = tester.element(
+        find.byKey(const ValueKey('ai-summary-card-paymentMode')),
+      );
+      expect(blockedCard.color, Theme.of(context).colorScheme.errorContainer);
+      expect(blockedCard.color?.a, 1);
+      final normalCard = tester.widget<AppSectionCard>(
+        find.byKey(const ValueKey('ai-summary-card-participants')),
+      );
+      expect(normalCard.color, isNull);
       expect(confirmed, isFalse);
     },
   );
