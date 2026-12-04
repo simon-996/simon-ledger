@@ -374,6 +374,8 @@ class _HomePageState extends ConsumerState<HomePage> {
             requestedLedgerUuid: _requestedBookkeepingLedgerUuid,
             onCreateLedger: () => _openCreateLedger(returnToBookkeeping: true),
             onOpenLedger: _openLedger,
+            bottomNavigationVisible: wide ? null : _navigationVisible,
+            bottomSafeInset: wide ? 0 : MediaQuery.paddingOf(context).bottom,
             bottomNavigationReserve: wide
                 ? 0
                 : AppFloatingTabBar.occupiedHeight(context),

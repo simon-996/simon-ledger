@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/app_buttons.dart';
 import '../../../../core/widgets/app_components.dart';
 import '../../../../core/widgets/app_glass.dart';
 import '../../../../core/widgets/currency_widgets.dart';
@@ -106,13 +107,22 @@ class _TransactionTypeButton extends StatelessWidget {
                 children: [
                   Icon(icon, size: 20, color: selected ? accent : mutedColor),
                   const SizedBox(width: 8),
-                  Text(
-                    label,
-                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                      color: selected ? accent : mutedColor,
-                      fontWeight: selected
-                          ? AppTheme.emphasisWeight
-                          : FontWeight.w500,
+                  Flexible(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpace.xs,
+                      ),
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                          color: selected ? accent : mutedColor,
+                          fontWeight: selected
+                              ? AppTheme.emphasisWeight
+                              : FontWeight.w500,
+                        ),
+                      ),
                     ),
                   ),
                 ],
@@ -650,61 +660,16 @@ class TransactionSaveButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final enabled = onPressed != null;
-
-    return AppPressable(
-      enabled: enabled,
-      pressedScale: 0.98,
-      child: AnimatedContainer(
-        duration: AppMotion.fast,
-        curve: AppMotion.standard,
-        height: 56,
-        decoration: BoxDecoration(
-          borderRadius: AppBorderRadius.pill,
-          boxShadow: enabled
-              ? [
-                  BoxShadow(
-                    color: colorScheme.primary.withValues(alpha: 0.26),
-                    blurRadius: 22,
-                    spreadRadius: -8,
-                    offset: const Offset(0, 10),
-                  ),
-                ]
-              : null,
-        ),
-        child: FilledButton(
-          onPressed: onPressed,
-          child: AnimatedSwitcher(
-            duration: AppMotion.fast,
-            child: loading
-                ? Row(
-                    key: ValueKey('transaction-save-loading-$loadingLabel'),
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      SizedBox.square(
-                        dimension: 18,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Text(loadingLabel),
-                    ],
-                  )
-                : Row(
-                    key: ValueKey('transaction-save-ready-$readyLabel'),
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(Icons.check_rounded, size: 22),
-                      const SizedBox(width: 8),
-                      Text(readyLabel),
-                    ],
-                  ),
-          ),
-        ),
-      ),
+    return AppButton.primary(
+      onPressed: onPressed,
+      label: readyLabel,
+      loadingLabel: loadingLabel,
+      loading: loading,
+      icon: Icons.check_rounded,
+      // The save bar swaps this button through an AnimatedSwitcher whose loose
+      // constraints would otherwise collapse the button into a short pill in
+      // the "needs ledger" and loading states, then jump when it expands.
+      expand: true,
     );
   }
 }

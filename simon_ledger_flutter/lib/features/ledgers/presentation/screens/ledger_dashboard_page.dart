@@ -22,6 +22,7 @@ import '../../../../core/utils/transaction_date.dart';
 import '../../../statistics/presentation/widgets/transaction_date_controls.dart';
 import '../../../../core/widgets/app_components.dart';
 import '../../../../core/widgets/app_glass.dart';
+import '../../../../core/widgets/app_inputs.dart';
 import '../../../../core/widgets/currency_widgets.dart';
 import '../../../transactions/presentation/widgets/transaction_detail_sheet.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
@@ -856,27 +857,30 @@ class _LedgerDashboardPageState extends ConsumerState<LedgerDashboardPage> {
                             ),
                             const SizedBox(height: 12),
                           ],
-                          Row(
-                            key: const ValueKey('dashboard-summary-heading'),
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Text(
-                                summaryLabel,
-                                style: Theme.of(context).textTheme.titleMedium
-                                    ?.copyWith(
-                                      color: colorScheme.onSurfaceVariant,
-                                    ),
-                              ),
-                              const SizedBox(width: AppSpace.sm),
-                              AppCurrencyBadge(
-                                code: _displayCurrency,
-                                style: Theme.of(context).textTheme.titleMedium
-                                    ?.copyWith(
-                                      color: colorScheme.onSurfaceVariant,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                              ),
-                            ],
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Row(
+                              key: const ValueKey('dashboard-summary-heading'),
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  summaryLabel,
+                                  style: Theme.of(context).textTheme.titleMedium
+                                      ?.copyWith(
+                                        color: colorScheme.onSurfaceVariant,
+                                      ),
+                                ),
+                                const SizedBox(width: AppSpace.sm),
+                                AppCurrencyBadge(
+                                  code: _displayCurrency,
+                                  style: Theme.of(context).textTheme.titleMedium
+                                      ?.copyWith(
+                                        color: colorScheme.onSurfaceVariant,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                ),
+                              ],
+                            ),
                           ),
                           if (displayCurrencies.length > 1) ...[
                             const SizedBox(height: AppSpace.sm),
@@ -892,6 +896,7 @@ class _LedgerDashboardPageState extends ConsumerState<LedgerDashboardPage> {
                           ],
                           const SizedBox(height: 8),
                           FittedBox(
+                            key: const ValueKey('dashboard-summary-amount'),
                             fit: BoxFit.scaleDown,
                             child: Text(
                               formatMoney(_displayCurrency, summaryAmount),
@@ -1129,196 +1134,208 @@ class _LedgerDashboardPageState extends ConsumerState<LedgerDashboardPage> {
                     ],
                   );
 
-                  return CustomScrollView(
-                    slivers: [
-                      SliverPersistentHeader(
-                        pinned: true,
-                        delegate: _LedgerFilterHeader(
-                          height: _hasActiveFilters ? 96 : 64,
-                          child: ColoredBox(
-                            color: colorScheme.surface,
-                            child: Column(
-                              children: [
-                                _TransactionFilterToolbar(
-                                  searchController: _searchController,
-                                  activeCount: _activeFilterCount,
-                                  onSearchChanged: (_) => setState(() {}),
-                                  onClear: _hasActiveFilters
-                                      ? _clearTransactionFilters
-                                      : null,
-                                  onFilterTap: () =>
-                                      _showTransactionFilterSheet(transactions),
-                                ),
-                                if (_hasActiveFilters)
-                                  Padding(
-                                    padding: const EdgeInsets.fromLTRB(
-                                      AppSpace.lg,
-                                      0,
-                                      AppSpace.lg,
-                                      AppSpace.sm,
-                                    ),
-                                    child: Align(
-                                      alignment: Alignment.centerLeft,
-                                      child: Text(
-                                        _filterDescription,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: Theme.of(
-                                          context,
-                                        ).textTheme.bodySmall,
-                                      ),
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          ),
-                        ),
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _TransactionFilterToolbar(
+                        searchController: _searchController,
+                        activeCount: _activeFilterCount,
+                        onSearchChanged: (_) => setState(() {}),
+                        onClear: _hasActiveFilters
+                            ? _clearTransactionFilters
+                            : null,
+                        onFilterTap: () =>
+                            _showTransactionFilterSheet(transactions),
                       ),
-                      SliverToBoxAdapter(
-                        child: LayoutBuilder(
-                          builder: (context, constraints) {
-                            if (peopleInLedger.isEmpty) return summaryOverview;
-                            if (constraints.maxWidth >= 840) {
-                              return Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Expanded(child: summaryOverview),
-                                  Expanded(child: peopleOverview),
-                                ],
-                              );
-                            }
-                            return Column(
-                              children: [summaryOverview, peopleOverview],
-                            );
-                          },
-                        ),
-                      ),
-                      SliverToBoxAdapter(
-                        child: Padding(
+                      if (_hasActiveFilters)
+                        Padding(
                           padding: const EdgeInsets.fromLTRB(
                             AppSpace.lg,
-                            AppSpace.xs,
+                            0,
                             AppSpace.lg,
                             AppSpace.sm,
                           ),
-                          child: AppSectionHeader(
-                            title: '流水明细',
-                            trailing: Text(
-                              '${filteredTransactions.length} 条',
-                              style: Theme.of(context).textTheme.labelMedium
-                                  ?.copyWith(
-                                    color: colorScheme.onSurfaceVariant,
-                                  ),
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              _filterDescription,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(context).textTheme.bodySmall,
                             ),
                           ),
                         ),
-                      ),
-                      if (filteredTransactions.isEmpty)
-                        SliverFillRemaining(
-                          hasScrollBody: false,
-                          child: AppEmptyState(
-                            icon: Icons.receipt_long_outlined,
-                            title: _hasActiveFilters ? '无匹配流水' : '暂无记账流水',
-                            message: _hasActiveFilters
-                                ? '调整搜索或筛选条件后再查看。'
-                                : '保存一条记账后，这里会显示明细。',
-                            action: _hasActiveFilters
-                                ? TextButton(
-                                    onPressed: _clearTransactionFilters,
-                                    child: const Text('清除筛选'),
-                                  )
-                                : null,
-                          ),
-                        )
-                      else
-                        Builder(
-                          builder: (context) {
-                            final now = DateTime.now();
-                            return SliverList.builder(
-                              itemCount: filteredTransactions.length,
-                              itemBuilder: (context, index) {
-                                final t = filteredTransactions[index];
-                                final dateStr = transactionRowDate(
-                                  t.createdAt,
-                                  now,
-                                  datePrecision: t.datePrecision,
-                                );
-                                final peopleStr = avatarsForPeople(
-                                  personMap,
-                                  t.personUuids,
-                                );
+                      Expanded(
+                        child: CustomScrollView(
+                          slivers: [
+                            SliverToBoxAdapter(
+                              child: LayoutBuilder(
+                                builder: (context, constraints) {
+                                  if (peopleInLedger.isEmpty) {
+                                    return summaryOverview;
+                                  }
+                                  if (constraints.maxWidth >= 840) {
+                                    return Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Expanded(child: summaryOverview),
+                                        Expanded(child: peopleOverview),
+                                      ],
+                                    );
+                                  }
+                                  return Column(
+                                    children: [summaryOverview, peopleOverview],
+                                  );
+                                },
+                              ),
+                            ),
+                            SliverToBoxAdapter(
+                              child: Padding(
+                                padding: const EdgeInsets.fromLTRB(
+                                  AppSpace.lg,
+                                  AppSpace.xs,
+                                  AppSpace.lg,
+                                  AppSpace.sm,
+                                ),
+                                child: AppSectionHeader(
+                                  title: '流水明细',
+                                  trailing: Text(
+                                    '${filteredTransactions.length} 条',
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .labelMedium
+                                        ?.copyWith(
+                                          color: colorScheme.onSurfaceVariant,
+                                        ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            if (filteredTransactions.isEmpty)
+                              SliverFillRemaining(
+                                hasScrollBody: false,
+                                child: AppEmptyState(
+                                  icon: Icons.receipt_long_outlined,
+                                  title: _hasActiveFilters ? '无匹配流水' : '暂无记账流水',
+                                  message: _hasActiveFilters
+                                      ? '调整搜索或筛选条件后再查看。'
+                                      : '保存一条记账后，这里会显示明细。',
+                                  action: _hasActiveFilters
+                                      ? TextButton(
+                                          onPressed: _clearTransactionFilters,
+                                          child: const Text('清除筛选'),
+                                        )
+                                      : null,
+                                ),
+                              )
+                            else
+                              Builder(
+                                builder: (context) {
+                                  final now = DateTime.now();
+                                  return SliverList.builder(
+                                    itemCount: filteredTransactions.length,
+                                    itemBuilder: (context, index) {
+                                      final t = filteredTransactions[index];
+                                      final dateStr = transactionRowDate(
+                                        t.createdAt,
+                                        now,
+                                        datePrecision: t.datePrecision,
+                                      );
+                                      final peopleStr = avatarsForPeople(
+                                        personMap,
+                                        t.personUuids,
+                                      );
 
-                                final day = transactionDay(t.createdAt);
-                                final startsDay =
-                                    index == 0 ||
-                                    transactionDay(
-                                          filteredTransactions[index - 1]
-                                              .createdAt,
-                                        ) !=
-                                        day;
-                                final group = groupsByDate[day]!;
-                                return Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  children: [
-                                    if (startsDay)
-                                      _TransactionDayHeader(
-                                        label: transactionDayLabel(day, now),
-                                        expense: formatMoney(
-                                          _displayCurrency,
-                                          group.expense,
-                                        ),
-                                        income: formatMoney(
-                                          _displayCurrency,
-                                          group.income,
-                                        ),
-                                      ),
-                                    AppTransactionTile(
-                                      selected: false,
-                                      category: t.category,
-                                      date: dateStr,
-                                      people: peopleStr,
-                                      note: t.note,
-                                      createdByText: t.createdByNickname,
-                                      createdByAvatar: t.createdByAvatar,
-                                      amount: formatTransactionPrimaryAmount(t),
-                                      convertedAmount:
-                                          formatTransactionConvertedAmount(
-                                            t,
-                                            _currentLedger,
+                                      final day = transactionDay(t.createdAt);
+                                      final startsDay =
+                                          index == 0 ||
+                                          transactionDay(
+                                                filteredTransactions[index - 1]
+                                                    .createdAt,
+                                              ) !=
+                                              day;
+                                      final group = groupsByDate[day]!;
+                                      return Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.stretch,
+                                        children: [
+                                          if (startsDay)
+                                            _TransactionDayHeader(
+                                              label: transactionDayLabel(
+                                                day,
+                                                now,
+                                              ),
+                                              expense: formatMoney(
+                                                _displayCurrency,
+                                                group.expense,
+                                              ),
+                                              income: formatMoney(
+                                                _displayCurrency,
+                                                group.income,
+                                              ),
+                                            ),
+                                          AppTransactionTile(
+                                            selected: false,
+                                            category: t.category,
+                                            date: dateStr,
+                                            people: peopleStr,
+                                            note: t.note,
+                                            createdByText: t.createdByNickname,
+                                            createdByAvatar: t.createdByAvatar,
+                                            amount:
+                                                formatTransactionPrimaryAmount(
+                                                  t,
+                                                ),
+                                            convertedAmount:
+                                                formatTransactionConvertedAmount(
+                                                  t,
+                                                  _currentLedger,
+                                                ),
+                                            isExpense: t.type == 0,
+                                            transactionType: t.type,
+                                            syncStatus: _syncStatusFor(t),
+                                            syncError: t.syncError,
+                                            onLongPress: null,
+                                            onTap: () async {
+                                              final deleted =
+                                                  await showModalBottomSheet<
+                                                    bool
+                                                  >(
+                                                    context: context,
+                                                    isScrollControlled: true,
+                                                    backgroundColor:
+                                                        Colors.transparent,
+                                                    builder: (context) =>
+                                                        TransactionDetailSheet(
+                                                          transaction: t,
+                                                          peoplePool:
+                                                              peoplePool,
+                                                          ledger:
+                                                              _currentLedger,
+                                                        ),
+                                                  );
+                                              if (deleted == true &&
+                                                  context.mounted) {
+                                                AppNotice.success(
+                                                  context,
+                                                  '明细已删除',
+                                                );
+                                              }
+                                            },
                                           ),
-                                      isExpense: t.type == 0,
-                                      transactionType: t.type,
-                                      syncStatus: _syncStatusFor(t),
-                                      syncError: t.syncError,
-                                      onLongPress: null,
-                                      onTap: () async {
-                                        final deleted =
-                                            await showModalBottomSheet<bool>(
-                                              context: context,
-                                              isScrollControlled: true,
-                                              backgroundColor:
-                                                  Colors.transparent,
-                                              builder: (context) =>
-                                                  TransactionDetailSheet(
-                                                    transaction: t,
-                                                    peoplePool: peoplePool,
-                                                    ledger: _currentLedger,
-                                                  ),
-                                            );
-                                        if (deleted == true &&
-                                            context.mounted) {
-                                          AppNotice.success(context, '明细已删除');
-                                        }
-                                      },
-                                    ),
-                                  ],
-                                );
-                              },
-                            );
-                          },
+                                        ],
+                                      );
+                                    },
+                                  );
+                                },
+                              ),
+                            const SliverToBoxAdapter(
+                              child: SizedBox(height: 24),
+                            ),
+                          ],
                         ),
-                      const SliverToBoxAdapter(child: SizedBox(height: 24)),
+                      ),
                     ],
                   );
                 },
@@ -1651,24 +1668,6 @@ class _LedgerDashboardPageState extends ConsumerState<LedgerDashboardPage> {
   }
 }
 
-class _LedgerFilterHeader extends SliverPersistentHeaderDelegate {
-  _LedgerFilterHeader({required this.height, required this.child});
-  final double height;
-  final Widget child;
-  @override
-  double get minExtent => height;
-  @override
-  double get maxExtent => height;
-  @override
-  Widget build(
-    BuildContext context,
-    double shrinkOffset,
-    bool overlapsContent,
-  ) => child;
-  @override
-  bool shouldRebuild(covariant _LedgerFilterHeader oldDelegate) => true;
-}
-
 class _TransactionDayHeader extends StatelessWidget {
   const _TransactionDayHeader({
     required this.label,
@@ -1732,50 +1731,21 @@ class _TransactionFilterToolbar extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: SizedBox(
-              height: 46,
-              child: TextField(
-                controller: searchController,
-                onChanged: onSearchChanged,
-                textInputAction: TextInputAction.search,
-                decoration: InputDecoration(
-                  hintText: '搜索分类、备注或添加人',
-                  prefixIcon: const Icon(Icons.search_rounded),
-                  suffixIcon: searchController.text.isEmpty
-                      ? null
-                      : IconButton(
-                          tooltip: '清除搜索',
-                          icon: const Icon(Icons.close_rounded),
-                          onPressed: () {
-                            searchController.clear();
-                            onSearchChanged('');
-                          },
-                        ),
-                  filled: true,
-                  fillColor: colorScheme.surfaceContainerLow,
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: AppSpace.md,
-                  ),
-                  border: OutlineInputBorder(
-                    borderRadius: AppBorderRadius.control,
-                    borderSide: BorderSide(color: colorScheme.outlineVariant),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: AppBorderRadius.control,
-                    borderSide: BorderSide(color: colorScheme.outlineVariant),
-                  ),
-                ),
-              ),
+            child: AppSearchField(
+              controller: searchController,
+              hint: '搜索分类、备注或添加人',
+              onChanged: onSearchChanged,
             ),
           ),
           const SizedBox(width: 8),
           Stack(
             clipBehavior: Clip.none,
             children: [
-              IconButton.filledTonal(
+              AppIconButton(
+                icon: Icons.tune_rounded,
                 tooltip: '筛选流水',
+                selected: activeCount > 0,
                 onPressed: onFilterTap,
-                icon: const Icon(Icons.tune_rounded),
               ),
               if (activeCount > 0)
                 Positioned(

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -13,6 +15,7 @@ import 'package:simon_ledger_flutter/core/repositories/transaction_repository.da
 import 'package:simon_ledger_flutter/core/repositories/ai_bookkeeping_repository.dart';
 import 'package:simon_ledger_flutter/core/theme/app_theme.dart';
 import 'package:simon_ledger_flutter/core/widgets/app_components.dart';
+import 'package:simon_ledger_flutter/features/people_pool/presentation/providers/person_provider.dart';
 import 'package:simon_ledger_flutter/features/transactions/presentation/widgets/bookkeeping_tab.dart';
 
 void main() {
@@ -134,13 +137,100 @@ void main() {
     );
     final headerCard = tester.widget<AppSectionCard>(headerCards.first);
 
-    expect(
-      headerCard.color,
-      colorScheme.surfaceContainerLow.withValues(alpha: 0.46),
+    expect(headerCard.color, colorScheme.surface);
+    expect(headerCard.borderColor, AppColors.of(context).cardBorder);
+  });
+
+  testWidgets('save bar keeps a full-width action before a ledger is chosen', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final database = DatabaseService();
+    final first = await _saveLedgerFixture(database);
+    final second = Ledger()
+      ..uuid = 'ledger-2'
+      ..name = '第二本账本'
+      ..baseCurrencyCode = 'CNY';
+    await database.saveLedger(second);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          databaseProvider.overrideWithValue(database),
+          authTokenProvider.overrideWith((ref) async => null),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: Scaffold(
+            body: BookkeepingTab(ledgers: [first, second]),
+            bottomNavigationBar: const SizedBox(height: 70),
+          ),
+        ),
+      ),
     );
+    await tester.pumpAndSettle();
+
+    final save = find.byKey(const ValueKey('save-needs-ledger'));
+    expect(save, findsOneWidget);
     expect(
-      headerCard.borderColor,
-      colorScheme.outlineVariant.withValues(alpha: 0.46),
+      tester.getSize(save).width,
+      390 - AppTheme.pagePadding * 2,
+      reason: 'the save action fills the bar before a ledger is chosen',
+    );
+  });
+
+  testWidgets('save bar keeps its width from loading to ready', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final database = DatabaseService();
+    final ledger = await _saveLedgerFixture(database);
+    final people = Completer<List<Person>>();
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          databaseProvider.overrideWithValue(database),
+          authTokenProvider.overrideWith((ref) async => null),
+          personProvider(
+            includeDeleted: false,
+            ledgerUuid: ledger.uuid,
+          ).overrideWith(() => _PendingPeopleNotifier(people.future)),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: Scaffold(
+            resizeToAvoidBottomInset: false,
+            body: BookkeepingTab(ledgers: [ledger]),
+            bottomNavigationBar: const SizedBox(height: 70),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    final loading = find.byKey(const ValueKey('save-loading'));
+    expect(loading, findsOneWidget);
+    final loadingWidth = tester.getSize(loading).width;
+    expect(loadingWidth, 390 - AppTheme.pagePadding * 2);
+
+    people.complete(const <Person>[]);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    final enabled = find.byKey(const ValueKey('save-enabled'));
+    expect(enabled, findsOneWidget);
+    final next = find.byKey(const ValueKey('save-and-next'));
+    expect(next, findsOneWidget);
+    expect(
+      tester.getSize(enabled).width + 8 + tester.getSize(next).width,
+      loadingWidth,
+      reason: 'ready state splits the same bar width with the second action',
     );
   });
 
@@ -177,10 +267,7 @@ void main() {
     await tester.tap(find.text('结清'));
     await tester.pumpAndSettle();
     expect(_saveButtonScheme(tester).primary, AppColors.light.settlement);
-    expect(
-      find.byKey(const ValueKey('settlement-payer-grid')),
-      findsOneWidget,
-    );
+    expect(find.byKey(const ValueKey('settlement-payer-grid')), findsOneWidget);
     expect(
       find.byKey(const ValueKey('settlement-recipient-grid')),
       findsOneWidget,
@@ -220,7 +307,8 @@ void main() {
     final border = decoration.border! as Border;
 
     expect(decoration.color, colorScheme.surfaceContainerLowest);
-    expect(borderRadius.topLeft.x, 20);
+    expect(borderRadius.topLeft.x, AppRadius.card);
+    expect(borderRadius.topRight.x, AppRadius.card);
     expect(
       border.top.color,
       colorScheme.outlineVariant.withValues(alpha: 0.45),
@@ -272,10 +360,7 @@ void main() {
 
       await tester.tap(amountInput);
       await tester.pumpAndSettle();
-      expect(
-        tester.widget<TextField>(amountInput).focusNode?.hasFocus,
-        isTrue,
-      );
+      expect(tester.widget<TextField>(amountInput).focusNode?.hasFocus, isTrue);
 
       final mediaQuery = MediaQuery.of(
         tester.element(find.byType(BookkeepingTab)),
@@ -410,43 +495,47 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets('save and next keeps the bookkeeping page ready for another entry', (
-    tester,
-  ) async {
-    SharedPreferences.setMockInitialValues({});
-    final database = DatabaseService();
-    final ledger = await _saveLedgerFixture(database);
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          databaseProvider.overrideWithValue(database),
-          authTokenProvider.overrideWith((ref) async => null),
-        ],
-        child: MaterialApp(
-          home: Scaffold(body: BookkeepingTab(ledgers: [ledger])),
+  testWidgets(
+    'save and next keeps the bookkeeping page ready for another entry',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final database = DatabaseService();
+      final ledger = await _saveLedgerFixture(database);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            databaseProvider.overrideWithValue(database),
+            authTokenProvider.overrideWith((ref) async => null),
+          ],
+          child: MaterialApp(
+            home: Scaffold(body: BookkeepingTab(ledgers: [ledger])),
+          ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    await tester.enterText(
-      find.byKey(const ValueKey('bookkeeping-amount-input')),
-      '38+15+12',
-    );
-    await tester.tap(find.byKey(const ValueKey('save-and-next')));
-    await tester.pumpAndSettle();
-    final saved = await database.getTransactionsForLedger(ledger.uuid);
-    expect(saved, hasLength(1));
-    expect(saved.single.amount, 65.00);
-    expect(find.text('保存记账'), findsOneWidget);
-    expect(
-      tester.widget<TextField>(
+      );
+      await tester.pumpAndSettle();
+      await tester.enterText(
         find.byKey(const ValueKey('bookkeeping-amount-input')),
-      ).controller?.text,
-      isEmpty,
-    );
-    await tester.pump(const Duration(milliseconds: 1600));
-    await tester.pumpAndSettle();
-  });
+        '38+15+12',
+      );
+      await tester.tap(find.byKey(const ValueKey('save-and-next')));
+      await tester.pumpAndSettle();
+      final saved = await database.getTransactionsForLedger(ledger.uuid);
+      expect(saved, hasLength(1));
+      expect(saved.single.amount, 65.00);
+      expect(find.text('保存记账'), findsOneWidget);
+      expect(
+        tester
+            .widget<TextField>(
+              find.byKey(const ValueKey('bookkeeping-amount-input')),
+            )
+            .controller
+            ?.text,
+        isEmpty,
+      );
+      await tester.pump(const Duration(milliseconds: 1600));
+      await tester.pumpAndSettle();
+    },
+  );
 
   testWidgets(
     'locally saved transaction still shows success after post-save failure',
@@ -551,13 +640,76 @@ void main() {
 
       await tester.pump(const Duration(milliseconds: 800));
 
-      expect(
-        headerCard().borderColor,
-        colorScheme.outlineVariant.withValues(alpha: 0.46),
-      );
+      expect(headerCard().borderColor, AppColors.of(context).cardBorder);
       await tester.pump(const Duration(seconds: 4));
     },
   );
+
+  testWidgets('save tray and last field stay reachable at 280dp and 1.8x', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.binding.setSurfaceSize(const Size(280, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final database = DatabaseService();
+    final ledger = await _saveLedgerFixture(database);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          databaseProvider.overrideWithValue(database),
+          authTokenProvider.overrideWith((ref) async => null),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.lightTheme,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(textScaler: const TextScaler.linear(1.8)),
+            child: child!,
+          ),
+          home: Scaffold(
+            resizeToAvoidBottomInset: false,
+            body: BookkeepingTab(ledgers: [ledger]),
+            bottomNavigationBar: const SizedBox(height: 70),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    final saveButton = find.byKey(const ValueKey('save-enabled'));
+    expect(saveButton, findsOneWidget);
+    expect(tester.getSize(saveButton).height, greaterThanOrEqualTo(48));
+    expect(tester.getRect(saveButton).right, lessThanOrEqualTo(280));
+
+    final scrollable = find
+        .descendant(
+          of: find.byType(BookkeepingTab),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    final position = tester.state<ScrollableState>(scrollable).position;
+    expect(position.maxScrollExtent, greaterThan(0));
+    await tester.drag(
+      find
+          .descendant(
+            of: find.byType(BookkeepingTab),
+            matching: find.byType(SingleChildScrollView),
+          )
+          .first,
+      const Offset(0, -2000),
+    );
+    await tester.pumpAndSettle();
+    expect(position.pixels, closeTo(position.maxScrollExtent, 0.5));
+    expect(
+      tester.getBottomLeft(saveButton).dy,
+      lessThanOrEqualTo(800 - 70 + 0.1),
+    );
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('viewer ledgers are hidden from bookkeeping flow', (
     tester,
@@ -623,6 +775,20 @@ Future<Ledger> _saveLedgerFixture(DatabaseService database) async {
 ColorScheme _saveButtonScheme(WidgetTester tester) {
   final saveButtonContext = tester.element(find.text('保存记账'));
   return Theme.of(saveButtonContext).colorScheme;
+}
+
+class _PendingPeopleNotifier extends PersonNotifier {
+  _PendingPeopleNotifier(this._people);
+
+  final Future<List<Person>> _people;
+
+  @override
+  Future<List<Person>> build({
+    bool includeDeleted = false,
+    String? ledgerUuid,
+  }) {
+    return _people;
+  }
 }
 
 class _PostSaveFailureTransactionRepository implements TransactionRepository {

@@ -11,6 +11,7 @@ import 'package:simon_ledger_flutter/core/theme/app_theme.dart';
 import 'package:simon_ledger_flutter/core/widgets/app_floating_tab_bar.dart';
 import 'package:simon_ledger_flutter/app.dart';
 import 'package:simon_ledger_flutter/features/home/presentation/screens/home_page.dart';
+import 'package:simon_ledger_flutter/features/transactions/presentation/widgets/bookkeeping_tab.dart';
 
 void main() {
   Future<void> pumpSwipeHome(
@@ -140,6 +141,301 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(tester.widget<TextField>(amountField).controller?.text, '12.34');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('bookkeeping save tray follows the collapsing tab bar', (
+    tester,
+  ) async {
+    await pumpSwipeHome(tester, size: const Size(390, 700));
+
+    final saveButton = find.byKey(const ValueKey('save-enabled'));
+    final tabBar = find.byKey(const ValueKey('home-navigation-bar'));
+    final scrollable = find
+        .descendant(
+          of: find.byType(BookkeepingTab),
+          matching: find.byType(SingleChildScrollView),
+        )
+        .first;
+
+    expect(tester.widget<AppFloatingTabBar>(tabBar).visible, isTrue);
+    final visibleBottom = tester.getBottomLeft(saveButton).dy;
+
+    await tester.drag(scrollable, const Offset(0, -320));
+    await tester.pumpAndSettle();
+
+    expect(tester.widget<AppFloatingTabBar>(tabBar).visible, isFalse);
+    final hiddenBottom = tester.getBottomLeft(saveButton).dy;
+    expect(
+      hiddenBottom - visibleBottom,
+      closeTo(AppTheme.floatingNavigationHeight, 0.5),
+    );
+
+    await tester.drag(scrollable, const Offset(0, 200));
+    await tester.pump(const Duration(milliseconds: 90));
+    await tester.drag(scrollable, const Offset(0, 200));
+    await tester.pumpAndSettle();
+
+    expect(tester.widget<AppFloatingTabBar>(tabBar).visible, isTrue);
+    expect(tester.getBottomLeft(saveButton).dy, closeTo(visibleBottom, 0.5));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('bookkeeping save tray clears the system inset', (tester) async {
+    tester.view.padding = const FakeViewPadding(bottom: 34);
+    addTearDown(tester.view.resetPadding);
+
+    await pumpSwipeHome(tester, size: const Size(390, 700));
+
+    final saveButton = find.byKey(const ValueKey('save-enabled'));
+    final saveAndNext = find.byKey(const ValueKey('save-and-next'));
+    final tabBar = find.byKey(const ValueKey('home-navigation-bar'));
+    final scrollable = find
+        .descendant(
+          of: find.byType(BookkeepingTab),
+          matching: find.byType(SingleChildScrollView),
+        )
+        .first;
+    final systemInset = MediaQuery.paddingOf(
+      tester.element(find.byType(HomePage)),
+    ).bottom;
+
+    expect(systemInset, greaterThan(0));
+    final visibleBottom = tester.getBottomLeft(saveButton).dy;
+
+    await tester.drag(scrollable, const Offset(0, -320));
+    await tester.pumpAndSettle();
+
+    expect(tester.widget<AppFloatingTabBar>(tabBar).visible, isFalse);
+    final hiddenBottom = tester.getBottomLeft(saveButton).dy;
+    expect(hiddenBottom, greaterThan(visibleBottom));
+    expect(hiddenBottom, lessThanOrEqualTo(700 - systemInset));
+    expect(
+      tester.getBottomLeft(saveAndNext).dy,
+      lessThanOrEqualTo(700 - systemInset),
+    );
+    expect(saveButton.hitTestable(), findsOneWidget);
+    expect(saveAndNext.hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('bookkeeping save tray stays above the keyboard', (tester) async {
+    tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+    addTearDown(tester.view.resetViewInsets);
+
+    await pumpSwipeHome(tester, size: const Size(390, 700));
+
+    final saveButton = find.byKey(const ValueKey('save-enabled'));
+    final mediaQuery = MediaQuery.of(
+      tester.element(find.byType(BookkeepingTab)),
+    );
+    final keyboardTop = mediaQuery.size.height - mediaQuery.viewInsets.bottom;
+
+    expect(
+      keyboardTop - tester.getBottomLeft(saveButton).dy,
+      lessThanOrEqualTo(24),
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'bookkeeping tray holds its collapse in a viewport with little scroll',
+    (tester) async {
+      await pumpSwipeHome(tester, size: const Size(390, 700));
+
+      final saveButton = find.byKey(const ValueKey('save-enabled'));
+      final tabBar = find.byKey(const ValueKey('home-navigation-bar'));
+      final scrollable = find
+          .descendant(
+            of: find.byType(BookkeepingTab),
+            matching: find.byType(SingleChildScrollView),
+          )
+          .first;
+
+      ScrollPosition scrollPosition() => tester
+          .state<ScrollableState>(
+            find
+                .descendant(of: scrollable, matching: find.byType(Scrollable))
+                .first,
+          )
+          .position;
+
+      // Resize to the band where only 60–80px of content can scroll: the
+      // range that used to clamp the offset back to zero while the tray
+      // animated, locking the page with the tab bar already hidden.
+      final initialExtent = scrollPosition().maxScrollExtent;
+      await tester.binding.setSurfaceSize(Size(390, 700 + initialExtent - 70));
+      await tester.pumpAndSettle();
+
+      final extent = scrollPosition().maxScrollExtent;
+      expect(extent, greaterThan(60));
+      expect(extent, lessThanOrEqualTo(80));
+      expect(tester.widget<AppFloatingTabBar>(tabBar).visible, isTrue);
+      final visibleBottom = tester.getBottomLeft(saveButton).dy;
+
+      await tester.timedDrag(
+        scrollable,
+        const Offset(0, -220),
+        const Duration(milliseconds: 300),
+      );
+      await tester.pump(const Duration(milliseconds: 120));
+
+      expect(tester.widget<AppFloatingTabBar>(tabBar).visible, isFalse);
+      expect(scrollPosition().maxScrollExtent, closeTo(extent, 0.5));
+      expect(scrollPosition().pixels, closeTo(extent, 0.5));
+
+      await tester.pumpAndSettle();
+
+      expect(tester.widget<AppFloatingTabBar>(tabBar).visible, isFalse);
+      expect(
+        tester.getBottomLeft(saveButton).dy - visibleBottom,
+        closeTo(AppTheme.floatingNavigationHeight, 0.5),
+      );
+      expect(scrollPosition().pixels, closeTo(extent, 0.5));
+
+      // Scrolling back up must not be blocked by a collapsed extent.
+      await tester.drag(scrollable, const Offset(0, 160));
+      await tester.pumpAndSettle();
+
+      expect(tester.widget<AppFloatingTabBar>(tabBar).visible, isTrue);
+      expect(tester.getBottomLeft(saveButton).dy, closeTo(visibleBottom, 0.5));
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'bookkeeping tray keeps the bottom inset on the keyboard close frame',
+    (tester) async {
+      tester.view.padding = const FakeViewPadding(bottom: 34);
+      addTearDown(tester.view.resetPadding);
+      addTearDown(tester.view.resetViewInsets);
+
+      await pumpSwipeHome(tester, size: const Size(390, 700));
+
+      const height = 700.0;
+      final safeInset = MediaQuery.paddingOf(
+        tester.element(find.byType(HomePage)),
+      ).bottom;
+      expect(safeInset, greaterThan(0));
+      final saveButton = find.byKey(const ValueKey('save-enabled'));
+      final saveAndNext = find.byKey(const ValueKey('save-and-next'));
+      final tabBar = find.byKey(const ValueKey('home-navigation-bar'));
+      final scrollable = find
+          .descendant(
+            of: find.byType(BookkeepingTab),
+            matching: find.byType(SingleChildScrollView),
+          )
+          .first;
+      final tabBarTop = tester.getTopLeft(tabBar).dy;
+      final visibleRestBottom = tester.getBottomLeft(saveButton).dy;
+
+      expect(tester.widget<AppFloatingTabBar>(tabBar).visible, isTrue);
+      expect(
+        visibleRestBottom,
+        closeTo(
+          height - safeInset - AppTheme.floatingNavigationHeight - AppSpace.md,
+          0.5,
+        ),
+      );
+      expect(visibleRestBottom, lessThanOrEqualTo(tabBarTop));
+
+      // A phone keyboard consumes the bottom inset while it is open.
+      tester.view.padding = FakeViewPadding.zero;
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      await tester.pumpAndSettle();
+      final keyboardInset = MediaQuery.viewInsetsOf(
+        tester.element(find.byType(BookkeepingTab)),
+      ).bottom;
+      expect(keyboardInset, greaterThan(0));
+      expect(
+        tester.getBottomLeft(saveButton).dy,
+        closeTo(height - keyboardInset - AppSpace.md, 0.5),
+      );
+
+      await tester.drag(scrollable, const Offset(0, -320));
+      await tester.pumpAndSettle();
+      expect(tester.widget<AppFloatingTabBar>(tabBar).visible, isFalse);
+      expect(
+        tester.getBottomLeft(saveButton).dy,
+        closeTo(height - keyboardInset - AppSpace.md, 0.5),
+      );
+
+      // Closing the keyboard restores the inset immediately, so the tray must
+      // already sit above the gesture area on the first frame instead of
+      // dipping into it while the old reserve animates away.
+      tester.view.viewInsets = FakeViewPadding.zero;
+      tester.view.padding = const FakeViewPadding(bottom: 34);
+      await tester.pump();
+      expect(
+        tester.getBottomLeft(saveButton).dy,
+        lessThanOrEqualTo(height - safeInset),
+      );
+      expect(
+        tester.getBottomLeft(saveButton).dy,
+        closeTo(height - safeInset - AppSpace.md, 0.5),
+      );
+      expect(saveButton.hitTestable(), findsOneWidget);
+      expect(saveAndNext.hitTestable(), findsOneWidget);
+
+      // Same close with the bar back on screen: no overlap with the tab bar.
+      await tester.drag(scrollable, const Offset(0, 160));
+      await tester.pumpAndSettle();
+      expect(tester.widget<AppFloatingTabBar>(tabBar).visible, isTrue);
+
+      tester.view.padding = FakeViewPadding.zero;
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      await tester.pumpAndSettle();
+      expect(
+        tester.getBottomLeft(saveButton).dy,
+        closeTo(height - keyboardInset - AppSpace.md, 0.5),
+      );
+
+      tester.view.viewInsets = FakeViewPadding.zero;
+      tester.view.padding = const FakeViewPadding(bottom: 34);
+      await tester.pump();
+      expect(
+        tester.getBottomLeft(saveButton).dy,
+        closeTo(visibleRestBottom, 0.5),
+      );
+      expect(tester.getBottomLeft(saveButton).dy, lessThanOrEqualTo(tabBarTop));
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('switching tabs restores the bookkeeping save tray', (
+    tester,
+  ) async {
+    await pumpSwipeHome(tester, size: const Size(390, 700));
+
+    final saveButton = find.byKey(const ValueKey('save-enabled'));
+    final tabBar = find.byKey(const ValueKey('home-navigation-bar'));
+    final scrollable = find
+        .descendant(
+          of: find.byType(BookkeepingTab),
+          matching: find.byType(SingleChildScrollView),
+        )
+        .first;
+    final originalBottom = tester.getBottomLeft(saveButton).dy;
+
+    await tester.drag(scrollable, const Offset(0, -320));
+    await tester.pumpAndSettle();
+    expect(tester.widget<AppFloatingTabBar>(tabBar).visible, isFalse);
+
+    await tester.fling(
+      find.byKey(const ValueKey('home-tab-pager')),
+      const Offset(-320, 0),
+      900,
+    );
+    await tester.pumpAndSettle();
+    expect(tester.widget<AppFloatingTabBar>(tabBar).visible, isTrue);
+
+    await tester.fling(
+      find.byKey(const ValueKey('home-tab-pager')),
+      const Offset(320, 0),
+      900,
+    );
+    await tester.pumpAndSettle();
+    expect(tester.getBottomLeft(saveButton).dy, closeTo(originalBottom, 0.5));
     expect(tester.takeException(), isNull);
   });
 

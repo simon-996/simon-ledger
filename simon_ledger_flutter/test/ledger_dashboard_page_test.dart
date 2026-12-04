@@ -206,7 +206,7 @@ void main() {
       );
       expect(
         find.descendant(
-          of: find.byType(FittedBox).first,
+          of: find.byKey(const ValueKey('dashboard-summary-amount')),
           matching: find.text('CNY 21.00'),
         ),
         findsOneWidget,
@@ -227,7 +227,7 @@ void main() {
       );
       expect(
         find.descendant(
-          of: find.byType(FittedBox).first,
+          of: find.byKey(const ValueKey('dashboard-summary-amount')),
           matching: find.text('USD 3.00'),
         ),
         findsOneWidget,
@@ -307,6 +307,29 @@ void main() {
     );
     expect(find.text('6月2日'), findsOneWidget);
 
+    final searchField = find.byType(TextField);
+    final scrollView = find.byType(CustomScrollView);
+    final searchTop = tester.getTopLeft(searchField).dy;
+
+    expect(
+      find.ancestor(of: searchField, matching: find.byType(CustomScrollView)),
+      findsNothing,
+    );
+    expect(
+      tester.getTopLeft(scrollView).dy,
+      greaterThanOrEqualTo(tester.getBottomLeft(searchField).dy),
+    );
+
+    await tester.drag(scrollView, const Offset(0, -260));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(searchField).dy, closeTo(searchTop, 0.1));
+    expect(
+      tester.getTopLeft(scrollView).dy,
+      greaterThanOrEqualTo(tester.getBottomLeft(searchField).dy),
+    );
+    await tester.drag(scrollView, const Offset(0, 260));
+    await tester.pumpAndSettle();
+
     await tester.binding.setSurfaceSize(const Size(1000, 1100));
     await tester.pumpAndSettle();
     expect(tester.getTopLeft(find.text('人员结余')).dx, greaterThan(500));
@@ -330,6 +353,7 @@ void main() {
 
     expect(find.text('工资到账'), findsOneWidget);
     expect(find.text('咖啡'), findsNothing);
+    expect(find.text('收入 · CNY'), findsOneWidget);
     final heading = find.byKey(const ValueKey('dashboard-summary-heading'));
     expect(
       find.descendant(of: heading, matching: find.text('收入')),
@@ -351,7 +375,7 @@ void main() {
     );
     expect(
       find.descendant(
-        of: find.byType(FittedBox).first,
+        of: find.byKey(const ValueKey('dashboard-summary-amount')),
         matching: find.text('CNY 28.00'),
       ),
       findsOneWidget,
@@ -359,12 +383,14 @@ void main() {
 
     await tester.enterText(find.byType(TextField), '不存在的备注');
     await tester.pumpAndSettle();
+    expect(find.text('支出 · 搜索：不存在的备注 · CNY'), findsOneWidget);
     await tester.drag(find.byType(CustomScrollView), const Offset(0, -700));
     await tester.pumpAndSettle();
     expect(find.text('无匹配流水'), findsOneWidget);
     await tester.tap(find.widgetWithText(TextButton, '清除筛选').last);
     await tester.pumpAndSettle();
     expect(find.text('工资到账'), findsOneWidget);
+    expect(find.text('支出 · CNY'), findsNothing);
     await tester.drag(find.byType(CustomScrollView), const Offset(0, 700));
     await tester.pumpAndSettle();
     expect(
@@ -373,11 +399,121 @@ void main() {
     );
     expect(
       find.descendant(
-        of: find.byType(FittedBox).first,
+        of: find.byKey(const ValueKey('dashboard-summary-amount')),
         matching: find.text('CNY 1172.00'),
       ),
       findsOneWidget,
     );
+  });
+
+  testWidgets('dashboard toolbar stays usable at 280dp and 1.8x text', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.binding.setSurfaceSize(const Size(280, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final database = DatabaseService();
+    final ledger = Ledger()
+      ..uuid = 'narrow-ledger'
+      ..name = '窄屏账本'
+      ..baseCurrencyCode = 'CNY';
+    await database.saveLedger(ledger);
+    await database.saveTransaction(
+      TransactionRecord()
+        ..uuid = 'narrow-expense'
+        ..ledgerUuid = ledger.uuid
+        ..type = 0
+        ..amount = 28
+        ..currencyCode = 'CNY'
+        ..category = '餐饮'
+        ..note = '咖啡'
+        ..personUuids = []
+        ..createdAt = DateTime(2026, 6, 1, 9),
+    );
+    await database.saveTransaction(
+      TransactionRecord()
+        ..uuid = 'narrow-income'
+        ..ledgerUuid = ledger.uuid
+        ..type = 1
+        ..amount = 1200
+        ..currencyCode = 'CNY'
+        ..category = '工资'
+        ..note = '工资到账'
+        ..personUuids = []
+        ..createdAt = DateTime(2026, 6, 2, 10),
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          databaseProvider.overrideWithValue(database),
+          authTokenProvider.overrideWith((ref) async => null),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.lightTheme,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(textScaler: const TextScaler.linear(1.8)),
+            child: child!,
+          ),
+          home: LedgerDashboardPage(ledger: ledger),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final searchField = find.byType(TextField);
+    final filterButton = find.byTooltip('筛选流水');
+    expect(searchField, findsOneWidget);
+    expect(filterButton, findsOneWidget);
+    expect(tester.getSize(filterButton).width, greaterThanOrEqualTo(48));
+    expect(tester.getSize(filterButton).height, greaterThanOrEqualTo(48));
+    expect(tester.getRect(searchField).right, lessThanOrEqualTo(280));
+
+    final summary = find.byKey(const ValueKey('dashboard-summary-heading'));
+    final scrollView = find.byType(CustomScrollView);
+    expect(
+      tester.getTopLeft(scrollView).dy,
+      greaterThanOrEqualTo(tester.getBottomLeft(searchField).dy),
+    );
+    expect(
+      tester.getTopLeft(searchField).dy,
+      lessThan(tester.getTopLeft(summary).dy),
+    );
+    expect(find.ancestor(of: summary, matching: scrollView), findsOneWidget);
+
+    await tester.tap(filterButton);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('收入').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('应用筛选'));
+    await tester.pumpAndSettle();
+
+    final filterSummary = find.text('收入 · CNY');
+    expect(filterSummary, findsOneWidget);
+    expect(
+      tester.getTopLeft(filterSummary).dy,
+      greaterThanOrEqualTo(tester.getBottomLeft(searchField).dy),
+    );
+    expect(
+      tester.getBottomLeft(filterSummary).dy,
+      lessThanOrEqualTo(tester.getTopLeft(scrollView).dy + 0.1),
+    );
+    expect(find.text('工资到账'), findsOneWidget);
+    expect(find.text('咖啡'), findsNothing);
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(filterButton);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('重置'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('应用筛选'));
+    await tester.pumpAndSettle();
+    expect(find.text('咖啡'), findsOneWidget);
+    expect(find.text('收入 · CNY'), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets(

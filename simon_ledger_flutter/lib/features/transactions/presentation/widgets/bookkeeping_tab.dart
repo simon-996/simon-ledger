@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:simon_ledger_flutter/core/widgets/app_buttons.dart';
 import 'package:flutter/services.dart';
@@ -24,6 +26,7 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/amount_expression.dart';
 import '../../../../core/widgets/app_components.dart';
 import '../../../../core/widgets/app_feature_tip.dart';
+import '../../../../core/widgets/app_inputs.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../people_pool/presentation/providers/person_provider.dart';
 import '../../../people_pool/presentation/widgets/person_edit_dialog.dart';
@@ -54,6 +57,8 @@ class BookkeepingTab extends ConsumerStatefulWidget {
     this.onOpenLedger,
     this.requestedLedgerUuid,
     this.bottomNavigationReserve = 70,
+    this.bottomNavigationVisible,
+    this.bottomSafeInset = 0,
   });
 
   final List<Ledger> ledgers;
@@ -62,6 +67,11 @@ class BookkeepingTab extends ConsumerStatefulWidget {
   final ValueChanged<Ledger>? onOpenLedger;
   final String? requestedLedgerUuid;
   final double bottomNavigationReserve;
+
+  /// When provided, the save tray follows the floating tab bar as it slides
+  /// away, settling above [bottomSafeInset] instead of reserving the whole bar.
+  final ValueListenable<bool>? bottomNavigationVisible;
+  final double bottomSafeInset;
 
   @override
   ConsumerState<BookkeepingTab> createState() => _BookkeepingTabState();
@@ -1081,24 +1091,25 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
       child: Builder(
         builder: (context) {
           final colorScheme = Theme.of(context).colorScheme;
-          final keyboardBottom = MediaQuery.viewInsetsOf(context).bottom;
           final navigationReserve = widget.bottomNavigationReserve;
-          final keyboardLift = keyboardBottom > navigationReserve
-              ? keyboardBottom - navigationReserve
-              : 0.0;
+          final keyboardBottom = MediaQuery.viewInsetsOf(context).bottom;
+          final scrollBottomInset = _BookkeepingSaveTray.scrollBottomInset(
+            navigationReserve: navigationReserve,
+            bottomSafeInset: widget.bottomSafeInset,
+            keyboardBottom: keyboardBottom,
+          );
 
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+          return Stack(
             children: [
-              Expanded(
+              Positioned.fill(
                 child: AbsorbPointer(
                   absorbing: _savingTransaction,
                   child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(
+                    padding: EdgeInsets.fromLTRB(
                       AppTheme.pagePadding,
                       AppTheme.pagePadding,
                       AppTheme.pagePadding,
-                      AppSpace.sm,
+                      scrollBottomInset,
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1120,7 +1131,7 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
                             (aiCapability?.textAvailable == true ||
                                 aiPending.isNotEmpty)) ...[
                           const SizedBox(height: 10),
-                          OutlinedButton.icon(
+                          AppButton.secondary(
                             onPressed: () => _openAiFlow(
                               selectedLedger,
                               canParse: aiCapability?.textAvailable == true,
@@ -1138,12 +1149,10 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
                               imageDailyLimit:
                                   aiCapability?.imageDailyLimit ?? 0,
                             ),
-                            icon: const Icon(Icons.auto_awesome_outlined),
-                            label: Text(
-                              aiPending.isNotEmpty
-                                  ? '继续确认 ${aiPending.length} 笔 AI 草稿'
-                                  : 'AI 记账',
-                            ),
+                            icon: Icons.auto_awesome_outlined,
+                            label: aiPending.isNotEmpty
+                                ? '继续确认 ${aiPending.length} 笔 AI 草稿'
+                                : 'AI 记账',
                           ),
                         ],
                         if (syncStatus?.hasPending == true) ...[
@@ -1658,87 +1667,72 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
                   ),
                 ),
               ),
-              Padding(
-                padding: EdgeInsets.only(bottom: keyboardLift),
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        colorScheme.surface.withValues(alpha: 0),
-                        colorScheme.surface.withValues(alpha: 0.72),
-                        colorScheme.surface.withValues(alpha: 0.96),
-                      ],
-                      stops: const [0, 0.32, 0.62],
-                    ),
-                  ),
-                  child: Padding(
-                    padding: EdgeInsets.fromLTRB(
-                      AppSpace.page,
-                      AppSpace.page,
-                      AppSpace.page,
-                      AppSpace.md + navigationReserve,
-                    ),
-                    child: AppAnimatedSwitcher(
-                      child: selectedLedger == null
-                          ? TransactionSaveButton(
-                              key: const ValueKey('save-needs-ledger'),
-                              onPressed: _savingTransaction
-                                  ? null
-                                  : _requestLedgerSelectionAttention,
-                              loading: _savingTransaction,
-                              readyLabel: '保存记账',
-                              loadingLabel: '保存中',
-                            )
-                          : peopleAsyncValue.maybeWhen(
-                              data: (peoplePool) => Row(
-                                children: [
-                                  Expanded(
-                                    child: AppFeatureTip(
-                                      tipId: 'add_transaction',
-                                      message: '填好金额和分类，就能记下这一笔。',
-                                      placement: AppFeatureTipPlacement.above,
-                                      enabled:
-                                          widget.isActive &&
-                                          recentTransactions.isEmpty,
-                                      child: TransactionSaveButton(
-                                        key: const ValueKey('save-enabled'),
-                                        onPressed: _savingTransaction
-                                            ? null
-                                            : () =>
-                                                  _saveTransaction(peoplePool),
-                                        loading: _savingTransaction,
-                                        readyLabel: '保存记账',
-                                        loadingLabel: '保存中',
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Tooltip(
-                                    message: '保存再记一笔',
-                                    child: AppButton.secondary(
-                                      key: const ValueKey('save-and-next'),
-                                      label: '再记一笔',
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: _BookkeepingSaveTray(
+                  navigationReserve: navigationReserve,
+                  bottomSafeInset: widget.bottomSafeInset,
+                  navigationVisible: widget.bottomNavigationVisible,
+                  surfaceColor: colorScheme.surface,
+                  child: AppAnimatedSwitcher(
+                    child: selectedLedger == null
+                        ? TransactionSaveButton(
+                            key: const ValueKey('save-needs-ledger'),
+                            onPressed: _savingTransaction
+                                ? null
+                                : _requestLedgerSelectionAttention,
+                            loading: _savingTransaction,
+                            readyLabel: '保存记账',
+                            loadingLabel: '保存中',
+                          )
+                        : peopleAsyncValue.maybeWhen(
+                            data: (peoplePool) => Row(
+                              children: [
+                                Expanded(
+                                  child: AppFeatureTip(
+                                    tipId: 'add_transaction',
+                                    message: '填好金额和分类，就能记下这一笔。',
+                                    placement: AppFeatureTipPlacement.above,
+                                    enabled:
+                                        widget.isActive &&
+                                        recentTransactions.isEmpty,
+                                    child: TransactionSaveButton(
+                                      key: const ValueKey('save-enabled'),
                                       onPressed: _savingTransaction
                                           ? null
-                                          : () => _saveTransaction(
-                                              peoplePool,
-                                              saveAndNext: true,
-                                            ),
+                                          : () => _saveTransaction(peoplePool),
+                                      loading: _savingTransaction,
+                                      readyLabel: '保存记账',
+                                      loadingLabel: '保存中',
                                     ),
                                   ),
-                                ],
-                              ),
-                              orElse: () => const TransactionSaveButton(
-                                key: ValueKey('save-loading'),
-                                onPressed: null,
-                                loading: true,
-                                readyLabel: '保存记账',
-                                loadingLabel: '准备中',
-                              ),
+                                ),
+                                const SizedBox(width: 8),
+                                Tooltip(
+                                  message: '保存再记一笔',
+                                  child: AppButton.secondary(
+                                    key: const ValueKey('save-and-next'),
+                                    label: '再记一笔',
+                                    onPressed: _savingTransaction
+                                        ? null
+                                        : () => _saveTransaction(
+                                            peoplePool,
+                                            saveAndNext: true,
+                                          ),
+                                  ),
+                                ),
+                              ],
                             ),
-                    ),
+                            orElse: () => const TransactionSaveButton(
+                              key: ValueKey('save-loading'),
+                              onPressed: null,
+                              loading: true,
+                              readyLabel: '保存记账',
+                              loadingLabel: '准备中',
+                            ),
+                          ),
                   ),
                 ),
               ),
@@ -1802,12 +1796,11 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: outlinedButtonStyle.copyWith(
-          foregroundColor: WidgetStateProperty.all(accent),
-          side: WidgetStateProperty.resolveWith((states) {
+          foregroundColor: WidgetStateProperty.resolveWith((states) {
             if (states.contains(WidgetState.disabled)) {
-              return BorderSide(color: baseScheme.outlineVariant);
+              return baseScheme.onSurfaceVariant.withValues(alpha: 0.55);
             }
-            return BorderSide(color: accent);
+            return accent;
           }),
         ),
       ),
@@ -1967,7 +1960,7 @@ class _BookkeepingAmountPanelState extends State<_BookkeepingAmountPanel> {
       key: const ValueKey('bookkeeping-amount-panel'),
       decoration: BoxDecoration(
         color: colorScheme.surfaceContainerLowest,
-        borderRadius: AppBorderRadius.md,
+        borderRadius: AppBorderRadius.card,
         border: Border.all(
           color: colorScheme.outlineVariant.withValues(alpha: 0.45),
         ),
@@ -2159,61 +2152,68 @@ class _QuickEntryHeader extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final mutedColor = colorScheme.onSurfaceVariant;
 
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: AppBorderRadius.md,
-        onTap: () => _showLedgerPicker(context),
-        child: AppSectionCard(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpace.controlInset,
-            vertical: AppSpace.md,
-          ),
-          color: colorScheme.surfaceContainerLow.withValues(alpha: 0.46),
-          borderColor: highlight
-              ? colorScheme.error.withValues(alpha: 0.72)
-              : colorScheme.outlineVariant.withValues(alpha: 0.46),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      ledger?.name ?? '点击选择一个账本',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        color: ledger == null
-                            ? colorScheme.onSurfaceVariant
-                            : colorScheme.onSurface,
-                        fontWeight: ledger == null
-                            ? FontWeight.w600
-                            : AppTheme.emphasisWeight,
-                      ),
-                    ),
-                    if (ledger != null) ...[
-                      const SizedBox(height: 2),
+    return AppSectionCard(
+      padding: EdgeInsets.zero,
+      color: colorScheme.surface,
+      borderColor: highlight
+          ? colorScheme.error.withValues(alpha: 0.72)
+          : AppColors.of(context).cardBorder,
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: AppBorderRadius.card,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          borderRadius: AppBorderRadius.card,
+          onTap: () => _showLedgerPicker(context),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpace.controlInset,
+              vertical: AppSpace.md,
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
                       Text(
-                        '${currencyCode ?? 'CNY'} · ${ledger!.isLocalOnly ? '本机账本' : '多端同步'}',
+                        ledger?.name ?? '点击选择一个账本',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          color: mutedColor,
-                          fontWeight: FontWeight.w500,
-                        ),
+                        style: Theme.of(context).textTheme.titleMedium
+                            ?.copyWith(
+                              color: ledger == null
+                                  ? colorScheme.onSurfaceVariant
+                                  : colorScheme.onSurface,
+                              fontWeight: ledger == null
+                                  ? FontWeight.w600
+                                  : AppTheme.emphasisWeight,
+                            ),
                       ),
+                      if (ledger != null) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          '${currencyCode ?? 'CNY'} · ${ledger!.isLocalOnly ? '本机账本' : '多端同步'}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.labelSmall
+                              ?.copyWith(
+                                color: mutedColor,
+                                fontWeight: FontWeight.w500,
+                              ),
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Icon(
-                Icons.expand_more_rounded,
-                size: 20,
-                color: colorScheme.onSurfaceVariant.withValues(alpha: 0.72),
-              ),
-            ],
+                const SizedBox(width: 8),
+                Icon(
+                  Icons.expand_more_rounded,
+                  size: 20,
+                  color: colorScheme.onSurfaceVariant.withValues(alpha: 0.72),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -2310,10 +2310,6 @@ class _LedgerPickerSheetState extends State<_LedgerPickerSheet> {
                 onChanged: (value) {
                   setState(() => _keyword = value.trim().toLowerCase());
                 },
-                onClear: () {
-                  _searchController.clear();
-                  setState(() => _keyword = '');
-                },
               ),
               const SizedBox(height: 12),
               Expanded(
@@ -2361,46 +2357,17 @@ class _LedgerPickerSearchField extends StatelessWidget {
   const _LedgerPickerSearchField({
     required this.controller,
     required this.onChanged,
-    required this.onClear,
   });
 
   final TextEditingController controller;
   final ValueChanged<String> onChanged;
-  final VoidCallback onClear;
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-
-    return SizedBox(
-      height: 46,
-      child: TextField(
-        controller: controller,
-        onChanged: onChanged,
-        textInputAction: TextInputAction.search,
-        decoration: InputDecoration(
-          hintText: '搜索账本名称',
-          prefixIcon: const Icon(Icons.search_rounded),
-          suffixIcon: controller.text.isEmpty
-              ? null
-              : IconButton(
-                  tooltip: '清除搜索',
-                  icon: const Icon(Icons.close_rounded),
-                  onPressed: onClear,
-                ),
-          filled: true,
-          fillColor: colorScheme.surfaceContainerLow,
-          contentPadding: const EdgeInsets.symmetric(horizontal: AppSpace.md),
-          border: OutlineInputBorder(
-            borderRadius: AppBorderRadius.control,
-            borderSide: BorderSide(color: colorScheme.outlineVariant),
-          ),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: AppBorderRadius.control,
-            borderSide: BorderSide(color: colorScheme.outlineVariant),
-          ),
-        ),
-      ),
+    return AppSearchField(
+      controller: controller,
+      hint: '搜索账本名称',
+      onChanged: onChanged,
     );
   }
 }
@@ -2553,6 +2520,103 @@ class _LedgerMetaChip extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Reserves room for the floating tab bar under the save tray, then follows
+/// the bar as it slides away and settles just above the system bottom inset.
+/// The keyboard always wins so the tray stays reachable while typing.
+///
+/// Only the bar's collapse delta is animated: the system inset applies on the
+/// frame the keyboard closes, so the tray never dips into the gesture area
+/// while it catches up.
+class _BookkeepingSaveTray extends StatelessWidget {
+  const _BookkeepingSaveTray({
+    required this.navigationReserve,
+    required this.bottomSafeInset,
+    required this.navigationVisible,
+    required this.surfaceColor,
+    required this.child,
+  });
+
+  /// The fixed [TransactionSaveButton] height. The scroll view reserves this
+  /// plus the tray's own padding so the last fields can always scroll clear.
+  static const double contentHeight = AppTheme.primaryActionHeight;
+
+  /// Stable bottom padding for the scroll view. It never depends on whether
+  /// the tab bar is currently visible, so collapsing the bar cannot change the
+  /// scroll metrics in the middle of a drag or a fling.
+  static double scrollBottomInset({
+    required double navigationReserve,
+    required double bottomSafeInset,
+    required double keyboardBottom,
+  }) {
+    final barReserve = math.max(navigationReserve, bottomSafeInset);
+    return contentHeight +
+        AppSpace.page +
+        AppSpace.md +
+        math.max(barReserve, keyboardBottom);
+  }
+
+  final double navigationReserve;
+  final double bottomSafeInset;
+  final ValueListenable<bool>? navigationVisible;
+  final Color surfaceColor;
+  final Widget child;
+
+  static final ValueNotifier<bool> _alwaysVisible = ValueNotifier<bool>(true);
+
+  @override
+  Widget build(BuildContext context) {
+    final collapsedReserve = math.min(bottomSafeInset, navigationReserve);
+    final expandedReserve = math.max(0.0, navigationReserve - collapsedReserve);
+    return ValueListenableBuilder<bool>(
+      valueListenable: navigationVisible ?? _alwaysVisible,
+      builder: (context, visible, _) {
+        final reduceMotion = MediaQuery.disableAnimationsOf(context);
+        final targetExpandedReserve = visible ? expandedReserve : 0.0;
+        return TweenAnimationBuilder<double>(
+          tween: Tween<double>(
+            begin: targetExpandedReserve,
+            end: targetExpandedReserve,
+          ),
+          duration: reduceMotion ? Duration.zero : AppMotion.normal,
+          curve: AppMotion.emphasized,
+          builder: (context, animatedExpandedReserve, _) {
+            final reserve = collapsedReserve + animatedExpandedReserve;
+            final keyboardBottom = MediaQuery.viewInsetsOf(context).bottom;
+            final bottomReserve = math.max(reserve, keyboardBottom);
+            final keyboardLift = bottomReserve - reserve;
+            return Padding(
+              padding: EdgeInsets.only(bottom: keyboardLift),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      surfaceColor.withValues(alpha: 0),
+                      surfaceColor.withValues(alpha: 0.72),
+                      surfaceColor.withValues(alpha: 0.96),
+                    ],
+                    stops: const [0, 0.32, 0.62],
+                  ),
+                ),
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    AppSpace.page,
+                    AppSpace.page,
+                    AppSpace.page,
+                    AppSpace.md + reserve,
+                  ),
+                  child: child,
+                ),
+              ),
+            );
+          },
+        );
+      },
     );
   }
 }
