@@ -677,10 +677,10 @@ class _LedgerDashboardPageState extends ConsumerState<LedgerDashboardPage> {
               : const SizedBox.shrink(),
           title: _LedgerAppBarTitle(ledger: _currentLedger),
           actions: [
-            IconButton(
+            AppIconButton(
               key: const ValueKey('ledger-record-button'),
               tooltip: '记一笔',
-              icon: const Icon(Icons.add_rounded),
+              icon: Icons.add_rounded,
               onPressed: widget.onRecord,
             ),
             peopleAsyncValue.when(
@@ -762,9 +762,9 @@ class _LedgerDashboardPageState extends ConsumerState<LedgerDashboardPage> {
               loading: () => const SizedBox(),
               error: (err, st) => const SizedBox(),
             ),
-            IconButton(
+            AppIconButton(
               tooltip: '刷新',
-              icon: const Icon(Icons.refresh),
+              icon: Icons.refresh,
               onPressed: () {
                 ref.invalidate(transactionProvider(_currentLedger.uuid));
               },
@@ -1215,9 +1215,9 @@ class _LedgerDashboardPageState extends ConsumerState<LedgerDashboardPage> {
                                       ? '调整搜索或筛选条件后再查看。'
                                       : '保存一条记账后，这里会显示明细。',
                                   action: _hasActiveFilters
-                                      ? TextButton(
+                                      ? AppButton.text(
+                                          label: '清除筛选',
                                           onPressed: _clearTransactionFilters,
-                                          child: const Text('清除筛选'),
                                         )
                                       : null,
                                 ),
@@ -1773,10 +1773,10 @@ class _TransactionFilterToolbar extends StatelessWidget {
           ),
           if (onClear != null) ...[
             const SizedBox(width: 4),
-            IconButton(
+            AppIconButton(
               tooltip: '清除筛选',
+              icon: Icons.filter_alt_off_rounded,
               onPressed: onClear,
-              icon: const Icon(Icons.filter_alt_off_rounded),
             ),
           ],
         ],
@@ -2007,18 +2007,20 @@ class _TransactionFilterSheetState extends State<_TransactionFilterSheet> {
               Row(
                 children: [
                   Expanded(
-                    child: OutlinedButton(
+                    child: AppButton.secondary(
+                      label: '重置',
+                      expand: true,
                       onPressed: _reset,
-                      child: const Text('重置'),
                     ),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
                     flex: 2,
-                    child: FilledButton.icon(
+                    child: AppButton.primary(
+                      label: '应用筛选',
+                      icon: Icons.check_rounded,
+                      expand: true,
                       onPressed: _apply,
-                      icon: const Icon(Icons.check_rounded),
-                      label: const Text('应用筛选'),
                     ),
                   ),
                 ],

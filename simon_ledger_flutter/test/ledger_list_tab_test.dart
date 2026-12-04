@@ -13,7 +13,6 @@ import 'package:simon_ledger_flutter/core/models/transaction_record.dart';
 import 'package:simon_ledger_flutter/core/network/token_store.dart';
 import 'package:simon_ledger_flutter/core/preferences/feature_tip_preference.dart';
 import 'package:simon_ledger_flutter/core/preferences/onboarding_preference.dart';
-import 'package:simon_ledger_flutter/core/widgets/app_glass.dart';
 import 'package:simon_ledger_flutter/features/ledgers/presentation/widgets/ledger_list_tab.dart';
 
 void main() {
@@ -412,7 +411,7 @@ void main() {
     expect(find.text('家庭账本'), findsOneWidget);
   });
 
-  testWidgets('ledger search field uses an Apple rounded search surface', (
+  testWidgets('ledger search field uses the shared pill with result count', (
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({});
@@ -446,13 +445,87 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
 
-    final searchBox = tester.widget<AppGlassSurface>(
-      find.byKey(const ValueKey('ledger-search-surface')),
-    );
+    expect(find.byKey(const ValueKey('ledger-search-surface')), findsOneWidget);
+    expect(find.text('搜索账本 · 1 本'), findsOneWidget);
 
-    expect(searchBox.borderRadius, 22);
-    expect(searchBox.blurSigma, 18);
-    expect(searchBox.shadow, isFalse);
+    await tester.enterText(find.byType(TextField), '旅行');
+    await tester.pump();
+    expect(find.text('1/1'), findsOneWidget);
+    expect(find.byTooltip('清除搜索'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('清除搜索'));
+    await tester.pump();
+    expect(find.text('1/1'), findsNothing);
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).controller!.text,
+      isEmpty,
+    );
+  });
+
+  testWidgets('ledger search suffix and clear stay usable at 280dp and 1.8x', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.binding.setSurfaceSize(const Size(280, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final database = DatabaseService();
+    for (final (uuid, name) in [('narrow-a', '旅行账本'), ('narrow-b', '家庭账本')]) {
+      await database.saveLedger(
+        Ledger()
+          ..uuid = uuid
+          ..name = name
+          ..baseCurrencyCode = 'CNY',
+      );
+    }
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [databaseProvider.overrideWithValue(database)],
+        child: MaterialApp(
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(textScaler: const TextScaler.linear(1.8)),
+            child: child!,
+          ),
+          home: Scaffold(
+            body: LedgerListTab(
+              ledgers: [
+                Ledger()
+                  ..uuid = 'narrow-a'
+                  ..name = '旅行账本'
+                  ..baseCurrencyCode = 'CNY',
+                Ledger()
+                  ..uuid = 'narrow-b'
+                  ..name = '家庭账本'
+                  ..baseCurrencyCode = 'CNY',
+              ],
+              ledgerStats: const {},
+              onTap: (_) {},
+              onEdit: (_) {},
+              onShare: (_) async {},
+              onDelete: (_) async {},
+              onCreate: () {},
+              onSync: (_) async {},
+              autoSyncEnabled: false,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(tester.takeException(), isNull);
+
+    await tester.enterText(find.byType(TextField), '旅行');
+    await tester.pump();
+    expect(find.text('1/2'), findsOneWidget);
+    expect(tester.getRect(find.text('1/2')).right, lessThanOrEqualTo(280));
+    expect(find.byTooltip('清除搜索').hitTestable(), findsOneWidget);
+    await tester.tap(find.byTooltip('清除搜索'));
+    await tester.pump();
+    expect(find.text('1/2'), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('ledger card uses an Apple floating surface', (tester) async {

@@ -131,6 +131,7 @@ class AppSearchField extends StatefulWidget {
     super.key,
     required this.controller,
     this.hint = '搜索',
+    this.suffixText,
     this.onChanged,
     this.onSubmitted,
     this.focusNode,
@@ -140,6 +141,7 @@ class AppSearchField extends StatefulWidget {
 
   final TextEditingController controller;
   final String hint;
+  final String? suffixText;
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
   final FocusNode? focusNode;
@@ -180,19 +182,40 @@ class _AppSearchFieldState extends State<AppSearchField> {
               minWidth: AppLayout.minTapTarget,
               minHeight: AppLayout.minTapTarget,
             ),
-            suffixIcon: value.text.isEmpty
+            suffixIcon: widget.suffixText == null && value.text.isEmpty
                 ? null
-                : IconButton(
-                    tooltip: '清除搜索',
-                    onPressed: () {
-                      widget.controller.clear();
-                      widget.onChanged?.call('');
-                    },
-                    icon: Icon(
-                      Icons.close_rounded,
-                      size: AppIconSize.sm,
-                      color: colorScheme.onSurfaceVariant,
-                    ),
+                : Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (widget.suffixText != null)
+                        Padding(
+                          padding: const EdgeInsets.only(
+                            left: AppSpace.sm,
+                            right: AppSpace.xxs,
+                          ),
+                          child: Text(
+                            widget.suffixText!,
+                            maxLines: 1,
+                            style: context.text.micro.copyWith(
+                              fontWeight: FontWeight.w500,
+                              color: colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                      if (value.text.isNotEmpty)
+                        IconButton(
+                          tooltip: '清除搜索',
+                          onPressed: () {
+                            widget.controller.clear();
+                            widget.onChanged?.call('');
+                          },
+                          icon: Icon(
+                            Icons.close_rounded,
+                            size: AppIconSize.sm,
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                    ],
                   ),
             contentPadding: const EdgeInsets.symmetric(
               horizontal: AppSpace.lg,

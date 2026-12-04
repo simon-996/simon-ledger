@@ -47,11 +47,11 @@ class _LedgerMembersPageState extends ConsumerState<LedgerMembersPage> {
         appBar: AppBar(
           title: Text(_role == 'owner' ? '成员管理 · 群主' : '成员管理'),
           actions: [
-            IconButton(
+            AppIconButton(
               tooltip: '刷新',
+              icon: Icons.refresh_rounded,
               onPressed: () =>
                   ref.invalidate(ledgerMembersProvider(_ledgerUuid)),
-              icon: const Icon(Icons.refresh_rounded),
             ),
           ],
         ),
@@ -63,10 +63,10 @@ class _LedgerMembersPageState extends ConsumerState<LedgerMembersPage> {
               icon: Icons.error_outline_rounded,
               title: '成员加载失败',
               message: FriendlyError.message(error, fallback: '请检查网络后重试。'),
-              action: FilledButton(
+              action: AppButton.primary(
+                label: '重试',
                 onPressed: () =>
                     ref.invalidate(ledgerMembersProvider(_ledgerUuid)),
-                child: const Text('重试'),
               ),
             ),
             data: (members) {
@@ -111,10 +111,10 @@ class _LedgerMembersPageState extends ConsumerState<LedgerMembersPage> {
                     ],
                     if (_canManage) ...[
                       const SizedBox(height: 8),
-                      FilledButton.icon(
+                      AppButton.primary(
+                        label: '邀请成员加入',
+                        icon: Icons.person_add_alt_1_rounded,
                         onPressed: _openInvite,
-                        icon: const Icon(Icons.person_add_alt_1_rounded),
-                        label: const Text('邀请成员加入'),
                       ),
                       const SizedBox(height: 8),
                       Text(
@@ -208,13 +208,13 @@ class _LedgerMembersPageState extends ConsumerState<LedgerMembersPage> {
         title: Text('移除成员「${_memberName(member)}」？'),
         content: const Text('移除后当前邀请链接将自动失效，对方将不能再查看或记账本，历史流水会保留。'),
         actions: [
-          TextButton(
+          AppButton.text(
+            label: '取消',
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('取消'),
           ),
-          FilledButton(
+          AppButton.destructive(
+            label: '确认移除',
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('确认移除'),
           ),
         ],
       ),

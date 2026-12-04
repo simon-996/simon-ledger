@@ -11,7 +11,7 @@ import '../../../../core/network/friendly_error.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/app_components.dart';
 import '../../../../core/widgets/app_feature_tip.dart';
-import '../../../../core/widgets/app_glass.dart';
+import '../../../../core/widgets/app_inputs.dart';
 import '../../../../core/widgets/app_floating_tab_bar.dart';
 import '../../../people_pool/presentation/providers/person_provider.dart';
 import '../../../conflicts/presentation/widgets/conflict_entry_widgets.dart';
@@ -118,10 +118,10 @@ class _LedgerListTabState extends ConsumerState<LedgerListTab> {
             message: '先建一个账本，记下第一笔开销。',
             enabled: widget.isActive,
             requireOnboardingCompleted: true,
-            child: FilledButton.icon(
+            child: AppButton.primary(
+              label: '新建账本',
+              icon: Icons.add_rounded,
               onPressed: widget.onCreate,
-              icon: const Icon(Icons.add_rounded),
-              label: const Text('新建账本'),
             ),
           ),
         ),
@@ -143,10 +143,6 @@ class _LedgerListTabState extends ConsumerState<LedgerListTab> {
       resultCount: visibleLedgers.length,
       totalCount: widget.ledgers.length,
       onChanged: (_) => setState(() {}),
-      onClear: () {
-        _searchController.clear();
-        setState(() {});
-      },
     );
     final wideLayout = MediaQuery.sizeOf(context).width >= 900;
     final headerField = wideLayout
@@ -154,11 +150,11 @@ class _LedgerListTabState extends ConsumerState<LedgerListTab> {
             children: [
               Expanded(child: searchField),
               const SizedBox(width: 10),
-              FilledButton.icon(
+              AppButton.primary(
                 key: const ValueKey('ledger-inline-create'),
+                label: '新建账本',
+                icon: Icons.add_rounded,
                 onPressed: widget.onCreate,
-                icon: const Icon(Icons.add_rounded),
-                label: const Text('新建账本'),
               ),
             ],
           )
@@ -240,13 +236,13 @@ class _LedgerListTabState extends ConsumerState<LedgerListTab> {
               icon: Icons.search_off_rounded,
               title: '没有匹配的账本',
               message: '换个名称试试。',
-              action: OutlinedButton.icon(
+              action: AppButton.secondary(
+                label: '清除搜索',
+                icon: Icons.close_rounded,
                 onPressed: () {
                   _searchController.clear();
                   setState(() {});
                 },
-                icon: const Icon(Icons.close_rounded),
-                label: const Text('清除搜索'),
               ),
             ),
           ),
@@ -462,53 +458,22 @@ class _LedgerSearchField extends StatelessWidget {
     required this.resultCount,
     required this.totalCount,
     required this.onChanged,
-    required this.onClear,
   });
 
   final TextEditingController controller;
   final int resultCount;
   final int totalCount;
   final ValueChanged<String> onChanged;
-  final VoidCallback onClear;
 
   @override
   Widget build(BuildContext context) {
     final keyword = controller.text.trim();
-    return AppGlassSurface(
+    return AppSearchField(
       key: const ValueKey('ledger-search-surface'),
-      borderRadius: 22,
-      padding: EdgeInsets.zero,
-      blurSigma: 18,
-      shadow: false,
-      child: TextField(
-        controller: controller,
-        onChanged: onChanged,
-        textInputAction: TextInputAction.search,
-        decoration: InputDecoration(
-          hintText: '搜索账本 · $totalCount 本',
-          prefixIcon: const Icon(Icons.search_rounded, size: 19),
-          suffixIcon: keyword.isEmpty
-              ? null
-              : IconButton(
-                  tooltip: '清除搜索',
-                  icon: const Icon(Icons.close_rounded, size: 18),
-                  onPressed: onClear,
-                ),
-          suffixText: keyword.isEmpty ? null : '$resultCount/$totalCount',
-          suffixStyle: context.text.micro.copyWith(
-            fontWeight: FontWeight.w500,
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-          ),
-          filled: false,
-          border: InputBorder.none,
-          enabledBorder: InputBorder.none,
-          focusedBorder: InputBorder.none,
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: AppSpace.xs,
-            vertical: AppSpace.md + AppSpace.hairline,
-          ),
-        ),
-      ),
+      controller: controller,
+      hint: '搜索账本 · $totalCount 本',
+      suffixText: keyword.isEmpty ? null : '$resultCount/$totalCount',
+      onChanged: onChanged,
     );
   }
 }
@@ -684,11 +649,11 @@ class _DeleteLedgerConfirmPanelState extends State<_DeleteLedgerConfirmPanel> {
                 Row(
                   children: [
                     Expanded(
-                      child: TextButton(
+                      child: AppButton.text(
+                        label: '取消',
                         onPressed: _deleting
                             ? null
                             : () => Navigator.of(context).pop(false),
-                        child: const Text('取消'),
                       ),
                     ),
                     const SizedBox(width: 10),
@@ -1388,7 +1353,7 @@ class _LedgerInfoDialog extends StatelessWidget {
       surfaceTintColor: Colors.transparent,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
-        borderRadius: AppBorderRadius.card,
+        borderRadius: AppBorderRadius.dialog,
         side: BorderSide(
           color: colorScheme.outlineVariant.withValues(alpha: 0.7),
         ),
@@ -1446,11 +1411,10 @@ class _LedgerInfoDialog extends StatelessWidget {
                       ],
                     ),
                   ),
-                  IconButton(
+                  AppIconButton(
                     tooltip: '关闭',
-                    visualDensity: VisualDensity.compact,
+                    icon: Icons.close_rounded,
                     onPressed: () => Navigator.pop(context),
-                    icon: const Icon(Icons.close_rounded),
                   ),
                 ],
               ),
@@ -1498,12 +1462,10 @@ class _LedgerInfoDialog extends StatelessWidget {
                   ),
                 ),
               const SizedBox(height: 14),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton.tonal(
-                  onPressed: () => Navigator.pop(context),
-                  child: const Text('关闭'),
-                ),
+              AppButton.secondary(
+                label: '关闭',
+                expand: true,
+                onPressed: () => Navigator.pop(context),
               ),
             ],
           ),

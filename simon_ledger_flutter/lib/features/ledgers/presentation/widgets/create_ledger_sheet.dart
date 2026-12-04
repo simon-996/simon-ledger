@@ -9,6 +9,7 @@ import '../../../../core/models/currency_reference.dart';
 import '../../../../core/network/friendly_error.dart';
 import '../../../../core/repositories/auth_repository.dart';
 import '../../../../core/widgets/app_components.dart';
+import '../../../../core/widgets/app_inputs.dart';
 import '../../../../core/widgets/currency_widgets.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
@@ -607,17 +608,13 @@ class _CreateLedgerSheetState extends ConsumerState<CreateLedgerSheet> {
                               ),
                             ),
                             const SizedBox(height: 12),
-                            TextField(
+                            AppTextField(
                               controller: _nameController,
                               focusNode: _nameFocus,
+                              label: '账本名称',
+                              hint: '例如：家庭日常、旅行基金',
+                              prefixIcon: Icons.drive_file_rename_outline,
                               textInputAction: TextInputAction.next,
-                              decoration: const InputDecoration(
-                                labelText: '账本名称',
-                                hintText: '例如：家庭日常、旅行基金',
-                                prefixIcon: Icon(
-                                  Icons.drive_file_rename_outline,
-                                ),
-                              ),
                               onChanged: (_) => setState(() {}),
                             ),
                             const SizedBox(height: 12),
@@ -1508,22 +1505,12 @@ class _SubmitButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AppPressable(
-      enabled: onPressed != null,
-      pressedScale: 0.98,
-      child: SizedBox(
-        height: 52,
-        child: FilledButton.icon(
-          onPressed: onPressed,
-          icon: submitting
-              ? const SizedBox.square(
-                  dimension: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : const Icon(Icons.check_rounded),
-          label: Text(label),
-        ),
-      ),
+    return AppButton.primary(
+      onPressed: onPressed,
+      label: label,
+      loading: submitting,
+      icon: Icons.check_rounded,
+      expand: true,
     );
   }
 }
@@ -1761,7 +1748,14 @@ class _AddCurrencySheet extends StatefulWidget {
 }
 
 class _AddCurrencySheetState extends State<_AddCurrencySheet> {
+  final _searchController = TextEditingController();
   String _query = '';
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -1790,13 +1784,10 @@ class _AddCurrencySheetState extends State<_AddCurrencySheet> {
             style: Theme.of(context).textTheme.bodySmall,
           ),
           const SizedBox(height: 12),
-          TextField(
+          AppSearchField(
+            controller: _searchController,
+            hint: '搜索币种 · 名称、代码或符号',
             autofocus: true,
-            decoration: const InputDecoration(
-              labelText: '搜索币种',
-              hintText: '名称、代码或符号',
-              prefixIcon: Icon(Icons.search),
-            ),
             onChanged: (value) => setState(() => _query = value),
           ),
           const SizedBox(height: 8),

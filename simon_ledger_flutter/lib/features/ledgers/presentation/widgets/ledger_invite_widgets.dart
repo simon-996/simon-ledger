@@ -122,14 +122,14 @@ class _LedgerInviteShareSheetState
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            TextButton(
+            AppButton.text(
+              label: '重新生成',
               onPressed: _generating
                   ? null
                   : () => setState(() {
                       _configuring = true;
                       _errorText = null;
                     }),
-              child: const Text('重新生成'),
             ),
             IconButton(
               key: const ValueKey('invite-revoke-current'),
@@ -337,14 +337,15 @@ class _LedgerInviteShareSheetState
         children: [
           if (hasExistingInvite) ...[
             Expanded(
-              child: OutlinedButton(
+              child: AppButton.secondary(
+                label: '取消',
+                expand: true,
                 onPressed: _generating
                     ? null
                     : () => setState(() {
                         _configuring = false;
                         _errorText = null;
                       }),
-                child: const Text('取消'),
               ),
             ),
             const SizedBox(width: 10),
@@ -426,9 +427,9 @@ class _LedgerInviteShareSheetState
             onPressed: () => Navigator.pop(context, false),
             child: const Text('取消'),
           ),
-          FilledButton(
+          AppButton.destructive(
+            label: '确认撤销',
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('确认撤销'),
           ),
         ],
       ),
@@ -641,10 +642,10 @@ class _LedgerInviteJoinPageState extends ConsumerState<LedgerInviteJoinPage> {
         icon: Icons.link_off_rounded,
         title: '读取邀请失败',
         message: _loadErrorText ?? '请稍后重试。',
-        action: FilledButton.icon(
+        action: AppButton.primary(
+          label: '重新加载',
+          icon: Icons.refresh_rounded,
           onPressed: _load,
-          icon: const Icon(Icons.refresh_rounded),
-          label: const Text('重新加载'),
         ),
       );
     }
@@ -713,27 +714,17 @@ class _LedgerInviteJoinPageState extends ConsumerState<LedgerInviteJoinPage> {
           AppSpace.lg,
           AppSpace.md,
         ),
-        child: FilledButton.icon(
+        child: AppButton.primary(
           onPressed: !invite.isUsable || _joining
               ? null
               : isSignedIn
               ? _join
               : _openLogin,
-          icon: _joining
-              ? const SizedBox.square(
-                  dimension: 16,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : Icon(
-                  isSignedIn ? Icons.group_add_outlined : Icons.login_rounded,
-                ),
-          label: Text(
-            _joining
-                ? '正在加入'
-                : isSignedIn
-                ? '确认加入'
-                : '登录后加入',
-          ),
+          icon: isSignedIn ? Icons.group_add_outlined : Icons.login_rounded,
+          label: isSignedIn ? '确认加入' : '登录后加入',
+          loadingLabel: '正在加入',
+          loading: _joining,
+          expand: true,
         ),
       ),
     );
