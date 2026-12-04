@@ -59,11 +59,14 @@ jobs:
       - name: Test and build Flutter Web
         if: inputs.service == 'web'
         working-directory: simon_ledger_flutter
+        env:
+          # Use the hosted source recorded in the committed pubspec.lock.
+          PUB_HOSTED_URL: https://pub.flutter-io.cn
         run: |
-          flutter pub get
-          flutter analyze --no-fatal-infos
-          flutter test
-          flutter build web --release --no-web-resources-cdn --dart-define=API_BASE_URL=https://ledger-api.simon996.com
+          flutter pub get --enforce-lockfile
+          flutter analyze --no-pub --no-fatal-infos
+          flutter test --no-pub
+          flutter build web --no-pub --release --no-web-resources-cdn --dart-define=API_BASE_URL=https://ledger-api.simon996.com
 
       - name: Build service image
         env:
