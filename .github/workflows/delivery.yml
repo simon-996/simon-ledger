@@ -1,0 +1,197 @@
+name: Ledger delivery
+
+on:
+  pull_request:
+    branches: [master]
+  push:
+    branches: [master]
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: Production operation
+        type: choice
+        options: [deploy, rollback, probe]
+        default: deploy
+      service:
+        description: Component (rollback requires one service)
+        type: choice
+        options: [all, api, admin, web]
+        default: all
+      migration_ready:
+        description: Required schema changes and backup have been verified
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ledger-delivery-${{ github.event_name == 'pull_request' && github.ref || 'production' }}
+  queue: max
+
+jobs:
+  production-state:
+    if: >-
+      github.ref == 'refs/heads/master' && vars.PRODUCTION_ENABLED == 'true' &&
+      (github.event_name == 'push' || inputs.operation == 'deploy')
+    runs-on: ubuntu-24.04
+    environment: production
+    timeout-minutes: 5
+    outputs:
+      state: ${{ steps.state.outputs.state }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Read previous completed production revision
+        id: state
+        env:
+          PROD_SSH_KEY: ${{ secrets.PROD_SSH_KEY }}
+          PROD_KNOWN_HOSTS: ${{ secrets.PROD_KNOWN_HOSTS }}
+        run: |
+          source scripts/release/ssh-config.sh
+          state=$(prod_ssh status)
+          jq -e '.base | test("^[0-9a-f]{40}$")' <<< "$state" >/dev/null
+          echo "state=$state" >> "$GITHUB_OUTPUT"
+
+  plan:
+    needs: production-state
+    if: >-
+      !cancelled() && (needs.production-state.result == 'success' || needs.production-state.result == 'skipped')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      services: ${{ steps.selection.outputs.services }}
+      record: ${{ steps.selection.outputs.record }}
+      base: ${{ steps.selection.outputs.base }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Test release planning and rollback
+        run: |
+          python3 scripts/release/test_release.py
+          python3 simon-ledger-api/scripts/test-deploy-server.py
+      - name: Plan affected services
+        id: selection
+        env:
+          STATE: ${{ needs.production-state.outputs.state }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          OPERATION: ${{ inputs.operation }}
+          SERVICE: ${{ inputs.service }}
+          MIGRATION_READY: ${{ inputs.migration_ready }}
+        run: |
+          set -euo pipefail
+          if [[ "$OPERATION" == probe || "$OPERATION" == rollback ]]; then
+            if [[ "$OPERATION" == rollback && "$SERVICE" == all ]]; then
+              echo "::error::Choose one service for rollback."
+              exit 1
+            fi
+            echo 'services=[]' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          baseline=
+          dirty='[]'
+          if [[ -n "$STATE" ]]; then
+            baseline=$(jq -er '.base' <<< "$STATE")
+            dirty=$(jq -c '.dirty' <<< "$STATE")
+          fi
+          if [[ -n "$PR_BASE" ]]; then
+            base=$(git merge-base "$PR_BASE" "$GITHUB_SHA")
+          else
+            base=${baseline:-${PUSH_BEFORE:-$GITHUB_SHA}}
+          fi
+          selection=$(python3 scripts/release/changes.py "$base" "$GITHUB_SHA")
+          services=$(jq -c '.services' <<< "$selection")
+          stale=false
+          if [[ "$base" != "$GITHUB_SHA" ]] && git merge-base --is-ancestor "$GITHUB_SHA" "$base"; then
+            stale=true
+          fi
+          if [[ -n "$baseline" && "$(jq -r '.migration' <<< "$selection")" == true &&
+                ( "$OPERATION" != deploy || "$SERVICE" != all || "$MIGRATION_READY" != true ) ]]; then
+            echo "::error::Pending SQL changes. Verify the backup and migration, then manually run deploy for all services with migration_ready checked."
+            exit 1
+          fi
+          if [[ "$stale" == false && -n "$baseline" ]]; then
+            services=$(jq -cn --argjson selected "$services" --argjson dirty "$dirty" '$selected + $dirty | unique')
+          fi
+          if [[ "$OPERATION" == deploy && "$stale" == false ]]; then
+            if [[ "$SERVICE" == all ]]; then
+              services='["api","admin","web"]'
+            else
+              services=$(jq -cn --arg service "$SERVICE" '[$service]')
+            fi
+          fi
+          echo "services=$services" >> "$GITHUB_OUTPUT"
+          echo "base=$base" >> "$GITHUB_OUTPUT"
+          if [[ -n "$baseline" && "$stale" == false && ( -z "$OPERATION" || "$SERVICE" == all ) ]]; then
+            echo 'record=true' >> "$GITHUB_OUTPUT"
+          fi
+          echo "Selected services $services" | tee -a "$GITHUB_STEP_SUMMARY"
+
+  build:
+    needs: plan
+    if: >-
+      !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.services != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        service: ${{ fromJSON(needs.plan.outputs.services) }}
+    uses: ./.github/workflows/build-service.yml
+    with:
+      service: ${{ matrix.service }}
+      upload: ${{ github.ref == 'refs/heads/master' && vars.PRODUCTION_ENABLED == 'true' }}
+
+  deploy:
+    needs: [plan, build]
+    if: >-
+      !cancelled() && github.ref == 'refs/heads/master' && needs.plan.result == 'success' &&
+      (inputs.operation == 'probe' ||
+        (vars.PRODUCTION_ENABLED == 'true' && (needs.build.result == 'success' || needs.build.result == 'skipped') &&
+          (inputs.operation == 'rollback' || needs.build.result == 'success' || needs.plan.outputs.record == 'true')))
+    runs-on: ubuntu-24.04
+    environment: production
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        if: needs.build.result == 'success'
+        with:
+          pattern: image-*
+          path: artifacts
+          merge-multiple: true
+      - name: Publish and verify services in order
+        env:
+          PROD_SSH_KEY: ${{ secrets.PROD_SSH_KEY }}
+          PROD_KNOWN_HOSTS: ${{ secrets.PROD_KNOWN_HOSTS }}
+          OPERATION: ${{ inputs.operation }}
+          SERVICE: ${{ inputs.service }}
+          SERVICES: ${{ needs.plan.outputs.services }}
+          RECORD: ${{ needs.plan.outputs.record }}
+          BASE: ${{ needs.plan.outputs.base }}
+        run: |
+          source scripts/release/ssh-config.sh
+          case "$OPERATION" in
+            probe) prod_ssh probe; exit ;;
+            rollback)
+              prod_ssh "claim $GITHUB_RUN_NUMBER -"
+              prod_ssh "rollback $SERVICE $GITHUB_RUN_NUMBER"
+              exit ;;
+          esac
+          prod_ssh "claim $GITHUB_RUN_NUMBER $BASE"
+          for service in api admin web; do
+            if ! jq -e --arg service "$service" 'index($service) != null' <<< "$SERVICES" >/dev/null; then
+              continue
+            fi
+            archive="artifacts/image-$service.tar.gz"
+            [[ -s "$archive" ]]
+            sha=$(sha256sum "$archive")
+            prod_ssh "deploy $service $GITHUB_SHA ${sha%% *} $GITHUB_RUN_NUMBER" < "$archive"
+          done
+          if [[ "$RECORD" == true ]]; then
+            prod_ssh "commit $GITHUB_SHA $GITHUB_RUN_NUMBER"
+          fi
