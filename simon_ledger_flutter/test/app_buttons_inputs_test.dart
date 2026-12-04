@@ -499,6 +499,68 @@ void main() {
       final field = tester.widget<TextField>(find.byType(TextField));
       expect(field.obscureText, isFalse);
     });
+
+    testWidgets('forwards controller focus keyboard length and callbacks', (
+      tester,
+    ) async {
+      final controller = TextEditingController();
+      final focusNode = FocusNode();
+      addTearDown(controller.dispose);
+      addTearDown(focusNode.dispose);
+      String? changed;
+      String? submitted;
+      await tester.pumpWidget(
+        _host(
+          AppTextField(
+            controller: controller,
+            focusNode: focusNode,
+            label: '邮箱',
+            helperText: '用于登录',
+            maxLength: 8,
+            keyboardType: TextInputType.emailAddress,
+            textInputAction: TextInputAction.search,
+            onChanged: (value) => changed = value,
+            onSubmitted: (value) => submitted = value,
+          ),
+        ),
+      );
+      final field = tester.widget<TextField>(find.byType(TextField));
+      expect(field.controller, same(controller));
+      expect(field.focusNode, same(focusNode));
+      expect(field.maxLength, 8);
+      expect(field.keyboardType, TextInputType.emailAddress);
+      expect(field.textInputAction, TextInputAction.search);
+      expect(field.autocorrect, isTrue);
+      expect(field.enableSuggestions, isTrue);
+      expect(field.decoration?.helperText, '用于登录');
+      await tester.enterText(find.byType(TextField), 'a@b.c');
+      expect(changed, 'a@b.c');
+      field.onSubmitted?.call('a@b.c');
+      expect(submitted, 'a@b.c');
+    });
+
+    testWidgets('password toggle exposes its key and follows disabled', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(
+          AppTextField(
+            obscureText: true,
+            showPasswordToggle: true,
+            passwordToggleKey: const ValueKey('pw-toggle'),
+            enabled: false,
+          ),
+        ),
+      );
+      expect(find.byKey(const ValueKey('pw-toggle')), findsOneWidget);
+      expect(
+        tester
+            .widget<AppIconButton>(find.byKey(const ValueKey('pw-toggle')))
+            .onPressed,
+        isNull,
+      );
+      expect(tester.widget<TextField>(find.byType(TextField)).enabled, isFalse);
+    });
   });
 
   group('AppSearchField', () {

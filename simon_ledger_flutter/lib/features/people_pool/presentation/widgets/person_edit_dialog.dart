@@ -3,6 +3,7 @@ import 'package:simon_ledger_flutter/core/theme/app_tokens.dart';
 
 import '../../../../core/config/avatar_config.dart';
 import '../../../../core/models/person.dart';
+import '../../../../core/widgets/app_inputs.dart';
 
 class PersonEditDialog extends StatefulWidget {
   const PersonEditDialog({super.key, this.person, this.initialName});
@@ -113,14 +114,12 @@ class _PersonEditDialogState extends State<PersonEditDialog> {
                       ),
                     ),
                     const SizedBox(height: 14),
-                    TextField(
+                    AppTextField(
                       controller: _nameController,
+                      label: '人员名称',
+                      hint: '例如：小明',
+                      prefixIcon: Icons.badge_outlined,
                       autofocus: widget.person == null,
-                      decoration: const InputDecoration(
-                        labelText: '人员名称',
-                        hintText: '例如：小明',
-                        prefixIcon: Icon(Icons.badge_outlined),
-                      ),
                       onChanged: (_) => setState(() {}),
                     ),
                     const SizedBox(height: 16),

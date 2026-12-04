@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../theme/app_tokens.dart';
 import 'app_buttons.dart';
@@ -12,9 +13,16 @@ class AppTextField extends StatefulWidget {
     this.label,
     this.hint,
     this.prefixIcon,
+    this.prefixIconColor,
     this.errorText,
+    this.helperText,
+    this.maxLength,
+    this.maxLengthEnforcement,
     this.obscureText = false,
     this.showPasswordToggle = false,
+    this.passwordToggleKey,
+    this.autocorrect = true,
+    this.enableSuggestions = true,
     this.keyboardType,
     this.textInputAction,
     this.onChanged,
@@ -31,9 +39,16 @@ class AppTextField extends StatefulWidget {
   final String? label;
   final String? hint;
   final IconData? prefixIcon;
+  final Color? prefixIconColor;
   final String? errorText;
+  final String? helperText;
+  final int? maxLength;
+  final MaxLengthEnforcement? maxLengthEnforcement;
   final bool obscureText;
   final bool showPasswordToggle;
+  final Key? passwordToggleKey;
+  final bool autocorrect;
+  final bool enableSuggestions;
   final TextInputType? keyboardType;
   final TextInputAction? textInputAction;
   final ValueChanged<String>? onChanged;
@@ -68,6 +83,10 @@ class _AppTextFieldState extends State<AppTextField> {
       autofocus: widget.autofocus,
       enabled: widget.enabled,
       obscureText: showToggle ? _obscured : widget.obscureText,
+      autocorrect: widget.autocorrect,
+      enableSuggestions: widget.enableSuggestions,
+      maxLength: widget.maxLength,
+      maxLengthEnforcement: widget.maxLengthEnforcement,
       keyboardType: widget.keyboardType,
       textInputAction: widget.textInputAction,
       onChanged: widget.onChanged,
@@ -80,16 +99,24 @@ class _AppTextFieldState extends State<AppTextField> {
         labelText: widget.label,
         hintText: widget.hint,
         errorText: widget.errorText,
+        helperText: widget.helperText,
         prefixIcon: widget.prefixIcon == null
             ? null
-            : Icon(widget.prefixIcon, size: AppIconSize.md),
+            : Icon(
+                widget.prefixIcon,
+                size: AppIconSize.md,
+                color: widget.prefixIconColor,
+              ),
         suffixIcon: showToggle
             ? AppIconButton(
+                key: widget.passwordToggleKey,
                 icon: _obscured
                     ? Icons.visibility_off_rounded
                     : Icons.visibility_rounded,
                 tooltip: _obscured ? '显示密码' : '隐藏密码',
-                onPressed: () => setState(() => _obscured = !_obscured),
+                onPressed: widget.enabled
+                    ? () => setState(() => _obscured = !_obscured)
+                    : null,
               )
             : null,
         suffixIconColor: colorScheme.onSurfaceVariant,

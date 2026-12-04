@@ -1606,16 +1606,14 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
                         ),
                         KeyedSubtree(
                           key: _noteAnchor,
-                          child: TextField(
+                          child: AppTextField(
                             enabled: !_savingTransaction,
                             controller: _noteController,
+                            label: '备注（选填）',
+                            errorText: _noteError,
+                            prefixIcon: Icons.notes_outlined,
                             maxLength: 512,
                             maxLengthEnforcement: MaxLengthEnforcement.none,
-                            decoration: InputDecoration(
-                              labelText: '备注（选填）',
-                              errorText: _noteError,
-                              prefixIcon: const Icon(Icons.notes_outlined),
-                            ),
                             maxLines: 2,
                             minLines: 1,
                           ),

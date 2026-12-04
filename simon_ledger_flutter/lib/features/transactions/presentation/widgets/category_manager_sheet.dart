@@ -3,6 +3,7 @@ import 'package:simon_ledger_flutter/core/widgets/app_buttons.dart';
 import 'package:simon_ledger_flutter/core/theme/app_tokens.dart';
 
 import '../../../../core/widgets/app_components.dart';
+import '../../../../core/widgets/app_inputs.dart';
 
 const int maxCustomCategoryNameLength = 24;
 
@@ -65,15 +66,13 @@ class _CategoryNameDialogState extends State<_CategoryNameDialog> {
   Widget build(BuildContext context) {
     return AlertDialog(
       title: Text(widget.title),
-      content: TextField(
+      content: AppTextField(
         key: const ValueKey('category-manager-name-input'),
         controller: _controller,
+        label: '分类名称',
+        hint: '例如：门票、伴手礼、滑雪',
         autofocus: true,
         maxLength: maxCustomCategoryNameLength,
-        decoration: const InputDecoration(
-          labelText: '分类名称',
-          hintText: '例如：门票、伴手礼、滑雪',
-        ),
         onSubmitted: (value) => Navigator.of(context).pop(value),
       ),
       actions: [

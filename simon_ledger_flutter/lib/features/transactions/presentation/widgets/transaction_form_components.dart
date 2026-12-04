@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/app_buttons.dart';
 import '../../../../core/widgets/app_components.dart';
+import '../../../../core/widgets/app_inputs.dart';
 import '../../../../core/widgets/currency_widgets.dart';
 
 export 'transaction_split_summary.dart';
@@ -581,21 +582,20 @@ class _CategoryCreateSheetState extends State<_CategoryCreateSheet> {
                 ],
               ),
               const SizedBox(height: 8),
-              TextField(
+              AppTextField(
                 key: const ValueKey('category-create-input'),
                 controller: _controller,
                 focusNode: _focusNode,
+                label: '分类名称',
+                hint: widget.isIncome ? '例如 奖金' : '例如 咖啡',
+                prefixIcon: Icons.category_outlined,
+                prefixIconColor: accent,
+                errorText: duplicated ? '这个分类已经存在' : null,
                 autofocus: true,
                 maxLength: 8,
                 textInputAction: TextInputAction.done,
                 onChanged: (value) => setState(() => _value = value),
                 onSubmitted: (_) => _submit(canSubmit, normalized),
-                decoration: InputDecoration(
-                  labelText: '分类名称',
-                  hintText: widget.isIncome ? '例如 奖金' : '例如 咖啡',
-                  prefixIcon: Icon(Icons.category_outlined, color: accent),
-                  errorText: duplicated ? '这个分类已经存在' : null,
-                ),
               ),
               const SizedBox(height: 12),
               FilledButton.icon(

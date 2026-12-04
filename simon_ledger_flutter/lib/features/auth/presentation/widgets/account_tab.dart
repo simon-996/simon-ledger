@@ -15,6 +15,7 @@ import '../../../../core/services/sync_overview_service.dart';
 import '../../../../core/services/invite_link_service.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/app_components.dart';
+import '../../../../core/widgets/app_inputs.dart';
 import '../../../../core/widgets/app_floating_tab_bar.dart';
 import '../../../conflicts/presentation/screens/conflict_center_page.dart';
 import '../../../ledgers/presentation/providers/ledger_provider.dart';
@@ -301,18 +302,19 @@ class _LogoutConfirmSheet extends StatelessWidget {
             Row(
               children: [
                 Expanded(
-                  child: OutlinedButton(
+                  child: AppButton.secondary(
                     onPressed: () => Navigator.pop(context, false),
-                    child: const Text('取消'),
+                    label: '取消',
+                    expand: true,
                   ),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: FilledButton.icon(
+                  child: AppButton.destructive(
                     onPressed: () => Navigator.pop(context, true),
-                    style: AppTheme.destructiveFilledButtonStyle(colorScheme),
-                    icon: const Icon(Icons.logout_rounded),
-                    label: const Text('退出登录'),
+                    icon: Icons.logout_rounded,
+                    label: '退出登录',
+                    expand: true,
                   ),
                 ),
               ],
@@ -897,13 +899,11 @@ class _JoinInviteCardState extends ConsumerState<_JoinInviteCard> {
           children: [
             const AppSectionHeader(title: '加入账本'),
             const SizedBox(height: 12),
-            TextField(
+            AppTextField(
               controller: _codeController,
+              label: '邀请码',
+              prefixIcon: Icons.key_outlined,
               textCapitalization: TextCapitalization.characters,
-              decoration: const InputDecoration(
-                labelText: '邀请码',
-                prefixIcon: Icon(Icons.key_outlined),
-              ),
               onSubmitted: (_) => _preview(),
             ),
             Align(
@@ -1321,15 +1321,13 @@ class _ProfileDialogState extends State<_ProfileDialog> {
           children: [
             _ProfileAvatarPreview(avatarKey: _avatarIcon, avatar: avatar),
             const SizedBox(height: 18),
-            TextField(
+            AppTextField(
               controller: _nicknameController,
+              label: '昵称',
+              hint: '例如：我',
+              prefixIcon: Icons.badge_outlined,
               autofocus: true,
               textInputAction: TextInputAction.done,
-              decoration: const InputDecoration(
-                labelText: '昵称',
-                hintText: '例如：我',
-                prefixIcon: Icon(Icons.badge_outlined),
-              ),
               onSubmitted: (_) => _submit(),
             ),
             const SizedBox(height: 18),
@@ -1935,7 +1933,6 @@ class _AuthPanelState extends ConsumerState<AuthPanel> {
   final _nicknameController = TextEditingController();
   bool _isRegister = false;
   bool _submitting = false;
-  bool _passwordVisible = false;
   String? _errorText;
   bool _appliedLocalProfile = false;
 
@@ -2029,68 +2026,50 @@ class _AuthPanelState extends ConsumerState<AuthPanel> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     if (_isRegister) ...[
-                      TextField(
+                      AppTextField(
                         controller: _nicknameController,
+                        label: '昵称',
+                        prefixIcon: Icons.badge_outlined,
                         textInputAction: TextInputAction.next,
-                        decoration: const InputDecoration(
-                          labelText: '昵称',
-                          prefixIcon: Icon(Icons.badge_outlined),
-                        ),
                       ),
                       const SizedBox(height: 12),
-                      TextField(
+                      AppTextField(
                         controller: _emailController,
+                        label: '邮箱',
+                        prefixIcon: Icons.mail_outline_rounded,
                         keyboardType: TextInputType.emailAddress,
                         textInputAction: TextInputAction.next,
-                        decoration: const InputDecoration(
-                          labelText: '邮箱',
-                          prefixIcon: Icon(Icons.mail_outline_rounded),
-                        ),
                       ),
                       const SizedBox(height: 12),
-                      TextField(
+                      AppTextField(
                         controller: _phoneController,
+                        label: '手机号',
+                        prefixIcon: Icons.phone_outlined,
                         keyboardType: TextInputType.phone,
                         textInputAction: TextInputAction.next,
-                        decoration: const InputDecoration(
-                          labelText: '手机号',
-                          prefixIcon: Icon(Icons.phone_outlined),
-                        ),
                       ),
                     ] else
-                      TextField(
+                      AppTextField(
                         controller: _accountController,
+                        label: '邮箱或手机号',
+                        prefixIcon: Icons.person_outline_rounded,
                         keyboardType: TextInputType.emailAddress,
                         textInputAction: TextInputAction.next,
-                        decoration: const InputDecoration(
-                          labelText: '邮箱或手机号',
-                          prefixIcon: Icon(Icons.person_outline_rounded),
-                        ),
                       ),
                     const SizedBox(height: 12),
-                    TextField(
+                    AppTextField(
                       controller: _passwordController,
-                      obscureText: !_passwordVisible,
+                      label: '密码',
+                      prefixIcon: Icons.lock_outline_rounded,
+                      obscureText: true,
+                      showPasswordToggle: true,
+                      passwordToggleKey: const ValueKey(
+                        'password-visibility-toggle',
+                      ),
                       autocorrect: false,
                       enableSuggestions: false,
                       textInputAction: TextInputAction.done,
                       onSubmitted: (_) => _submit(),
-                      decoration: InputDecoration(
-                        labelText: '密码',
-                        prefixIcon: const Icon(Icons.lock_outline_rounded),
-                        suffixIcon: IconButton(
-                          key: const ValueKey('password-visibility-toggle'),
-                          tooltip: _passwordVisible ? '隐藏密码' : '显示密码',
-                          onPressed: () => setState(
-                            () => _passwordVisible = !_passwordVisible,
-                          ),
-                          icon: Icon(
-                            _passwordVisible
-                                ? Icons.visibility_off_outlined
-                                : Icons.visibility_outlined,
-                          ),
-                        ),
-                      ),
                     ),
                     if (_errorText != null) ...[
                       const SizedBox(height: 12),

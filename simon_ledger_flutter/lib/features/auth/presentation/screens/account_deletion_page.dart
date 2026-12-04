@@ -7,6 +7,7 @@ import '../../../../core/network/friendly_error.dart';
 import '../../../../core/repositories/auth_repository.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/app_components.dart';
+import '../../../../core/widgets/app_inputs.dart';
 import '../../../../core/widgets/app_glass.dart';
 import '../../../ledgers/presentation/providers/ledger_provider.dart';
 import '../../../ledgers/presentation/providers/ledger_stats_provider.dart';
@@ -202,16 +203,14 @@ class _AccountDeletionPageState extends ConsumerState<AccountDeletionPage> {
           ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 8),
-        TextField(
+        AppTextField(
           key: const ValueKey('account-deletion-password'),
           controller: _passwordController,
+          label: '当前登录密码',
+          helperText: '注销前会再次校验密码',
+          prefixIcon: Icons.lock_outline_rounded,
           obscureText: true,
           onChanged: (_) => setState(() {}),
-          decoration: const InputDecoration(
-            labelText: '当前登录密码',
-            helperText: '注销前会再次校验密码',
-            prefixIcon: Icon(Icons.lock_outline_rounded),
-          ),
         ),
         const SizedBox(height: 8),
         CheckboxListTile(
