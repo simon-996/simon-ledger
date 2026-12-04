@@ -22,6 +22,7 @@ class AppButton extends StatelessWidget {
     this.icon,
     this.leading,
     this.loading = false,
+    this.loadingLabel,
     this.expand = false,
     this.alignment,
     this.semanticLabel,
@@ -34,6 +35,7 @@ class AppButton extends StatelessWidget {
     this.icon,
     this.leading,
     this.loading = false,
+    this.loadingLabel,
     this.expand = false,
     this.semanticLabel,
   }) : variant = AppButtonVariant.primary,
@@ -46,6 +48,7 @@ class AppButton extends StatelessWidget {
     this.icon,
     this.leading,
     this.loading = false,
+    this.loadingLabel,
     this.expand = false,
     this.semanticLabel,
   }) : variant = AppButtonVariant.secondary,
@@ -58,6 +61,7 @@ class AppButton extends StatelessWidget {
     this.icon,
     this.leading,
     this.loading = false,
+    this.loadingLabel,
     this.expand = false,
     this.semanticLabel,
   }) : variant = AppButtonVariant.destructive,
@@ -70,6 +74,7 @@ class AppButton extends StatelessWidget {
     this.icon,
     this.leading,
     this.loading = false,
+    this.loadingLabel,
     this.expand = false,
     this.semanticLabel,
   }) : variant = AppButtonVariant.subtleDestructive,
@@ -82,6 +87,7 @@ class AppButton extends StatelessWidget {
     this.icon,
     this.leading,
     this.loading = false,
+    this.loadingLabel,
     this.expand = false,
     this.alignment,
     this.semanticLabel,
@@ -93,6 +99,9 @@ class AppButton extends StatelessWidget {
   final IconData? icon;
   final Widget? leading;
   final bool loading;
+
+  /// Text shown while [loading] is true. Falls back to [label] when omitted.
+  final String? loadingLabel;
   final bool expand;
   final Alignment? alignment;
   final String? semanticLabel;
@@ -105,10 +114,11 @@ class AppButton extends StatelessWidget {
     final effectiveOnPressed = _enabled ? onPressed : null;
     final content = _ButtonContent(
       label: label,
+      loadingLabel: loadingLabel,
       icon: icon,
       leading: leading,
       loading: loading,
-      spinnerColor: _spinnerColor(colorScheme),
+      fallbackSpinnerColor: _spinnerColor(colorScheme),
     );
     final button = switch (variant) {
       AppButtonVariant.primary => FilledButton(
@@ -122,20 +132,7 @@ class AppButton extends StatelessWidget {
       ),
       AppButtonVariant.secondary => OutlinedButton(
         onPressed: effectiveOnPressed,
-        style: OutlinedButton.styleFrom(
-          foregroundColor: colorScheme.primary,
-          backgroundColor: colorScheme.surfaceContainerLow,
-          side: BorderSide.none,
-          minimumSize: const Size(0, 44),
-          tapTargetSize: MaterialTapTargetSize.padded,
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpace.page,
-            vertical: AppSpace.compactInset,
-          ),
-          shape: const RoundedRectangleBorder(
-            borderRadius: AppBorderRadius.pill,
-          ),
-        ),
+        style: AppTheme.secondaryButtonStyle(context),
         child: content,
       ),
       AppButtonVariant.subtleDestructive => OutlinedButton(
@@ -145,7 +142,7 @@ class AppButton extends StatelessWidget {
           backgroundColor: colorScheme.errorContainer.withValues(alpha: 0.10),
           disabledForegroundColor: colorScheme.error.withValues(alpha: 0.55),
           side: BorderSide.none,
-          minimumSize: const Size(0, 44),
+          minimumSize: const Size(0, AppTheme.secondaryActionHeight),
           tapTargetSize: MaterialTapTargetSize.padded,
           padding: const EdgeInsets.symmetric(
             horizontal: AppSpace.page,
@@ -190,20 +187,30 @@ class AppButton extends StatelessWidget {
 class _ButtonContent extends StatelessWidget {
   const _ButtonContent({
     required this.label,
+    required this.loadingLabel,
     required this.icon,
     required this.leading,
     required this.loading,
-    required this.spinnerColor,
+    required this.fallbackSpinnerColor,
   });
 
   final String label;
+  final String? loadingLabel;
   final IconData? icon;
   final Widget? leading;
   final bool loading;
-  final Color spinnerColor;
+
+  /// Used when the surrounding button does not inject a resolved icon color.
+  final Color fallbackSpinnerColor;
 
   @override
   Widget build(BuildContext context) {
+    final visibleLabel = loading ? (loadingLabel ?? label) : label;
+    // [ButtonStyleButton] injects an [IconTheme] whose color resolves from the
+    // button foreground color, including the disabled foreground. Reusing it
+    // keeps the loading spinner as legible as the label instead of painting
+    // the enabled accent on a disabled background.
+    final spinnerColor = IconTheme.of(context).color ?? fallbackSpinnerColor;
     final children = <Widget>[
       if (loading)
         SizedBox.square(
@@ -218,7 +225,7 @@ class _ButtonContent extends StatelessWidget {
         const SizedBox(width: AppSpace.sm),
       Flexible(
         child: Text(
-          label,
+          visibleLabel,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           textAlign: TextAlign.center,
@@ -271,6 +278,7 @@ class AppIconButton extends StatelessWidget {
                 alpha: 0.45,
               ),
               minimumSize: const Size.square(AppLayout.minTapTarget),
+              visualDensity: VisualDensity.standard,
               shape: const RoundedRectangleBorder(
                 borderRadius: AppBorderRadius.sm,
               ),

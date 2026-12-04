@@ -16,6 +16,37 @@ Widget _host(Widget child, {bool disableAnimations = false}) {
   );
 }
 
+ThemeData _accentTheme(ThemeData base, Color accent) {
+  return base.copyWith(
+    colorScheme: base.colorScheme.copyWith(
+      primary: accent,
+      onPrimary: Colors.white,
+    ),
+  );
+}
+
+Color _composite(Color foreground, Color background) {
+  final alpha = foreground.a;
+  return Color.from(
+    alpha: 1,
+    red: foreground.r * alpha + background.r * (1 - alpha),
+    green: foreground.g * alpha + background.g * (1 - alpha),
+    blue: foreground.b * alpha + background.b * (1 - alpha),
+  );
+}
+
+double _contrastRatio(Color first, Color second) {
+  final firstLuminance = first.computeLuminance();
+  final secondLuminance = second.computeLuminance();
+  final lighter = firstLuminance > secondLuminance
+      ? firstLuminance
+      : secondLuminance;
+  final darker = firstLuminance > secondLuminance
+      ? secondLuminance
+      : firstLuminance;
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
 void main() {
   group('AppButton', () {
     testWidgets('primary uses the 48px pill contract', (tester) async {
@@ -47,11 +78,90 @@ void main() {
         _host(AppButton.secondary(label: '再记一笔', onPressed: () {})),
       );
       final button = tester.widget<OutlinedButton>(find.byType(OutlinedButton));
-      expect(button.style?.minimumSize?.resolve({}), const Size(0, 44));
-      expect(button.style?.tapTargetSize, MaterialTapTargetSize.padded);
+      final style = button.style!;
+      expect(style.minimumSize!.resolve({}), const Size(0, 44));
+      expect(style.tapTargetSize, MaterialTapTargetSize.padded);
+      expect(
+        style.side!.resolve({}),
+        BorderSide(color: AppColors.light.cardBorder),
+      );
+      expect(
+        style.backgroundColor!.resolve({}),
+        AppPalette.surface.withValues(alpha: 0.52),
+      );
       expect(tester.getSize(find.byType(OutlinedButton)).height, 48);
       expect(find.byType(OutlinedButton), findsOneWidget);
     });
+
+    testWidgets(
+      'secondary disabled semantics hold in light, dark and accent themes',
+      (tester) async {
+        final themeCases = <String, ThemeData>{
+          'light': AppTheme.lightTheme,
+          'dark': AppTheme.darkTheme,
+          'income accent': _accentTheme(
+            AppTheme.lightTheme,
+            AppColors.light.income,
+          ),
+          'expense accent': _accentTheme(
+            AppTheme.lightTheme,
+            AppColors.light.expense,
+          ),
+        };
+        for (final entry in themeCases.entries) {
+          final theme = entry.value;
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: theme,
+              home: Scaffold(
+                body: Center(
+                  child: AppButton.secondary(label: '再记一笔', onPressed: () {}),
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          final style = tester
+              .widget<OutlinedButton>(find.byType(OutlinedButton))
+              .style!;
+          final disabledForeground = style.foregroundColor!.resolve({
+            WidgetState.disabled,
+          })!;
+          final background = style.backgroundColor!.resolve({
+            WidgetState.disabled,
+          })!;
+          expect(
+            disabledForeground,
+            theme.colorScheme.onSurfaceVariant,
+            reason: entry.key,
+          );
+          expect(background.a, closeTo(0.52, 0.001), reason: entry.key);
+          expect(
+            style.side!.resolve({WidgetState.disabled}),
+            BorderSide(
+              color: AppColors.of(
+                tester.element(find.byType(OutlinedButton)),
+              ).cardBorder,
+            ),
+            reason: entry.key,
+          );
+          final effectiveBackground = _composite(
+            background,
+            theme.scaffoldBackgroundColor,
+          );
+          expect(
+            _contrastRatio(disabledForeground, effectiveBackground),
+            greaterThanOrEqualTo(4.5),
+            reason: '${entry.key} disabled secondary label contrast',
+          );
+          expect(
+            tester.getSize(find.byType(OutlinedButton)).height,
+            greaterThanOrEqualTo(48),
+            reason: entry.key,
+          );
+        }
+      },
+    );
 
     testWidgets('destructive uses the error fill', (tester) async {
       await tester.pumpWidget(
@@ -146,6 +256,131 @@ void main() {
       expect(taps, 0);
     });
 
+    testWidgets('loading spinner follows the disabled label color', (
+      tester,
+    ) async {
+      for (final theme in [AppTheme.lightTheme, AppTheme.darkTheme]) {
+        final disabledForeground = theme
+            .filledButtonTheme
+            .style!
+            .foregroundColor!
+            .resolve({WidgetState.disabled});
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: theme,
+            home: Scaffold(
+              body: Center(
+                child: AppButton.primary(
+                  label: '保存记账',
+                  loadingLabel: '保存中',
+                  loading: true,
+                  onPressed: () {},
+                ),
+              ),
+            ),
+          ),
+        );
+        // Let the app theme and the button's own icon theme transition finish
+        // before sampling the spinner color.
+        await tester.pump(const Duration(milliseconds: 300));
+        await tester.pump(const Duration(milliseconds: 300));
+        final spinner = tester.widget<CircularProgressIndicator>(
+          find.byType(CircularProgressIndicator),
+        );
+        expect(
+          spinner.color,
+          disabledForeground,
+          reason: '${theme.brightness} loading spinner should match the label',
+        );
+      }
+    });
+
+    testWidgets('destructive loading spinner stays legible when disabled', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: Scaffold(
+            body: Center(
+              child: AppButton.destructive(
+                label: '删除账本',
+                loadingLabel: '删除中',
+                loading: true,
+                onPressed: () {},
+              ),
+            ),
+          ),
+        ),
+      );
+      final spinner = tester.widget<CircularProgressIndicator>(
+        find.byType(CircularProgressIndicator),
+      );
+      final disabledForeground = AppTheme
+          .lightTheme
+          .filledButtonTheme
+          .style!
+          .foregroundColor!
+          .resolve({WidgetState.disabled});
+      expect(spinner.color, disabledForeground);
+    });
+
+    testWidgets('accent secondary spinner matches its disabled label', (
+      tester,
+    ) async {
+      final theme = _accentTheme(AppTheme.lightTheme, AppColors.light.expense);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: theme,
+          home: Scaffold(
+            body: Center(
+              child: AppButton.secondary(
+                label: '保存记账',
+                loadingLabel: '保存中',
+                loading: true,
+                onPressed: () {},
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump(const Duration(milliseconds: 300));
+      final spinner = tester.widget<CircularProgressIndicator>(
+        find.byType(CircularProgressIndicator),
+      );
+      final disabledForeground = tester
+          .widget<OutlinedButton>(find.byType(OutlinedButton))
+          .style!
+          .foregroundColor!
+          .resolve({WidgetState.disabled});
+      expect(spinner.color, disabledForeground);
+    });
+
+    testWidgets('loading label replaces the resting copy without resizing', (
+      tester,
+    ) async {
+      Widget host({required bool loading}) => _host(
+        SizedBox(
+          width: 240,
+          child: AppButton.primary(
+            label: '保存记账',
+            loadingLabel: '保存中',
+            loading: loading,
+            onPressed: () {},
+          ),
+        ),
+      );
+      await tester.pumpWidget(host(loading: true));
+      expect(find.text('保存中'), findsOneWidget);
+      expect(find.text('保存记账'), findsNothing);
+      final loadingSize = tester.getSize(find.byType(FilledButton));
+
+      await tester.pumpWidget(host(loading: false));
+      expect(find.text('保存记账'), findsOneWidget);
+      expect(tester.getSize(find.byType(FilledButton)), loadingSize);
+    });
+
     testWidgets('expand fills the available width', (tester) async {
       await tester.pumpWidget(
         _host(
@@ -179,6 +414,51 @@ void main() {
       expect(tester.getSize(find.byType(IconButton)), const Size(48, 48));
       final semantics = tester.getSemantics(find.bySemanticsLabel('筛选'));
       expect(semantics.flagsCollection.isSelected, Tristate.isTrue);
+    });
+
+    testWidgets('icon button keeps its own 48px shape without AppTheme', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(useMaterial3: true),
+          home: Scaffold(
+            body: Center(
+              child: AppIconButton(
+                icon: Icons.tune_rounded,
+                tooltip: '筛选',
+                onPressed: () {},
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(tester.getSize(find.byType(IconButton)), const Size(48, 48));
+      final style = tester.widget<IconButton>(find.byType(IconButton)).style!;
+      expect(style.minimumSize!.resolve({}), const Size(48, 48));
+      final shape = style.shape!.resolve({})! as RoundedRectangleBorder;
+      expect(shape.borderRadius, AppBorderRadius.sm);
+    });
+
+    testWidgets('selected icon button uses a composed theme fill', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(
+          AppIconButton(
+            icon: Icons.tune_rounded,
+            tooltip: '筛选',
+            selected: true,
+            onPressed: () {},
+          ),
+        ),
+      );
+      final style = tester.widget<IconButton>(find.byType(IconButton)).style!;
+      final background = style.backgroundColor!.resolve({})!;
+      final expected = AppTheme.lightTheme.colorScheme.primaryContainer
+          .withValues(alpha: 0.55);
+      expect(background, expected);
+      expect(tester.getSize(find.byType(IconButton)), const Size(48, 48));
     });
   });
 

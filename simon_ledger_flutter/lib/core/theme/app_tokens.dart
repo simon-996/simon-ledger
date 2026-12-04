@@ -38,6 +38,7 @@ abstract final class AppRadius {
   static const double control = 14;
   static const double md = 20;
   static const double card = 28;
+  static const double dialog = 30;
   static const double sheet = 34;
   static const double pill = 999;
 }
@@ -60,6 +61,9 @@ abstract final class AppBorderRadius {
   );
   static const BorderRadius card = BorderRadius.all(
     Radius.circular(AppRadius.card),
+  );
+  static const BorderRadius dialog = BorderRadius.all(
+    Radius.circular(AppRadius.dialog),
   );
   static const BorderRadius sheet = BorderRadius.all(
     Radius.circular(AppRadius.sheet),

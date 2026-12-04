@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:simon_ledger_flutter/core/di/providers.dart';
 import 'package:simon_ledger_flutter/core/network/token_store.dart';
 import 'package:simon_ledger_flutter/core/repositories/invite_repository.dart';
+import 'package:simon_ledger_flutter/core/theme/app_theme.dart';
 import 'package:simon_ledger_flutter/features/ledgers/presentation/widgets/ledger_invite_widgets.dart';
 
 void main() {
@@ -71,12 +72,19 @@ void main() {
     );
     expect(copyButtons, isNotEmpty);
     for (final button in copyButtons) {
-      expect(button.style?.side?.resolve(<WidgetState>{}), BorderSide.none);
+      final style = button.style!;
+      final colors = AppColors.of(
+        tester.element(find.byWidget(button)),
+      );
       expect(
-        button.style?.minimumSize?.resolve(<WidgetState>{}),
+        style.side!.resolve(<WidgetState>{}),
+        BorderSide(color: colors.cardBorder),
+      );
+      expect(
+        style.minimumSize!.resolve(<WidgetState>{}),
         const Size(0, 44),
       );
-      expect(button.style?.tapTargetSize, MaterialTapTargetSize.padded);
+      expect(style.tapTargetSize, MaterialTapTargetSize.padded);
       expect(tester.getSize(find.byWidget(button)).height, 48);
     }
   });

@@ -40,6 +40,7 @@ void main() {
       expect(AppRadius.control, 14);
       expect(AppRadius.md, 20);
       expect(AppRadius.card, 28);
+      expect(AppRadius.dialog, 30);
       expect(AppRadius.sheet, 34);
       expect(AppRadius.pill, 999);
     });
@@ -51,6 +52,7 @@ void main() {
       expect(AppBorderRadius.control, BorderRadius.circular(14));
       expect(AppBorderRadius.md, BorderRadius.circular(20));
       expect(AppBorderRadius.card, BorderRadius.circular(28));
+      expect(AppBorderRadius.dialog, BorderRadius.circular(30));
       expect(AppBorderRadius.sheet, BorderRadius.circular(34));
       expect(AppBorderRadius.pill, BorderRadius.circular(999));
       expect(

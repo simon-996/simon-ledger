@@ -41,6 +41,11 @@ class AppTheme {
   /// Minimum touch target for every interactive control.
   static const double minTapTarget = AppLayout.minTapTarget;
 
+  /// Shared action heights: primary fills 48dp, secondary keeps a 44dp visual
+  /// while padded tap targets still guarantee 48dp.
+  static const double primaryActionHeight = AppLayout.minTapTarget;
+  static const double secondaryActionHeight = 44;
+
   /// Shared text styles that pages should reference instead of redefining.
   static const TextStyle onboardingTitleStyle =
       AppTextStyles.onboardingTitleBase;
@@ -195,7 +200,7 @@ class AppTheme {
         elevation: 0,
         margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(radiusLarge),
+          borderRadius: AppBorderRadius.card,
           side: BorderSide(color: AppPalette.cardBorder.withValues(alpha: 0.9)),
         ),
       ),
@@ -304,33 +309,19 @@ class AppTheme {
         style: _filledButtonStyle(AppPalette.primary),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
-        style: OutlinedButton.styleFrom(
-          backgroundColor: AppPalette.surface.withValues(alpha: 0.52),
-          foregroundColor: AppPalette.primary,
-          side: BorderSide(color: AppPalette.cardBorder),
-          minimumSize: const Size(0, 44),
-          tapTargetSize: MaterialTapTargetSize.padded,
-          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 11),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(999),
-          ),
-          textStyle: const TextStyle(
-            fontFamily: AppFonts.family,
-            fontFamilyFallback: AppFonts.fallback,
-            fontSize: 14,
-            fontWeight: FontWeight.w500,
-            letterSpacing: 0,
-          ),
-        ).copyWith(overlayColor: _tintedButtonOverlayColor(AppPalette.primary)),
+        style: _secondaryButtonStyle(
+          foreground: AppPalette.primary,
+          background: AppPalette.surface.withValues(alpha: 0.52),
+          border: AppPalette.cardBorder,
+          disabledForeground: colorScheme.onSurfaceVariant,
+        ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           foregroundColor: AppPalette.primary,
           minimumSize: const Size(48, 48),
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpace.md),
+          shape: const RoundedRectangleBorder(borderRadius: AppBorderRadius.sm),
           textStyle: const TextStyle(
             fontFamily: AppFonts.family,
             fontFamilyFallback: AppFonts.fallback,
@@ -345,10 +336,10 @@ class AppTheme {
           minimumSize: const WidgetStatePropertyAll(
             Size(minTapTarget, minTapTarget),
           ),
-          iconSize: const WidgetStatePropertyAll(20),
-          padding: const WidgetStatePropertyAll(EdgeInsets.all(12)),
-          shape: WidgetStatePropertyAll(
-            RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          iconSize: const WidgetStatePropertyAll(AppIconSize.md),
+          padding: const WidgetStatePropertyAll(EdgeInsets.all(AppSpace.md)),
+          shape: const WidgetStatePropertyAll(
+            RoundedRectangleBorder(borderRadius: AppBorderRadius.sm),
           ),
           overlayColor: _tintedButtonOverlayColor(AppPalette.primary),
         ),
@@ -395,7 +386,9 @@ class AppTheme {
         modalBackgroundColor: AppPalette.surface,
         surfaceTintColor: Colors.transparent,
         shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(34)),
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(AppRadius.sheet),
+          ),
         ),
         dragHandleColor: colorScheme.outlineVariant.withValues(alpha: 0.58),
         showDragHandle: true,
@@ -404,7 +397,9 @@ class AppTheme {
         barrierColor: colorScheme.scrim.withValues(alpha: modalBarrierOpacity),
         backgroundColor: AppPalette.surface,
         surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+        shape: const RoundedRectangleBorder(
+          borderRadius: AppBorderRadius.dialog,
+        ),
         titleTextStyle: textTheme.titleLarge,
         contentTextStyle: textTheme.bodyMedium?.copyWith(
           color: colorScheme.onSurfaceVariant,
@@ -494,7 +489,7 @@ class AppTheme {
         color: AppPalette.darkSurface.withValues(alpha: 0.54),
         shadowColor: Colors.black,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(radiusLarge),
+          borderRadius: AppBorderRadius.card,
           side: BorderSide(
             color: AppPalette.darkCardBorder.withValues(alpha: 0.9),
           ),
@@ -578,6 +573,8 @@ class AppTheme {
           }),
           textStyle: const WidgetStatePropertyAll(
             TextStyle(
+              fontFamily: AppFonts.family,
+              fontFamilyFallback: AppFonts.fallback,
               fontWeight: emphasisWeight,
               letterSpacing: 0,
               fontSize: 14,
@@ -605,36 +602,25 @@ class AppTheme {
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
-        style:
-            OutlinedButton.styleFrom(
-              backgroundColor: AppPalette.darkSurface.withValues(alpha: 0.52),
-              foregroundColor: AppPalette.darkPrimary,
-              side: const BorderSide(color: AppPalette.darkCardBorder),
-              minimumSize: const Size(0, 44),
-              tapTargetSize: MaterialTapTargetSize.padded,
-              padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 11),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(999),
-              ),
-              textStyle: const TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w500,
-                letterSpacing: 0,
-              ),
-            ).copyWith(
-              overlayColor: _tintedButtonOverlayColor(AppPalette.darkPrimary),
-            ),
+        style: _secondaryButtonStyle(
+          foreground: AppPalette.darkPrimary,
+          background: AppPalette.darkSurface.withValues(alpha: 0.52),
+          border: AppPalette.darkCardBorder,
+          disabledForeground: colorScheme.onSurfaceVariant,
+        ),
       ),
       textButtonTheme: TextButtonThemeData(
         style:
             TextButton.styleFrom(
               foregroundColor: AppPalette.darkPrimary,
               minimumSize: const Size(48, 48),
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpace.md),
+              shape: const RoundedRectangleBorder(
+                borderRadius: AppBorderRadius.sm,
               ),
               textStyle: const TextStyle(
+                fontFamily: AppFonts.family,
+                fontFamilyFallback: AppFonts.fallback,
                 fontSize: 14,
                 fontWeight: FontWeight.w500,
                 letterSpacing: 0,
@@ -648,10 +634,10 @@ class AppTheme {
           minimumSize: const WidgetStatePropertyAll(
             Size(minTapTarget, minTapTarget),
           ),
-          iconSize: const WidgetStatePropertyAll(20),
-          padding: const WidgetStatePropertyAll(EdgeInsets.all(12)),
-          shape: WidgetStatePropertyAll(
-            RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          iconSize: const WidgetStatePropertyAll(AppIconSize.md),
+          padding: const WidgetStatePropertyAll(EdgeInsets.all(AppSpace.md)),
+          shape: const WidgetStatePropertyAll(
+            RoundedRectangleBorder(borderRadius: AppBorderRadius.sm),
           ),
           overlayColor: _tintedButtonOverlayColor(AppPalette.darkPrimary),
         ),
@@ -669,11 +655,15 @@ class AppTheme {
         backgroundColor: AppPalette.darkSurface.withValues(alpha: 0.58),
         disabledColor: colorScheme.surfaceContainerHigh,
         labelStyle: TextStyle(
+          fontFamily: AppFonts.family,
+          fontFamilyFallback: AppFonts.fallback,
           color: colorScheme.onSurface,
           fontSize: 14,
           fontWeight: FontWeight.w500,
         ),
         secondaryLabelStyle: const TextStyle(
+          fontFamily: AppFonts.family,
+          fontFamilyFallback: AppFonts.fallback,
           color: AppPalette.darkPrimary,
           fontWeight: emphasisWeight,
         ),
@@ -715,7 +705,7 @@ class AppTheme {
 
   static OutlineInputBorder _inputBorder(Color color, {double width = 1}) {
     return OutlineInputBorder(
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: AppBorderRadius.md,
       borderSide: BorderSide(color: color, width: width),
     );
   }
@@ -748,6 +738,48 @@ class AppTheme {
     });
   }
 
+  /// Shared secondary action style: light surface, hairline border, pill shape.
+  /// Native `OutlinedButton` and `AppButton.secondary` resolve to this exact
+  /// spec so both entry points stay visually identical.
+  static ButtonStyle secondaryButtonStyle(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final colors = AppColors.of(context);
+    return _secondaryButtonStyle(
+      foreground: colorScheme.primary,
+      background: colorScheme.surface.withValues(alpha: 0.52),
+      border: colors.cardBorder,
+      disabledForeground: colorScheme.onSurfaceVariant,
+    );
+  }
+
+  static ButtonStyle _secondaryButtonStyle({
+    required Color foreground,
+    required Color background,
+    required Color border,
+    required Color disabledForeground,
+  }) {
+    return OutlinedButton.styleFrom(
+      backgroundColor: background,
+      foregroundColor: foreground,
+      disabledForegroundColor: disabledForeground,
+      side: BorderSide(color: border),
+      minimumSize: const Size(0, secondaryActionHeight),
+      tapTargetSize: MaterialTapTargetSize.padded,
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpace.page + AppSpace.xs,
+        vertical: AppSpace.md,
+      ),
+      shape: const RoundedRectangleBorder(borderRadius: AppBorderRadius.pill),
+      textStyle: const TextStyle(
+        fontFamily: AppFonts.family,
+        fontFamilyFallback: AppFonts.fallback,
+        fontSize: 14,
+        fontWeight: FontWeight.w500,
+        letterSpacing: 0,
+      ),
+    ).copyWith(overlayColor: _tintedButtonOverlayColor(foreground));
+  }
+
   static ButtonStyle _filledButtonStyle(
     Color color, {
     Color foreground = AppPalette.onPrimary,
@@ -760,10 +792,13 @@ class AppTheme {
       disabledBackgroundColor: disabledBackground,
       disabledForegroundColor: disabledForeground,
       elevation: 0,
-      minimumSize: const Size(0, 48),
+      minimumSize: const Size(0, primaryActionHeight),
       tapTargetSize: MaterialTapTargetSize.padded,
-      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpace.page + AppSpace.xs,
+        vertical: AppSpace.md,
+      ),
+      shape: const RoundedRectangleBorder(borderRadius: AppBorderRadius.pill),
       textStyle: const TextStyle(
         fontFamily: AppFonts.family,
         fontFamilyFallback: AppFonts.fallback,
@@ -776,13 +811,23 @@ class AppTheme {
 
   /// Confirmation/destructive action that reuses the primary button footprint.
   static ButtonStyle destructiveFilledButtonStyle(ColorScheme colorScheme) {
+    final isDark = colorScheme.brightness == Brightness.dark;
     return FilledButton.styleFrom(
       backgroundColor: colorScheme.error,
       foregroundColor: colorScheme.onError,
-      minimumSize: const Size(0, 48),
+      disabledBackgroundColor: isDark
+          ? AppPalette.darkDivider
+          : AppPalette.divider,
+      disabledForegroundColor: isDark
+          ? AppPalette.darkSecondary
+          : AppPalette.disabledContent,
+      minimumSize: const Size(0, primaryActionHeight),
       tapTargetSize: MaterialTapTargetSize.padded,
-      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpace.page + AppSpace.xs,
+        vertical: AppSpace.md,
+      ),
+      shape: const RoundedRectangleBorder(borderRadius: AppBorderRadius.pill),
       textStyle: const TextStyle(
         fontFamily: AppFonts.family,
         fontFamilyFallback: AppFonts.fallback,

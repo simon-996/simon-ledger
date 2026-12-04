@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simon_ledger_flutter/core/models/ledger.dart';
+import 'package:simon_ledger_flutter/core/theme/app_fonts.dart';
 import 'package:simon_ledger_flutter/core/theme/app_theme.dart';
 import 'package:simon_ledger_flutter/core/widgets/app_components.dart';
 import 'package:simon_ledger_flutter/features/ledgers/presentation/widgets/share_ledger_image_widget.dart';
@@ -100,6 +101,142 @@ void main() {
       destructive.minimumSize!.resolve(<WidgetState>{}),
       const Size(0, 48),
     );
+  });
+
+  test('AppTheme keeps light and dark shapes and states aligned', () {
+    for (final theme in [AppTheme.lightTheme, AppTheme.darkTheme]) {
+      final method = '${theme.brightness}';
+      final filled = theme.filledButtonTheme.style!;
+      final outlined = theme.outlinedButtonTheme.style!;
+
+      expect(
+        (filled.shape!.resolve(<WidgetState>{})! as RoundedRectangleBorder)
+            .borderRadius,
+        BorderRadius.circular(AppRadius.pill),
+        reason: '$method primary shape',
+      );
+      expect(
+        (outlined.shape!.resolve(<WidgetState>{})! as RoundedRectangleBorder)
+            .borderRadius,
+        BorderRadius.circular(AppRadius.pill),
+        reason: '$method secondary shape',
+      );
+      expect(
+        filled.minimumSize!.resolve(<WidgetState>{}),
+        const Size(0, AppTheme.primaryActionHeight),
+        reason: '$method primary height',
+      );
+      expect(
+        outlined.minimumSize!.resolve(<WidgetState>{}),
+        const Size(0, AppTheme.secondaryActionHeight),
+        reason: '$method secondary height',
+      );
+      expect(filled.tapTargetSize, MaterialTapTargetSize.padded);
+      expect(outlined.tapTargetSize, MaterialTapTargetSize.padded);
+
+      expect(
+        filled.backgroundColor!.resolve(<WidgetState>{WidgetState.disabled}),
+        theme.brightness == Brightness.light
+            ? AppPalette.divider
+            : AppPalette.darkDivider,
+        reason: '$method disabled fill',
+      );
+      expect(
+        filled.foregroundColor!.resolve(<WidgetState>{WidgetState.disabled}),
+        theme.brightness == Brightness.light
+            ? AppPalette.disabledContent
+            : AppPalette.darkSecondary,
+        reason: '$method disabled label',
+      );
+
+      expect(
+        outlined.overlayColor!.resolve(<WidgetState>{WidgetState.pressed}),
+        theme.colorScheme.primary.withValues(alpha: 0.14),
+        reason: '$method secondary pressed',
+      );
+      expect(
+        outlined.overlayColor!.resolve(<WidgetState>{WidgetState.focused}),
+        theme.colorScheme.primary.withValues(alpha: 0.08),
+        reason: '$method secondary focused',
+      );
+      expect(
+        outlined.overlayColor!.resolve(<WidgetState>{WidgetState.disabled}),
+        isNull,
+        reason: '$method secondary disabled',
+      );
+      expect(
+        outlined.side!.resolve(<WidgetState>{WidgetState.disabled}),
+        BorderSide(color: theme.extension<AppColors>()!.cardBorder),
+        reason: '$method secondary disabled border',
+      );
+      expect(
+        outlined.backgroundColor!.resolve(<WidgetState>{WidgetState.disabled}),
+        theme.colorScheme.surface.withValues(alpha: 0.52),
+        reason: '$method secondary disabled fill',
+      );
+
+      final inputTheme = theme.inputDecorationTheme;
+      for (final border in [
+        inputTheme.border,
+        inputTheme.enabledBorder,
+        inputTheme.focusedBorder,
+        inputTheme.errorBorder,
+        inputTheme.focusedErrorBorder,
+      ]) {
+        expect(
+          (border! as OutlineInputBorder).borderRadius,
+          AppBorderRadius.md,
+          reason: '$method input border radius',
+        );
+      }
+
+      final cardShape = theme.cardTheme.shape! as RoundedRectangleBorder;
+      expect(
+        (cardShape.borderRadius as BorderRadius).topLeft.x,
+        AppRadius.card,
+        reason: '$method card radius',
+      );
+      final dialogShape = theme.dialogTheme.shape! as RoundedRectangleBorder;
+      expect(
+        (dialogShape.borderRadius as BorderRadius).topLeft.x,
+        AppRadius.dialog,
+        reason: '$method dialog radius',
+      );
+      final sheetShape =
+          theme.bottomSheetTheme.shape! as RoundedRectangleBorder;
+      expect(
+        (sheetShape.borderRadius as BorderRadius).topLeft.x,
+        AppRadius.sheet,
+        reason: '$method sheet radius',
+      );
+    }
+  });
+
+  test('AppTheme resolves display fonts in every interactive text slot', () {
+    for (final theme in [AppTheme.lightTheme, AppTheme.darkTheme]) {
+      final segmentStyle = theme.segmentedButtonTheme.style!;
+      for (final states in [
+        <WidgetState>{},
+        {WidgetState.selected},
+        {WidgetState.disabled},
+      ]) {
+        final textStyle = segmentStyle.textStyle!.resolve(states)!;
+        expect(textStyle.fontFamily, AppFonts.family, reason: '$states');
+        expect(textStyle.fontFamilyFallback, AppFonts.fallback);
+      }
+      final textButtonStyle = theme.textButtonTheme.style!;
+      final textButtonFont = textButtonStyle.textStyle!.resolve({})!;
+      expect(textButtonFont.fontFamily, AppFonts.family);
+      expect(textButtonFont.fontFamilyFallback, AppFonts.fallback);
+
+      expect(theme.chipTheme.labelStyle!.fontFamily, AppFonts.family);
+      expect(theme.chipTheme.labelStyle!.fontFamilyFallback, AppFonts.fallback);
+      expect(theme.chipTheme.secondaryLabelStyle!.fontFamily, AppFonts.family);
+      expect(
+        theme.chipTheme.secondaryLabelStyle!.fontFamilyFallback,
+        AppFonts.fallback,
+      );
+    }
   });
 
   test('AppTheme uses crystal options with hairline borders', () {
