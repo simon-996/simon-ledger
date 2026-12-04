@@ -129,11 +129,12 @@ jobs:
           if [[ -n "$baseline" && "$stale" == false && ( -z "$OPERATION" || "$SERVICE" == all ) ]]; then
             echo 'record=true' >> "$GITHUB_OUTPUT"
           fi
-          echo "Selected services $services" >> "$GITHUB_STEP_SUMMARY"
+          echo "Selected services $services" | tee -a "$GITHUB_STEP_SUMMARY"
 
   build:
     needs: plan
-    if: needs.plan.outputs.services != '[]'
+    if: >-
+      !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.services != '[]'
     strategy:
       fail-fast: false
       matrix:
