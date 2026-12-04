@@ -407,6 +407,65 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('statistics stays usable at 280dp and 1.8x in both themes', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.binding.setSurfaceSize(const Size(280, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final database = DatabaseService();
+    final ledger = Ledger()
+      ..uuid = 'matrix-stats-ledger'
+      ..name = '旅行账本'
+      ..baseCurrencyCode = 'CNY';
+    await database.saveLedger(ledger);
+    await database.saveTransaction(
+      TransactionRecord()
+        ..uuid = 'matrix-stats-tx'
+        ..ledgerUuid = ledger.uuid
+        ..type = 0
+        ..amount = 28
+        ..currencyCode = 'CNY'
+        ..category = '餐饮'
+        ..note = ''
+        ..createdAt = DateTime.now(),
+    );
+
+    for (final theme in [AppTheme.lightTheme, AppTheme.darkTheme]) {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            databaseProvider.overrideWithValue(database),
+            authTokenProvider.overrideWith((ref) async => null),
+          ],
+          child: MaterialApp(
+            theme: theme,
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(
+                context,
+              ).copyWith(textScaler: const TextScaler.linear(1.8)),
+              child: child!,
+            ),
+            home: Scaffold(body: StatisticsTab(ledgers: [ledger])),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      for (final label in ['近7天', '本月', '本年', '全部']) {
+        expect(find.text(label), findsOneWidget);
+      }
+      final customButton = find.byKey(const ValueKey('statistics-custom-date'));
+      expect(customButton, findsOneWidget);
+      expect(tester.getSize(customButton).width, greaterThanOrEqualTo(48));
+      expect(tester.getSize(customButton).height, greaterThanOrEqualTo(48));
+      expect(tester.getRect(find.text('近7天')).right, lessThanOrEqualTo(280));
+      expect(tester.takeException(), isNull);
+    }
+  });
+
   testWidgets('statistics summary uses a white Apple surface', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final database = DatabaseService();

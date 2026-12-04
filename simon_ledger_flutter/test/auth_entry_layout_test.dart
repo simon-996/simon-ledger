@@ -48,4 +48,49 @@ void main() {
     expect(find.text('请输入邮箱或手机号'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('auth entry stays usable at 280dp and 1.8x in both themes', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.binding.setSurfaceSize(const Size(280, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    for (final theme in [AppTheme.lightTheme, AppTheme.darkTheme]) {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            databaseProvider.overrideWithValue(DatabaseService()),
+            authTokenProvider.overrideWith((ref) async => null),
+          ],
+          child: MaterialApp(
+            theme: theme,
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(
+                context,
+              ).copyWith(textScaler: const TextScaler.linear(1.8)),
+              child: child!,
+            ),
+            home: const AuthGatePage(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      final submit = find.byKey(const ValueKey('auth-submit'));
+      expect(submit, findsOneWidget);
+      expect(tester.getRect(submit).right, lessThanOrEqualTo(280));
+      expect(tester.getSize(submit).height, greaterThanOrEqualTo(48));
+      expect(
+        find.byKey(const ValueKey('password-visibility-toggle')),
+        findsOneWidget,
+      );
+      await tester.ensureVisible(submit);
+      await tester.tap(submit);
+      await tester.pumpAndSettle();
+      expect(find.text('请输入邮箱或手机号'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    }
+  });
 }
