@@ -570,6 +570,54 @@ void main() {
     );
   });
 
+  testWidgets('choice controls keep a 48dp minimum tap target', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: Column(
+              children: [
+                PaymentModePanel(
+                  paidByPerson: false,
+                  description: '共同承担',
+                  onChanged: (_) {},
+                ),
+                CategorySelector(
+                  categories: const ['餐饮'],
+                  selectedCategory: '餐饮',
+                  isIncome: false,
+                  onChanged: (_) {},
+                  onAddCategory: () {},
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    for (final key in [
+      const ValueKey('payment-mode-option-共同支出'),
+      const ValueKey('payment-mode-option-个人垫付'),
+      const ValueKey('category-option-餐饮'),
+      const ValueKey('category-option-add'),
+    ]) {
+      expect(
+        tester.getSize(find.byKey(key)).height,
+        greaterThanOrEqualTo(AppLayout.minTapTarget),
+        reason: '$key',
+      );
+    }
+
+    final addOption = tester.widget<AnimatedContainer>(
+      find.byKey(const ValueKey('category-option-add')),
+    );
+    final addDecoration = addOption.decoration! as BoxDecoration;
+    expect(addDecoration.color!.a, 1, reason: 'custom category stays opaque');
+  });
+
   testWidgets('selectors stay usable at 280dp and 1.8x text', (tester) async {
     await tester.binding.setSurfaceSize(const Size(280, 800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -629,7 +677,11 @@ void main() {
     ]) {
       final rect = tester.getRect(find.byKey(key));
       expect(rect.right, lessThanOrEqualTo(280), reason: '$key');
-      expect(rect.height, greaterThanOrEqualTo(44), reason: '$key');
+      expect(
+        rect.height,
+        greaterThanOrEqualTo(AppLayout.minTapTarget),
+        reason: '$key',
+      );
     }
 
     await tester.tap(find.byKey(const ValueKey('transaction-type-option-1')));

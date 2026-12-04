@@ -525,6 +525,86 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('settlement toggle stacks under its title at 280dp and 1.8x', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.binding.setSurfaceSize(const Size(280, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final database = DatabaseService();
+    final ledger = Ledger()
+      ..uuid = 'narrow-settle-ledger'
+      ..name = '窄屏结算'
+      ..baseCurrencyCode = 'CNY'
+      ..role = 'viewer'
+      ..syncedRemoteUuid = 'narrow-settle-remote'
+      ..personUuids = ['person-alice', 'person-bob'];
+    await database.saveLedger(ledger);
+    await database.savePerson(
+      Person()
+        ..uuid = 'person-alice'
+        ..name = 'Alice',
+    );
+    await database.savePerson(
+      Person()
+        ..uuid = 'person-bob'
+        ..name = 'Bob',
+    );
+    await database.saveTransaction(
+      TransactionRecord()
+        ..uuid = 'narrow-advance'
+        ..ledgerUuid = ledger.uuid
+        ..type = 0
+        ..amount = 211
+        ..currencyCode = 'CNY'
+        ..category = '交通'
+        ..note = ''
+        ..payerPersonUuid = 'person-bob'
+        ..personUuids = ['person-alice']
+        ..createdAt = DateTime(2026, 12, 1, 10),
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          databaseProvider.overrideWithValue(database),
+          authTokenProvider.overrideWith((ref) async => null),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.lightTheme,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(textScaler: const TextScaler.linear(1.8)),
+            child: child!,
+          ),
+          home: LedgerDashboardPage(ledger: ledger),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final toggle = find.byKey(const ValueKey('settlement-mode-toggle'));
+    await tester.scrollUntilVisible(
+      toggle,
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+
+    final title = find.text('代付结算');
+    expect(title, findsOneWidget);
+    expect(tester.getRect(title).right, lessThanOrEqualTo(280));
+    expect(tester.getRect(toggle).right, lessThanOrEqualTo(280));
+    expect(
+      tester.getRect(title).bottom,
+      lessThanOrEqualTo(tester.getRect(toggle).top),
+      reason: 'title sits above the settlement toggle',
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
     'settlement uses ledger person UUIDs instead of linked accounts',
     (tester) async {

@@ -265,7 +265,6 @@ void main() {
       expect(
         _report(
           RegExp(r'MaterialTapTargetSize\s*\.\s*shrinkWrap'),
-          skipShareExport: true,
           skipKeypad: true,
         ),
         isEmpty,

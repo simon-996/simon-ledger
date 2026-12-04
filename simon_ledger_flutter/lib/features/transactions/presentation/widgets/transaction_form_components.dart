@@ -259,7 +259,7 @@ class _PaymentModeOption extends StatelessWidget {
             ? Duration.zero
             : AppMotion.fast,
         curve: AppMotion.standard,
-        constraints: const BoxConstraints(minHeight: 44),
+        constraints: const BoxConstraints(minHeight: AppLayout.minTapTarget),
         decoration: BoxDecoration(
           color: background,
           borderRadius: AppBorderRadius.sm,
@@ -472,8 +472,12 @@ class _AddCategoryQuickItem extends StatelessWidget {
         key: const ValueKey('category-option-add'),
         duration: AppMotion.fast,
         curve: AppMotion.standard,
+        constraints: const BoxConstraints(minHeight: AppLayout.minTapTarget),
         decoration: BoxDecoration(
-          color: accent.withValues(alpha: 0.1),
+          color: Color.alphaBlend(
+            accent.withValues(alpha: 0.10),
+            Theme.of(context).colorScheme.surfaceContainerLowest,
+          ),
           borderRadius: AppBorderRadius.sm,
         ),
         child: Material(
@@ -661,7 +665,7 @@ class _CategoryQuickItem extends StatelessWidget {
             ? Duration.zero
             : AppMotion.fast,
         curve: AppMotion.standard,
-        constraints: const BoxConstraints(minHeight: 44),
+        constraints: const BoxConstraints(minHeight: AppLayout.minTapTarget),
         decoration: BoxDecoration(
           color: background,
           borderRadius: AppBorderRadius.sm,

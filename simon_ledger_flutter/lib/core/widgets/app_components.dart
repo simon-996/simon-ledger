@@ -1118,6 +1118,7 @@ class AppPersonBalanceCard extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
           child: Column(
             mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Text(avatar, style: const TextStyle(fontSize: 24)),
               const SizedBox(height: 6),

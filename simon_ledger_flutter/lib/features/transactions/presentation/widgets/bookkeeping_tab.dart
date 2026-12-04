@@ -1787,14 +1787,19 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
       ),
       textButtonTheme: TextButtonThemeData(
         style: textButtonStyle.copyWith(
-          foregroundColor: WidgetStateProperty.all(accent),
+          foregroundColor: WidgetStateProperty.resolveWith((states) {
+            if (states.contains(WidgetState.disabled)) {
+              return disabledForeground;
+            }
+            return accent;
+          }),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: outlinedButtonStyle.copyWith(
           foregroundColor: WidgetStateProperty.resolveWith((states) {
             if (states.contains(WidgetState.disabled)) {
-              return baseScheme.onSurfaceVariant.withValues(alpha: 0.55);
+              return baseScheme.onSurfaceVariant;
             }
             return accent;
           }),

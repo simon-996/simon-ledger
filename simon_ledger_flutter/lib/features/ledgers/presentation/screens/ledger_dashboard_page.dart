@@ -976,7 +976,7 @@ class _LedgerDashboardPageState extends ConsumerState<LedgerDashboardPage> {
                         ),
                       ),
                       SizedBox(
-                        height: 112,
+                        height: 112 * MediaQuery.textScalerOf(context).scale(1),
                         child: ListView.separated(
                           scrollDirection: Axis.horizontal,
                           padding: const EdgeInsets.symmetric(
@@ -1018,39 +1018,30 @@ class _LedgerDashboardPageState extends ConsumerState<LedgerDashboardPage> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                Row(
-                                  children: [
-                                    Expanded(
-                                      child: Text(
-                                        '代付结算',
-                                        style: Theme.of(
-                                          context,
-                                        ).textTheme.titleMedium,
-                                      ),
+                                Text(
+                                  '代付结算',
+                                  style: Theme.of(
+                                    context,
+                                  ).textTheme.titleMedium,
+                                ),
+                                const SizedBox(height: AppSpace.sm),
+                                SegmentedButton<bool>(
+                                  key: const ValueKey('settlement-mode-toggle'),
+                                  showSelectedIcon: false,
+                                  segments: const [
+                                    ButtonSegment(
+                                      value: true,
+                                      label: Text('最少转账'),
                                     ),
-                                    SegmentedButton<bool>(
-                                      key: const ValueKey(
-                                        'settlement-mode-toggle',
-                                      ),
-                                      showSelectedIcon: false,
-                                      segments: const [
-                                        ButtonSegment(
-                                          value: true,
-                                          label: Text('最少转账'),
-                                        ),
-                                        ButtonSegment(
-                                          value: false,
-                                          label: Text('按代付明细'),
-                                        ),
-                                      ],
-                                      selected: {_minimumSettlements},
-                                      onSelectionChanged: (selection) =>
-                                          setState(
-                                            () => _minimumSettlements =
-                                                selection.first,
-                                          ),
+                                    ButtonSegment(
+                                      value: false,
+                                      label: Text('按代付明细'),
                                     ),
                                   ],
+                                  selected: {_minimumSettlements},
+                                  onSelectionChanged: (selection) => setState(
+                                    () => _minimumSettlements = selection.first,
+                                  ),
                                 ),
                                 const SizedBox(height: AppSpace.sm),
                                 AppCurrencyBadge(

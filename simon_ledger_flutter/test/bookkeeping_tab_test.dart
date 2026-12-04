@@ -274,6 +274,58 @@ void main() {
     );
   });
 
+  testWidgets('bookkeeping accent theme keeps disabled buttons consistent', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final database = DatabaseService();
+    final ledger = await _saveLedgerFixture(database);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          databaseProvider.overrideWithValue(database),
+          authTokenProvider.overrideWith((ref) async => null),
+        ],
+        child: MaterialApp(
+          home: Scaffold(body: BookkeepingTab(ledgers: [ledger])),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final theme = Theme.of(tester.element(find.text('保存记账')));
+    final textStyle = theme.textButtonTheme.style!;
+    final outlinedStyle = theme.outlinedButtonTheme.style!;
+    const enabled = <WidgetState>{};
+    const disabled = <WidgetState>{WidgetState.disabled};
+
+    expect(
+      textStyle.foregroundColor!.resolve(enabled),
+      theme.colorScheme.primary,
+    );
+    expect(
+      textStyle.foregroundColor!.resolve(disabled),
+      theme.colorScheme.onSurfaceVariant,
+    );
+    expect(
+      outlinedStyle.foregroundColor!.resolve(enabled),
+      theme.colorScheme.primary,
+    );
+    expect(
+      outlinedStyle.foregroundColor!.resolve(disabled),
+      theme.colorScheme.onSurfaceVariant,
+    );
+    expect(
+      outlinedStyle.foregroundColor!.resolve(disabled)!.a,
+      1,
+      reason: 'disabled outlined foreground stays opaque',
+    );
+  });
+
   testWidgets('bookkeeping amount controls keep a light input panel', (
     tester,
   ) async {

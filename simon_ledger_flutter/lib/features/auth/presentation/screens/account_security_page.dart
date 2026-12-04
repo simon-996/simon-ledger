@@ -76,7 +76,7 @@ class AccountSecurityPage extends ConsumerWidget {
                       color: colorScheme.error,
                     ),
                     title: Text(
-                      '注销云端账号',
+                      '注销账号',
                       style: TextStyle(
                         color: colorScheme.error,
                         fontWeight: FontWeight.w600,

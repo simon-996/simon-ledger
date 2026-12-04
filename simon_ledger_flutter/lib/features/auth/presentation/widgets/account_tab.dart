@@ -183,7 +183,7 @@ class _AccountSecurityCard extends StatelessWidget {
             '账号与安全',
             style: TextStyle(fontWeight: FontWeight.w600),
           ),
-          subtitle: const Text('修改密码、注销云端账号'),
+          subtitle: const Text('修改密码、注销账号'),
           trailing: const Icon(Icons.chevron_right_rounded),
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute<void>(

@@ -262,7 +262,7 @@ class _AccountDeletionPageState extends ConsumerState<AccountDeletionPage> {
       ref.invalidate(currentUserProvider);
       ref.invalidate(ledgerProvider);
       ref.invalidate(ledgerStatsProvider);
-      AppNotice.success(context, '云端账号已注销，本机已回到游客态');
+      AppNotice.success(context, '账号已注销，本机已回到游客态');
     } catch (error) {
       if (!mounted) return;
       setState(() => _submitting = false);
