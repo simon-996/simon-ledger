@@ -406,11 +406,11 @@ class _StatisticsTabState extends ConsumerState<StatisticsTab> {
                     icon: Icons.currency_exchange_rounded,
                     title: '需要补充汇率',
                     message: '在账本设置里补充 ${missingRates.join('、')} 汇率。',
-                    action: FilledButton.icon(
+                    action: AppButton.primary(
                       key: const ValueKey('statistics-update-rates'),
+                      label: '更新汇率',
+                      icon: Icons.currency_exchange_rounded,
                       onPressed: () => _updateRates(currentLedger),
-                      icon: const Icon(Icons.currency_exchange_rounded),
-                      label: const Text('更新汇率'),
                     ),
                   );
                 }
@@ -547,9 +547,9 @@ class _StatisticsTabState extends ConsumerState<StatisticsTab> {
                           icon: Icons.pie_chart_outline_rounded,
                           title: '这个时间段没有记录',
                           message: '换个时间范围试试。',
-                          action: TextButton(
+                          action: AppButton.text(
+                            label: '重置',
                             onPressed: _resetFilters,
-                            child: const Text('重置'),
                           ),
                         ),
                       ),

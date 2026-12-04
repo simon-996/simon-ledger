@@ -574,10 +574,10 @@ class _CategoryCreateSheetState extends State<_CategoryCreateSheet> {
                       ),
                     ),
                   ),
-                  IconButton(
+                  AppIconButton(
                     tooltip: '关闭',
+                    icon: Icons.close_rounded,
                     onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.close_rounded),
                   ),
                 ],
               ),
@@ -598,11 +598,12 @@ class _CategoryCreateSheetState extends State<_CategoryCreateSheet> {
                 onSubmitted: (_) => _submit(canSubmit, normalized),
               ),
               const SizedBox(height: 12),
-              FilledButton.icon(
+              AppButton.primary(
                 key: const ValueKey('category-create-submit'),
                 onPressed: canSubmit ? () => _submit(true, normalized) : null,
-                icon: const Icon(Icons.add_rounded),
-                label: const Text('添加分类'),
+                icon: Icons.add_rounded,
+                label: '添加分类',
+                expand: true,
               ),
             ],
           ),

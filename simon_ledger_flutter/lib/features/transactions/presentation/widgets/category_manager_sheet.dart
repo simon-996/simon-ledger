@@ -76,14 +76,14 @@ class _CategoryNameDialogState extends State<_CategoryNameDialog> {
         onSubmitted: (value) => Navigator.of(context).pop(value),
       ),
       actions: [
-        TextButton(
+        AppButton.text(
+          label: '取消',
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('取消'),
         ),
-        FilledButton(
+        AppButton.primary(
           key: const ValueKey('category-manager-name-confirm'),
+          label: '确定',
           onPressed: () => Navigator.of(context).pop(_controller.text),
-          child: const Text('确定'),
         ),
       ],
     );
@@ -138,11 +138,11 @@ class _CategoryManagerSheetState extends State<_CategoryManagerSheet> {
                       ],
                     ),
                   ),
-                  TextButton(
+                  AppButton.text(
                     key: const ValueKey('category-manager-done'),
+                    label: '完成',
                     onPressed: () =>
                         Navigator.of(context).pop(List.of(_categories)),
-                    child: const Text('完成'),
                   ),
                 ],
               ),
@@ -303,14 +303,14 @@ class _CategoryManagerSheetState extends State<_CategoryManagerSheet> {
         title: const Text('删除分类？'),
         content: Text('删除「$category」不会改动已经记录的历史流水，只影响以后选择分类。'),
         actions: [
-          TextButton(
+          AppButton.text(
+            label: '取消',
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('取消'),
           ),
-          FilledButton(
+          AppButton.destructive(
             key: const ValueKey('category-manager-delete-confirm'),
+            label: '删除',
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('删除'),
           ),
         ],
       ),

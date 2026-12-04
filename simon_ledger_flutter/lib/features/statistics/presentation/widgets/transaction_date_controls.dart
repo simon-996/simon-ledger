@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../../../../core/widgets/app_buttons.dart';
 import '../../../../core/utils/transaction_date.dart';
 
 /// Shared date-range picker used by statistics and ledger-detail filters.
@@ -54,9 +56,9 @@ class TransactionDateControls extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final customButton = TextButton.icon(
-      icon: const Icon(Icons.date_range_outlined, size: 18),
-      label: const Text('自定义日期'),
+    final customButton = AppButton.text(
+      icon: Icons.date_range_outlined,
+      label: '自定义日期',
       onPressed: () => _pickCustomRange(context),
     );
     if (!showPeriodNavigation) {
@@ -70,10 +72,9 @@ class TransactionDateControls extends StatelessWidget {
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            IconButton(
+            AppIconButton(
               tooltip: yearMode ? '上一年' : '上个月',
-              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-              icon: const Icon(Icons.chevron_left),
+              icon: Icons.chevron_left,
               onPressed: () => onMonthChanged(
                 yearMode
                     ? DateTime(month.year - 1)
@@ -84,10 +85,9 @@ class TransactionDateControls extends StatelessWidget {
               yearMode ? '${month.year}年' : '${month.year}年${month.month}月',
               style: Theme.of(context).textTheme.labelLarge,
             ),
-            IconButton(
+            AppIconButton(
               tooltip: yearMode ? '下一年' : '下个月',
-              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-              icon: const Icon(Icons.chevron_right),
+              icon: Icons.chevron_right,
               onPressed: () => onMonthChanged(
                 yearMode
                     ? DateTime(month.year + 1)

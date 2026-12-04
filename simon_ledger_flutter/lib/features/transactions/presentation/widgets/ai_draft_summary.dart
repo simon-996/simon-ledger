@@ -373,15 +373,18 @@ class _AiDraftSummaryState extends State<AiDraftSummary> {
           ),
           child: Row(
             children: [
-              TextButton(
+              AppButton.text(
+                label: '跳过此笔',
                 onPressed: widget.busy ? null : widget.onSkip,
-                child: const Text('跳过此笔'),
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: FilledButton(
+                child: AppButton.primary(
+                  label: '确认记账',
+                  loadingLabel: '保存中',
+                  loading: widget.busy,
                   onPressed: canConfirm ? widget.onConfirm : null,
-                  child: Text(widget.busy ? '保存中' : '确认记账'),
+                  expand: true,
                 ),
               ),
             ],

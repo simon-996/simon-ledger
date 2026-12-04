@@ -4,6 +4,8 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:simon_ledger_flutter/core/theme/app_tokens.dart';
 
+import '../../../../core/widgets/app_buttons.dart';
+
 /// Changing the day keeps the displayed time and finer precision.
 DateTime transactionDateOnDay(DateTime day, DateTime previous) {
   final time = previous.toLocal();
@@ -148,10 +150,10 @@ class TransactionDateControl extends StatelessWidget {
         : '${value.hour.toString().padLeft(2, '0')}:${value.minute.toString().padLeft(2, '0')}';
     return Align(
       alignment: Alignment.centerLeft,
-      child: TextButton.icon(
+      child: AppButton.text(
         key: const ValueKey('transaction-date-control'),
-        icon: const Icon(Icons.event_outlined, size: 18),
-        label: Text('${_dayLabel(value, DateTime.now())} · $time'),
+        icon: Icons.event_outlined,
+        label: '${_dayLabel(value, DateTime.now())} · $time',
         onPressed: enabled ? () => _open(context) : null,
       ),
     );
@@ -303,16 +305,18 @@ class _TransactionDatePickerState extends State<_TransactionDatePicker> {
             Row(
               children: [
                 Expanded(
-                  child: TextButton(
+                  child: AppButton.text(
+                    label: '取消',
+                    expand: true,
                     onPressed: () => Navigator.pop(context),
-                    child: const Text('取消'),
                   ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: FilledButton(
+                  child: AppButton.primary(
+                    label: '完成',
+                    expand: true,
                     onPressed: _complete,
-                    child: const Text('完成'),
                   ),
                 ),
               ],

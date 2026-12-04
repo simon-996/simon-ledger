@@ -7,6 +7,7 @@ import '../../../../core/models/transaction_date_precision.dart';
 import '../../../../core/network/friendly_error.dart';
 import '../../../../core/services/conflict_coordinator.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/app_buttons.dart';
 import '../../../../core/widgets/app_components.dart';
 import '../../../../core/widgets/app_glass.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
@@ -213,19 +214,17 @@ class _ConflictDetailPageState extends ConsumerState<ConflictDetailPage> {
     final result = await showDialog<bool>(
       context: context,
       builder: (context) {
-        final colorScheme = Theme.of(context).colorScheme;
         return AlertDialog(
           title: Text(title),
           content: Text(message),
           actions: [
-            TextButton(
+            AppButton.text(
+              label: '取消',
               onPressed: () => Navigator.of(context).pop(false),
-              child: const Text('取消'),
             ),
-            FilledButton(
-              style: AppTheme.destructiveFilledButtonStyle(colorScheme),
+            AppButton.destructive(
+              label: actionLabel,
               onPressed: () => Navigator.of(context).pop(true),
-              child: Text(actionLabel),
             ),
           ],
         );
@@ -352,16 +351,12 @@ class ConflictDetailContent extends StatelessWidget {
           const SizedBox(height: 2),
           Align(
             alignment: Alignment.centerLeft,
-            child: TextButton.icon(
+            child: AppButton.text(
               onPressed: onToggleIdentical,
-              icon: Icon(
-                showIdentical
-                    ? Icons.expand_less_rounded
-                    : Icons.expand_more_rounded,
-              ),
-              label: Text(
-                showIdentical ? '收起相同字段' : '查看相同字段 (${identical.length})',
-              ),
+              icon: showIdentical
+                  ? Icons.expand_less_rounded
+                  : Icons.expand_more_rounded,
+              label: showIdentical ? '收起相同字段' : '查看相同字段 (${identical.length})',
             ),
           ),
           if (showIdentical) ...[
@@ -418,21 +413,20 @@ class ConflictResolutionActions extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                OutlinedButton.icon(
+                AppButton.secondary(
                   onPressed: busy ? null : onUseRemote,
-                  icon: const Icon(Icons.cloud_outlined),
-                  label: const Text('使用多端版本'),
+                  icon: Icons.cloud_outlined,
+                  label: '使用多端版本',
+                  expand: true,
                 ),
                 const SizedBox(height: 8),
-                FilledButton.icon(
+                AppButton.primary(
                   onPressed: busy ? null : onKeepLocal,
-                  icon: busy
-                      ? const SizedBox.square(
-                          dimension: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.phone_iphone_rounded),
-                  label: Text(busy ? '正在处理' : keepLocalLabel),
+                  icon: Icons.phone_iphone_rounded,
+                  label: keepLocalLabel,
+                  loadingLabel: '正在处理',
+                  loading: busy,
+                  expand: true,
                 ),
               ],
             ),

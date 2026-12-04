@@ -5,6 +5,7 @@ import '../../../../core/di/providers.dart';
 import '../../../../core/models/conflict_record.dart';
 import '../../../../core/network/friendly_error.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/app_buttons.dart';
 import '../../../../core/widgets/app_components.dart';
 import '../../../../core/widgets/app_glass.dart';
 import 'conflict_detail_page.dart';
@@ -35,10 +36,10 @@ class ConflictCenterPage extends ConsumerWidget {
                 error,
                 fallback: '本地数据仍然安全，请稍后重试。',
               ),
-              action: OutlinedButton.icon(
+              action: AppButton.secondary(
+                label: '重试',
+                icon: Icons.refresh_rounded,
                 onPressed: () => ref.invalidate(conflictRecordsProvider),
-                icon: const Icon(Icons.refresh_rounded),
-                label: const Text('重试'),
               ),
             ),
             data: (records) {
@@ -68,11 +69,11 @@ class ConflictCenterPage extends ConsumerWidget {
                     ),
                     child: Align(
                       alignment: Alignment.centerRight,
-                      child: OutlinedButton.icon(
+                      child: AppButton.secondary(
                         key: const ValueKey('conflict-use-all-remote'),
+                        label: '全部以多端为准',
+                        icon: Icons.cloud_done_outlined,
                         onPressed: () => _useAllRemote(context, ref, records),
-                        icon: const Icon(Icons.cloud_done_outlined),
-                        label: const Text('全部以多端为准'),
                       ),
                     ),
                   ),
@@ -118,13 +119,13 @@ Future<void> _useAllRemote(
       title: const Text('全部以多端为准？'),
       content: Text('将把 ${records.length} 项待核对数据全部采用多端版本，本机版本会被覆盖。'),
       actions: [
-        TextButton(
+        AppButton.text(
+          label: '取消',
           onPressed: () => Navigator.of(dialogContext).pop(false),
-          child: const Text('取消'),
         ),
-        FilledButton(
+        AppButton.primary(
+          label: '全部采用',
           onPressed: () => Navigator.of(dialogContext).pop(true),
-          child: const Text('全部采用'),
         ),
       ],
     ),

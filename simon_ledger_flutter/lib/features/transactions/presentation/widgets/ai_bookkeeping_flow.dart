@@ -20,6 +20,7 @@ import '../../../../core/services/ai_draft_readiness.dart';
 import '../../../../core/services/ai_draft_identity_mapper.dart';
 import '../../../../core/services/ai_audio_recorder.dart';
 import '../../../../core/services/ai_receipt_image.dart';
+import '../../../../core/widgets/app_buttons.dart';
 import '../../../../core/widgets/app_components.dart';
 import 'ai_draft_overview.dart';
 import 'ai_draft_review.dart';
@@ -1024,9 +1025,9 @@ class _AiBookkeepingFlowState extends State<AiBookkeepingFlow> {
                   Expanded(
                     child: Center(
                       child: _restoreFailed
-                          ? OutlinedButton(
+                          ? AppButton.secondary(
                               onPressed: _restore,
-                              child: const Text('重试恢复草稿'),
+                              label: '重试恢复草稿',
                             )
                           : const CircularProgressIndicator(),
                     ),
@@ -1059,7 +1060,7 @@ class _AiBookkeepingFlowState extends State<AiBookkeepingFlow> {
                             Row(
                               children: [
                                 Expanded(
-                                  child: OutlinedButton.icon(
+                                  child: AppButton.secondary(
                                     key: const ValueKey('ai-receipt-camera'),
                                     onPressed:
                                         _busy || _voiceBusy || _receiptBusy
@@ -1067,15 +1068,13 @@ class _AiBookkeepingFlowState extends State<AiBookkeepingFlow> {
                                         : () => _pickReceipt(
                                             AiReceiptImageSource.camera,
                                           ),
-                                    icon: const Icon(
-                                      Icons.photo_camera_outlined,
-                                    ),
-                                    label: const Text('拍小票'),
+                                    icon: Icons.photo_camera_outlined,
+                                    label: '拍小票',
                                   ),
                                 ),
                                 const SizedBox(width: 8),
                                 Expanded(
-                                  child: OutlinedButton.icon(
+                                  child: AppButton.secondary(
                                     key: const ValueKey('ai-receipt-gallery'),
                                     onPressed:
                                         _busy || _voiceBusy || _receiptBusy
@@ -1083,10 +1082,8 @@ class _AiBookkeepingFlowState extends State<AiBookkeepingFlow> {
                                         : () => _pickReceipt(
                                             AiReceiptImageSource.gallery,
                                           ),
-                                    icon: const Icon(
-                                      Icons.photo_library_outlined,
-                                    ),
-                                    label: const Text('相册选图'),
+                                    icon: Icons.photo_library_outlined,
+                                    label: '相册选图',
                                   ),
                                 ),
                               ],
@@ -1176,38 +1173,41 @@ class _AiBookkeepingFlowState extends State<AiBookkeepingFlow> {
                                 ),
                               ],
                               const SizedBox(height: 8),
-                              FilledButton.tonal(
+                              AppButton.primary(
                                 onPressed: _stopAndTranscribe,
-                                child: const Text('结束录音并转写'),
+                                label: '结束录音并转写',
+                                expand: true,
                               ),
-                              TextButton(
+                              AppButton.text(
                                 onPressed: _cancelRecording,
-                                child: const Text('取消录音'),
+                                label: '取消录音',
                               ),
                             ] else ...[
-                              OutlinedButton.icon(
+                              AppButton.secondary(
                                 onPressed: _voiceBusy || _busy
                                     ? null
                                     : _startRecording,
-                                icon: const Icon(Icons.mic_none_rounded),
-                                label: Text(_voiceBusy ? '转写中' : '开始语音输入'),
+                                icon: Icons.mic_none_rounded,
+                                label: _voiceBusy ? '转写中' : '开始语音输入',
+                                expand: true,
                               ),
                               if (_retryAudio != null) ...[
                                 const SizedBox(height: 8),
-                                OutlinedButton.icon(
+                                AppButton.secondary(
                                   key: const ValueKey('ai-voice-retry'),
                                   onPressed: _voiceBusy || _busy
                                       ? null
                                       : _retryTranscribe,
-                                  icon: const Icon(Icons.replay_rounded),
-                                  label: const Text('重试转写上次录音'),
+                                  icon: Icons.replay_rounded,
+                                  label: '重试转写上次录音',
+                                  expand: true,
                                 ),
                               ],
                             ],
                             const SizedBox(height: 12),
                           ],
                           if (widget.canParse)
-                            FilledButton(
+                            AppButton.primary(
                               onPressed:
                                   _busy ||
                                       _voiceBusy ||
@@ -1215,7 +1215,10 @@ class _AiBookkeepingFlowState extends State<AiBookkeepingFlow> {
                                       _recording
                                   ? null
                                   : _parse,
-                              child: Text(_busy ? '解析中…' : '生成草稿'),
+                              label: '生成草稿',
+                              loadingLabel: '解析中…',
+                              loading: _busy,
+                              expand: true,
                             )
                           else
                             const Text('当前未获 AI 记账授权，已保存的草稿仍可手动确认。'),

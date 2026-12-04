@@ -7,6 +7,7 @@ import '../../../../core/models/money.dart';
 import '../../../../core/models/person.dart';
 import '../../../../core/preferences/transaction_category_preference.dart';
 import '../../../../core/services/ai_draft_readiness.dart';
+import '../../../../core/widgets/app_buttons.dart';
 import '../../../../core/widgets/app_components.dart';
 import '../../../../core/theme/app_theme.dart';
 import 'transaction_form_components.dart';
@@ -473,10 +474,10 @@ class _AiDraftReviewState extends State<AiDraftReview> {
               ),
             ],
             if (issue.field == 'excludedParticipants')
-              TextButton(
+              AppButton.text(
                 key: ValueKey('ai-cancel-exclusion-${issue.id}'),
+                label: '取消这项排除，保留当前名单',
                 onPressed: widget.busy ? null : () => _cancelExclusion(issue),
-                child: const Text('取消这项排除，保留当前名单'),
               ),
           ],
         ),
@@ -842,20 +843,22 @@ class _AiDraftReviewState extends State<AiDraftReview> {
                         ),
                         if (!currencyIsSupported) ...[
                           TransactionFieldError(message: _currencyError),
-                          OutlinedButton(
+                          AppButton.secondary(
+                            label: '按账本币种 ${currencies.first} 继续（不换算金额）',
+                            expand: true,
                             onPressed: widget.busy
                                 ? null
                                 : () => _useLedgerCurrency(currencies.first),
-                            child: Text('按账本币种 ${currencies.first} 继续（不换算金额）'),
                           ),
                         ] else if (currencyNeedsReview) ...[
                           const Text('原文中的币种信息需要核对；确认后金额数值保持不变。'),
-                          OutlinedButton(
+                          AppButton.secondary(
                             key: const ValueKey('ai-confirm-currency'),
+                            label: '确认币种 $_currency（不换算金额）',
+                            expand: true,
                             onPressed: widget.busy
                                 ? null
                                 : () => _useLedgerCurrency(_currency),
-                            child: Text('确认币种 $_currency（不换算金额）'),
                           ),
                         ],
                       ],
@@ -1221,15 +1224,18 @@ class _AiDraftReviewState extends State<AiDraftReview> {
           ),
           child: Row(
             children: [
-              TextButton(
+              AppButton.text(
+                label: '跳过此笔',
                 onPressed: widget.busy ? null : widget.onSkip,
-                child: const Text('跳过此笔'),
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: FilledButton(
+                child: AppButton.primary(
+                  label: '确认记账',
+                  loadingLabel: '保存中',
+                  loading: widget.busy,
                   onPressed: widget.busy ? null : _confirm,
-                  child: const Text('确认记账'),
+                  expand: true,
                 ),
               ),
             ],

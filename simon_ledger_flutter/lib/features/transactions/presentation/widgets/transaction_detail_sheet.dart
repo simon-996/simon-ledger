@@ -10,6 +10,7 @@ import '../../../../core/models/transaction_record.dart';
 import '../../../../core/models/person_transaction_stats.dart';
 import '../../../../core/network/friendly_error.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/app_buttons.dart';
 import '../../../../core/widgets/app_components.dart';
 import '../providers/transaction_provider.dart';
 import 'edit_transaction_sheet.dart';
@@ -179,9 +180,9 @@ class _TransactionDetailSheetState
                   ),
                   if (canEditTransaction) ...[
                     if (transaction.type != 2)
-                      IconButton(
+                      AppIconButton(
                         tooltip: '编辑',
-                        icon: const Icon(Icons.edit_outlined),
+                        icon: Icons.edit_outlined,
                         onPressed: () async {
                           final updated = await showModalBottomSheet<bool>(
                             context: context,
@@ -409,21 +410,19 @@ class _TransactionDetailSheetState
 
   Future<void> _deleteTransaction() async {
     if (_deleting) return;
-    final colorScheme = Theme.of(context).colorScheme;
     final confirm = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('删除明细'),
         content: const Text('确定要删除这条记账明细吗？'),
         actions: [
-          TextButton(
+          AppButton.text(
+            label: '取消',
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('取消'),
           ),
-          FilledButton(
-            style: AppTheme.destructiveFilledButtonStyle(colorScheme),
+          AppButton.destructive(
+            label: '删除',
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('删除'),
           ),
         ],
       ),

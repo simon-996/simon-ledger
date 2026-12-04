@@ -427,13 +427,13 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
           title: const Text('切换账本？'),
           content: const Text('当前输入的金额、备注和日期会被清空，避免带到另一个账本。'),
           actions: [
-            TextButton(
+            AppButton.text(
+              label: '取消',
               onPressed: () => Navigator.pop(context, false),
-              child: const Text('取消'),
             ),
-            FilledButton(
+            AppButton.primary(
+              label: '切换',
               onPressed: () => Navigator.pop(context, true),
-              child: const Text('切换'),
             ),
           ],
         ),
@@ -1039,10 +1039,10 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
             : '你对现有共享账本只有查看权限，可以联系管理员调整权限，或创建自己的账本。',
         action: widget.onCreateLedger == null
             ? null
-            : FilledButton.icon(
+            : AppButton.primary(
                 onPressed: widget.onCreateLedger,
-                icon: const Icon(Icons.add_rounded),
-                label: Text(widget.ledgers.isEmpty ? '创建第一本账本' : '创建账本'),
+                icon: Icons.add_rounded,
+                label: widget.ledgers.isEmpty ? '创建第一本账本' : '创建账本',
               ),
       );
     }
@@ -1222,15 +1222,11 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
                                       'category-header-$_transactionType',
                                     ),
                                     title: '分类',
-                                    trailing: IconButton(
+                                    trailing: AppIconButton(
                                       key: const ValueKey('category-manage'),
                                       tooltip: '管理自定义分类',
-                                      visualDensity: VisualDensity.compact,
+                                      icon: Icons.tune_rounded,
                                       onPressed: _manageCurrentCategories,
-                                      icon: const Icon(
-                                        Icons.tune_rounded,
-                                        size: 19,
-                                      ),
                                     ),
                                   ),
                                 ),
@@ -1494,7 +1490,7 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
                                             title: _transactionType == 0
                                                 ? '谁分摊'
                                                 : '谁收款',
-                                            trailing: TextButton(
+                                            trailing: AppButton.text(
                                               onPressed: () {
                                                 _setAndPersist(() {
                                                   if (_selectedPersonIds
@@ -1509,12 +1505,11 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
                                                   _syncSplitInputs();
                                                 });
                                               },
-                                              child: Text(
-                                                _selectedPersonIds.length ==
-                                                        activePersonIds.length
-                                                    ? '取消全选'
-                                                    : '全选',
-                                              ),
+                                              label:
+                                                  _selectedPersonIds.length ==
+                                                      activePersonIds.length
+                                                  ? '取消全选'
+                                                  : '全选',
                                             ),
                                           ),
                                           const SizedBox(height: 10),
@@ -1625,10 +1620,10 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
                             title: '最近记录',
                             trailing: widget.onOpenLedger == null
                                 ? null
-                                : TextButton(
+                                : AppButton.text(
+                                    label: '查看流水',
                                     onPressed: () =>
                                         widget.onOpenLedger!(selectedLedger),
-                                    child: const Text('查看流水'),
                                   ),
                           ),
                           for (final record in recentTransactions.take(3))

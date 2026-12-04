@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/app_buttons.dart';
 import '../../../../core/widgets/app_components.dart';
 import '../../../../core/widgets/app_glass.dart';
 
@@ -100,11 +101,9 @@ class _SimonOnboardingFlowState extends State<SimonOnboardingFlow> {
                         style: context.text.appBarTitle,
                       ),
                     ),
-                    AppPressable(
-                      child: TextButton(
-                        onPressed: () => _finish(OnboardingAction.done),
-                        child: const Text('跳过'),
-                      ),
+                    AppButton.text(
+                      label: '跳过',
+                      onPressed: () => _finish(OnboardingAction.done),
                     ),
                   ],
                 ),
@@ -123,24 +122,20 @@ class _SimonOnboardingFlowState extends State<SimonOnboardingFlow> {
                 ),
                 _OnboardingDots(count: _steps.length, index: _index),
                 const SizedBox(height: 20),
-                AppPressable(
-                  pressedScale: 0.98,
-                  child: FilledButton.icon(
-                    onPressed: () {
-                      if (isLast) {
-                        _finish(OnboardingAction.createLedger);
-                      } else {
-                        _controller.nextPage(
-                          duration: AppMotion.normal,
-                          curve: AppMotion.emphasized,
-                        );
-                      }
-                    },
-                    icon: Icon(
-                      isLast ? Icons.add_rounded : Icons.arrow_forward,
-                    ),
-                    label: Text(isLast ? '创建账本' : '继续'),
-                  ),
+                AppButton.primary(
+                  onPressed: () {
+                    if (isLast) {
+                      _finish(OnboardingAction.createLedger);
+                    } else {
+                      _controller.nextPage(
+                        duration: AppMotion.normal,
+                        curve: AppMotion.emphasized,
+                      );
+                    }
+                  },
+                  icon: isLast ? Icons.add_rounded : Icons.arrow_forward,
+                  label: isLast ? '创建账本' : '继续',
+                  expand: true,
                 ),
                 const SizedBox(height: AppTheme.spacingSmall),
                 // Keep the secondary entry slot on every page so the first two
@@ -159,10 +154,10 @@ class _SimonOnboardingFlowState extends State<SimonOnboardingFlow> {
                         duration: AppMotion.fast,
                         curve: AppMotion.standard,
                         opacity: isLast ? 1 : 0,
-                        child: TextButton.icon(
+                        child: AppButton.text(
+                          label: '先登录同步',
+                          icon: Icons.login_rounded,
                           onPressed: () => _finish(OnboardingAction.account),
-                          icon: const Icon(Icons.login_rounded),
-                          label: const Text('先登录同步'),
                         ),
                       ),
                     ),
