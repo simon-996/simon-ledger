@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/cupertino.dart' show CupertinoIcons;
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -171,6 +172,9 @@ class _HomePageState extends ConsumerState<HomePage> {
   Widget build(BuildContext context) {
     // 监听 Provider
     final ledgersAsyncValue = ref.watch(ledgerProvider);
+    final platformGestureSettings =
+        MediaQuery.maybeGestureSettingsOf(context) ??
+        const DeviceGestureSettings(touchSlop: kTouchSlop);
     final conflictCount = ref.watch(conflictCountProvider);
     final hasLedgers = ledgersAsyncValue.value?.isNotEmpty == true;
 
@@ -220,45 +224,52 @@ class _HomePageState extends ConsumerState<HomePage> {
                             Expanded(
                               child: Listener(
                                 onPointerDown: (_) => _unlockPageMotion(),
-                                child: PageView.builder(
-                                  key: const ValueKey('home-tab-pager'),
-                                  controller: _pageController,
-                                  physics: wide
-                                      ? const NeverScrollableScrollPhysics()
-                                      : const PageScrollPhysics(
-                                          parent: BouncingScrollPhysics(),
-                                        ),
-                                  onPageChanged: _handlePageChanged,
-                                  itemCount: _destinations.length,
-                                  itemBuilder: (context, index) {
-                                    return _TabPageMotion(
-                                      controller: _pageController,
-                                      index: index,
-                                      child:
-                                          NotificationListener<
-                                            ScrollNotification
-                                          >(
-                                            onNotification: (notification) {
-                                              if (index != _currentIndex) {
-                                                return false;
-                                              }
-                                              return _handleScrollNotification(
-                                                notification,
-                                              );
-                                            },
-                                            child: _KeepAliveTabPage(
-                                              key: ValueKey(
-                                                'home-tab-page-$index',
-                                              ),
-                                              child: _buildTabPage(
-                                                index,
-                                                ledgersAsyncValue,
-                                                wide: wide,
-                                              ),
-                                            ),
+                                child: _PagerGestureScope(
+                                  enabled: !wide,
+                                  platform: platformGestureSettings,
+                                  child: PageView.builder(
+                                    key: const ValueKey('home-tab-pager'),
+                                    controller: _pageController,
+                                    physics: wide
+                                        ? const NeverScrollableScrollPhysics()
+                                        : const PageScrollPhysics(
+                                            parent: BouncingScrollPhysics(),
                                           ),
-                                    );
-                                  },
+                                    onPageChanged: _handlePageChanged,
+                                    itemCount: _destinations.length,
+                                    itemBuilder: (context, index) {
+                                      return _PagerPageGestureScope(
+                                        settings: platformGestureSettings,
+                                        child: _TabPageMotion(
+                                          controller: _pageController,
+                                          index: index,
+                                          child:
+                                              NotificationListener<
+                                                ScrollNotification
+                                              >(
+                                                onNotification: (notification) {
+                                                  if (index != _currentIndex) {
+                                                    return false;
+                                                  }
+                                                  return _handleScrollNotification(
+                                                    notification,
+                                                  );
+                                                },
+                                                child: _KeepAliveTabPage(
+                                                  key: ValueKey(
+                                                    'home-tab-page-$index',
+                                                  ),
+                                                  child: _buildTabPage(
+                                                    index,
+                                                    ledgersAsyncValue,
+                                                    wide: wide,
+                                                  ),
+                                                ),
+                                              ),
+                                        ),
+                                      );
+                                    },
+                                  ),
                                 ),
                               ),
                             ),
@@ -823,6 +834,60 @@ class _KeepAliveTabPageState extends State<_KeepAliveTabPage>
   Widget build(BuildContext context) {
     super.build(context);
     return widget.child;
+  }
+}
+
+/// Raises the horizontal drag threshold for the whole-page pager only.
+///
+/// The platform touch slop (about 8dp on Android) is small enough that a
+/// slightly diagonal flick aimed at vertical scrolling can reach the
+/// horizontal threshold first and steal the gesture, flipping the tab.
+/// Requiring 30dp of horizontal travel hands those ambiguous drags back to
+/// the vertical lists, while a deliberate tab swipe still starts immediately.
+class _PagerGestureScope extends StatelessWidget {
+  const _PagerGestureScope({
+    required this.enabled,
+    required this.platform,
+    required this.child,
+  });
+
+  static const double minTouchSlop = 30;
+
+  final bool enabled;
+  final DeviceGestureSettings platform;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final platformSlop = platform.touchSlop ?? kTouchSlop;
+    final slop = !enabled || platformSlop >= minTouchSlop
+        ? platformSlop
+        : minTouchSlop;
+    // 始终包一层 MediaQuery：宽窄切换时保持元素结构稳定，避免 PageView
+    // 重新挂载期间出现两个 position 同时挂在同一个 controller 上。
+    return MediaQuery(
+      data: MediaQuery.of(
+        context,
+      ).copyWith(gestureSettings: DeviceGestureSettings(touchSlop: slop)),
+      child: child,
+    );
+  }
+}
+
+/// Restores the platform gesture settings inside a pager page, so vertical
+/// and horizontal lists keep their original start distance.
+class _PagerPageGestureScope extends StatelessWidget {
+  const _PagerPageGestureScope({required this.settings, required this.child});
+
+  final DeviceGestureSettings settings;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return MediaQuery(
+      data: MediaQuery.of(context).copyWith(gestureSettings: settings),
+      child: child,
+    );
   }
 }
 

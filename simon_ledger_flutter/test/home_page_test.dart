@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -83,6 +84,50 @@ void main() {
       0,
     );
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('pager raises horizontal slop while pages keep platform slop', (
+    tester,
+  ) async {
+    await pumpSwipeHome(tester);
+
+    final pagerSlop = MediaQuery.maybeGestureSettingsOf(
+      tester.element(find.byKey(const ValueKey('home-tab-pager'))),
+    )?.touchSlop;
+    expect(pagerSlop, 30);
+
+    final pageSlop = MediaQuery.maybeGestureSettingsOf(
+      tester.element(find.byType(BookkeepingTab).first),
+    )?.touchSlop;
+    expect(pageSlop ?? kTouchSlop, lessThan(30));
+  });
+
+  testWidgets('a diagonal flick meant for scrolling does not page', (
+    tester,
+  ) async {
+    await pumpSwipeHome(tester);
+
+    final pagerFinder = find.byKey(const ValueKey('home-tab-pager'));
+    final pager = tester.widget<PageView>(pagerFinder);
+    expect(pager.controller?.page, 0);
+
+    // 横向只漂移 24dp、纵向快滑 400dp：阈值 18dp 时翻页会先抢走手势。
+    await tester.fling(
+      find.byKey(const ValueKey('home-tab-pager')),
+      const Offset(-24, -400),
+      1500,
+    );
+    await tester.pumpAndSettle();
+
+    expect(pager.controller?.page, 0);
+    expect(
+      tester
+          .widget<AppFloatingTabBar>(
+            find.byKey(const ValueKey('home-navigation-bar')),
+          )
+          .selectedIndex,
+      0,
+    );
   });
 
   testWidgets('tab capsule follows partial page progress', (tester) async {
@@ -444,7 +489,13 @@ void main() {
   ) async {
     await pumpSwipeHome(tester, initialIndex: 1);
 
-    await tester.drag(find.text('滑动账本'), const Offset(-320, 0));
+    // 用连续的小步拖动模拟真实手指；tester.drag 的两段式合成手势会在
+    // 识别器接受时整段丢弃位移，不适合验证 30dp 阈值。
+    await tester.timedDrag(
+      find.text('滑动账本'),
+      const Offset(-320, 0),
+      const Duration(milliseconds: 300),
+    );
     await tester.pumpAndSettle();
 
     final pager = tester.widget<PageView>(
