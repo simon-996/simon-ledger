@@ -102,6 +102,22 @@ void main() {
     expect(pageSlop ?? kTouchSlop, lessThan(30));
   });
 
+  testWidgets('pager snaps with the short page spring', (tester) async {
+    await pumpSwipeHome(tester);
+
+    final scrollable = tester.state<ScrollableState>(
+      find
+          .descendant(
+            of: find.byKey(const ValueKey('home-tab-pager')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    final spring = scrollable.position.physics.spring;
+    expect(spring.mass, 1.0);
+    expect(spring.stiffness, greaterThanOrEqualTo(700));
+  });
+
   testWidgets('a diagonal flick meant for scrolling does not page', (
     tester,
   ) async {
