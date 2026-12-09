@@ -154,7 +154,7 @@ class _HomePageState extends ConsumerState<HomePage> {
     _pageController
         .animateToPage(
           index,
-          duration: AppMotion.slow,
+          duration: AppMotion.normal,
           curve: AppMotion.emphasized,
         )
         .whenComplete(() {
@@ -232,7 +232,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                                     controller: _pageController,
                                     physics: wide
                                         ? const NeverScrollableScrollPhysics()
-                                        : const PageScrollPhysics(
+                                        : const _SnappyPageScrollPhysics(
                                             parent: BouncingScrollPhysics(),
                                           ),
                                     onPageChanged: _handlePageChanged,
@@ -891,6 +891,32 @@ class _PagerPageGestureScope extends StatelessWidget {
   }
 }
 
+/// A page snapping spring tuned to come to rest in about a third of a second.
+///
+/// Flutter's default page spring (mass 0.5, stiffness 100, ratio 1.1) keeps
+/// springing for about 0.65s. While it runs, touching the incoming page holds
+/// the pager near its half-way offset and vertical scrolling waits for the
+/// settle, which reads as a short dead moment after every tab swipe.
+/// A critically damped spring keeps the same paging motion but hands the page
+/// back roughly twice as fast.
+class _SnappyPageScrollPhysics extends PageScrollPhysics {
+  const _SnappyPageScrollPhysics({super.parent});
+
+  static final SpringDescription _spring = SpringDescription.withDampingRatio(
+    mass: 1,
+    stiffness: 700,
+    ratio: 1,
+  );
+
+  @override
+  SpringDescription get spring => _spring;
+
+  @override
+  _SnappyPageScrollPhysics applyTo(ScrollPhysics? ancestor) {
+    return _SnappyPageScrollPhysics(parent: buildParent(ancestor));
+  }
+}
+
 /// Adds the quiet depth cue iOS paging uses: the incoming page settles a
 /// little later and a little smaller, while the outgoing page drifts away.
 /// It is deliberately subtle so a fast tab swipe still reads as one surface.
@@ -929,3 +955,4 @@ class _TabPageMotion extends StatelessWidget {
     );
   }
 }
+
