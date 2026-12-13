@@ -9,6 +9,8 @@ import 'app.dart';
 import 'core/common/web_font_loader.dart';
 import 'core/common/web_startup_reporter.dart';
 import 'core/database/database_service.dart';
+import 'core/database/ledger_store.dart';
+import 'core/database/open_ledger_store.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -19,6 +21,7 @@ void main() async {
   // uses as a fallback, so open lists refresh themselves when it arrives.
   await loadWebUiFont();
   try {
+    await DatabaseService.enableStorage(LedgerStore(await openLedgerStore()));
     await dbService.init();
   } catch (_) {
     reportStartupStorageFailure();

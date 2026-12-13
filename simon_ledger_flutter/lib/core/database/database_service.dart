@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'local_data_scope.dart';
+import 'ledger_store.dart';
 import '../network/cache_session.dart';
 import '../models/ledger.dart';
 import '../models/local_profile.dart';
@@ -29,7 +30,24 @@ class DatabaseService {
   static const _legacyTransactionsKey = 'local_store.transactions.v1';
   static const _migrationKey = 'local_store.scope_migration.v2';
 
-  DatabaseService({this.scope = const LocalDataScope.guest()});
+  DatabaseService({
+    this.scope = const LocalDataScope.guest(),
+    LedgerStore? store,
+  }) : _store = store;
+
+  final LedgerStore? _store;
+  static LedgerStore? _defaultStore;
+  LedgerStore? get _activeStore => _store ?? _defaultStore;
+
+  /// Old v1 rows must first be assigned to their account by the v2 migrator.
+  /// Each v2 collection is imported once, on first use in a v3 transaction.
+  static Future<void> enableStorage(LedgerStore store) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (prefs.getBool(_migrationKey) != true) {
+      await DatabaseService().init();
+    }
+    _defaultStore = store;
+  }
 
   final LocalDataScope scope;
 
@@ -54,7 +72,7 @@ class DatabaseService {
       callerZone.run(() async {
         try {
           final value = await runZoned(
-            action,
+            () => _activeStore?.atomic(action) ?? action(),
             zoneValues: {_storageZoneKey: true},
           );
           _storageBusy = false;
@@ -462,6 +480,47 @@ class DatabaseService {
       await _writeLedgersForScope(target, ledgers);
     });
   }
+
+  /// Append validated, re-keyed copies without touching another account or
+  /// promoting the imported ledgers to cloud-managed ledgers.
+  Future<void> appendLocalCopies(
+    List<Ledger> ledgers,
+    List<Person> people,
+    List<TransactionRecord> transactions,
+  ) => exclusive(() async {
+    await _ensureReady();
+    final books = await _readLedgersForScope(scope);
+    final members = await _readPeopleForScope(scope);
+    final entries = await _readTransactionsForScope(scope);
+    var bookId = _nextId(books.map((row) => row.id));
+    var personId = _nextId(members.map((row) => row.id));
+    var entryId = _nextId(entries.map((row) => row.id));
+    for (final book in ledgers) {
+      if (!book.isLocalOnly) throw StateError('只能恢复为本机账本');
+      books.add(
+        book
+          ..id = bookId++
+          ..localAccountUuid = scope.accountUuid,
+      );
+    }
+    for (final person in people) {
+      members.add(
+        person
+          ..id = personId++
+          ..localAccountUuid = scope.accountUuid,
+      );
+    }
+    for (final entry in transactions) {
+      entries.add(
+        entry
+          ..id = entryId++
+          ..localAccountUuid = scope.accountUuid,
+      );
+    }
+    await _writePeopleForScope(scope, members);
+    await _writeLedgersForScope(scope, books);
+    await _writeTransactionsForScope(scope, entries);
+  });
 
   Future<void> claimLedger(String uuid, String accountUuid) async {
     return exclusive(() async {
@@ -1072,6 +1131,14 @@ class DatabaseService {
       'local_store.${target.storageKey}.transactions.v2';
 
   Future<List<Map<String, dynamic>>> _readJsonList(String key) async {
+    final store = _activeStore;
+    if (store != null && LedgerStore.supports(key)) {
+      return store.read(key, () => _readLegacyList(key));
+    }
+    return _readLegacyList(key);
+  }
+
+  Future<List<Map<String, dynamic>>> _readLegacyList(String key) async {
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getString(key);
     if (raw == null || raw.isEmpty) {
@@ -1118,6 +1185,10 @@ class DatabaseService {
   }
 
   Future<void> _writeJsonList(String key, List<Map<String, dynamic>> values) {
+    final store = _activeStore;
+    if (store != null && LedgerStore.supports(key)) {
+      return exclusive(() => store.replace(key, values));
+    }
     // Serialize every list write, including the backup step, so two saves
     // cannot interleave and leave a half-updated snapshot.
     return exclusive(() async {

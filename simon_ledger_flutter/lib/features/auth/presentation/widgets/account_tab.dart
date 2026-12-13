@@ -26,6 +26,7 @@ import '../../../transactions/presentation/providers/transaction_provider.dart';
 import '../providers/auth_provider.dart';
 import '../screens/account_security_page.dart';
 import '../screens/appearance_settings_page.dart';
+import 'ledger_backup_card.dart';
 
 part 'account_auth_panel.dart';
 part 'account_profile_dialog.dart';
@@ -99,6 +100,8 @@ class _SignedInPanel extends ConsumerWidget {
         ),
         const SizedBox(height: 16),
         const _AppearanceSettingsCard(),
+        const SizedBox(height: 16),
+        const LedgerBackupCard(),
         const SizedBox(height: 16),
         const _SyncCenterCard(),
         const SizedBox(height: 16),

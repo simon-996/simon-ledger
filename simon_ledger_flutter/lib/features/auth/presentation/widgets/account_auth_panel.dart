@@ -128,6 +128,8 @@ class _AuthPanelState extends ConsumerState<AuthPanel> {
             if (widget.showAppearanceCard) ...[
               const SizedBox(height: AppSpace.lg),
               const _AppearanceSettingsCard(),
+              const SizedBox(height: AppSpace.lg),
+              const LedgerBackupCard(),
             ],
             const SizedBox(height: AppTheme.spacingMedium),
             if (widget.showSyncBoundaryIntro) ...[
