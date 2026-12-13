@@ -14,6 +14,7 @@ import 'core/network/friendly_error.dart';
 import 'core/preferences/theme_mode_preference.dart';
 import 'core/services/invite_link_service.dart';
 import 'core/services/profile_sync_service.dart';
+import 'core/services/reconnect_sync.dart';
 import 'core/theme/app_theme.dart';
 import 'core/widgets/app_components.dart';
 import 'features/auth/presentation/providers/auth_provider.dart';
@@ -36,7 +37,7 @@ class _SimonLedgerAppState extends ConsumerState<SimonLedgerApp>
   StreamSubscription<List<ConnectivityResult>>? _connectivitySubscription;
   StreamSubscription<Uri>? _linkSubscription;
   final _navigatorKey = GlobalKey<NavigatorState>();
-  bool _syncing = false;
+  late final _sync = ReconnectSync(_syncPending);
   bool _handlingSessionExpiry = false;
   String? _lastOpenedInviteCode;
   DateTime? _lastSyncErrorNoticeAt;
@@ -48,9 +49,9 @@ class _SimonLedgerAppState extends ConsumerState<SimonLedgerApp>
     _connectivitySubscription = Connectivity().onConnectivityChanged.listen((
       results,
     ) {
-      if (results.any((result) => result != ConnectivityResult.none)) {
-        _syncPending();
-      }
+      _sync.connectivityChanged(
+        results.any((result) => result != ConnectivityResult.none),
+      );
     });
     if (!kIsWeb) {
       _linkSubscription = AppLinks().uriLinkStream.listen(
@@ -59,7 +60,7 @@ class _SimonLedgerAppState extends ConsumerState<SimonLedgerApp>
       );
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _syncPending();
+      _sync.request();
     });
   }
 
@@ -67,6 +68,7 @@ class _SimonLedgerAppState extends ConsumerState<SimonLedgerApp>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _connectivitySubscription?.cancel();
+    _sync.dispose();
     _linkSubscription?.cancel();
     super.dispose();
   }
@@ -74,7 +76,7 @@ class _SimonLedgerAppState extends ConsumerState<SimonLedgerApp>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      _syncPending();
+      _sync.request();
     }
   }
 
@@ -105,9 +107,7 @@ class _SimonLedgerAppState extends ConsumerState<SimonLedgerApp>
     });
   }
 
-  Future<void> _syncPending() async {
-    if (_syncing) return;
-    _syncing = true;
+  Future<void> _syncPending(bool force) async {
     try {
       final token = await ref.read(authTokenProvider.future);
       if (token == null || !token.isValid) return;
@@ -116,7 +116,7 @@ class _SimonLedgerAppState extends ConsumerState<SimonLedgerApp>
           .syncPendingProfile();
       final result = await ref
           .read(syncCoordinatorProvider)
-          .syncAllPendingResult();
+          .syncAllPendingResult(force: force);
       if (!mounted) return;
       final profileChanged =
           profileSync.status == ProfileSyncStatus.synced ||
@@ -129,7 +129,7 @@ class _SimonLedgerAppState extends ConsumerState<SimonLedgerApp>
             fallback: '部分数据仍保存在本机，网络恢复后会继续同步。',
           ),
           actionLabel: '重试',
-          onAction: () => _syncPending(),
+          onAction: () => _sync.request(force: true),
         );
       }
       if (!result.changed && !profileChanged) return;
@@ -147,11 +147,9 @@ class _SimonLedgerAppState extends ConsumerState<SimonLedgerApp>
           context,
           FriendlyError.message(error, fallback: '部分数据仍保存在本机，网络恢复后会继续同步。'),
           actionLabel: '重试',
-          onAction: () => _syncPending(),
+          onAction: () => _sync.request(force: true),
         );
       }
-    } finally {
-      _syncing = false;
     }
   }
 

@@ -76,6 +76,8 @@ void main() {
       ..currencyCode = 'USD'
       ..category = '餐饮'
       ..note = '早餐'
+      ..splitMode = 'SHARES'
+      ..personShareRatios = {'person-local': 2}
       ..personUuids = ['person-local']
       ..createdAt = DateTime(2026, 8, 26, 8)
       ..version = 6;
@@ -95,6 +97,9 @@ void main() {
       codec.transactionSnapshot(transaction),
       containsPair('happenedAt', '2026-08-26T08:00:00.000'),
     );
+    expect(codec.transactionSnapshot(transaction)['personShares'], [
+      {'personUuid': 'person-local', 'shareRatio': 2.0},
+    ]);
     expect(
       codec.transactionSnapshot(transaction)['clientOperationId'],
       'operation-1',
@@ -506,6 +511,11 @@ void main() {
             'category': '交通',
             'note': '云端备注',
             'happenedAt': '2026-08-26T08:30:00.000',
+            'splitMode': 'EXACT',
+            'personShares': [
+              {'personUuid': 'person-remote-2', 'shareAmount': 69.5},
+              {'personUuid': 'person-remote-1', 'shareAmount': 30},
+            ],
             'personUuids': ['person-remote-1', 'person-remote-2'],
             'version': 9,
           },
@@ -521,6 +531,23 @@ void main() {
       expect(saved.payerPersonUuid, 'person-local-2');
       expect(saved.personUuids, ['person-local-1', 'person-local-2']);
       expect(saved.amount, 99.5);
+      expect(saved.splitMode, 'EXACT');
+      expect(saved.personShareAmounts, {
+        'person-local-1': 30.0,
+        'person-local-2': 69.5,
+      });
+      final payload = codec.requestData(
+        _record(
+          entityType: ConflictEntityType.transaction,
+          localSnapshot: codec.transactionSnapshot(saved),
+        ),
+        10,
+      );
+      expect(payload['splitMode'], 'EXACT');
+      expect(payload['personShares'], [
+        {'personUuid': 'person-local-1', 'shareAmount': 30.0},
+        {'personUuid': 'person-local-2', 'shareAmount': 69.5},
+      ]);
       expect(saved.currencyCode, 'USD');
       expect(saved.category, '交通');
       expect(saved.note, '云端备注');

@@ -5,6 +5,7 @@ import 'package:simon_ledger_flutter/core/models/conflict_record.dart';
 import 'package:simon_ledger_flutter/core/models/ledger.dart';
 import 'package:simon_ledger_flutter/core/models/local_profile.dart';
 import 'package:simon_ledger_flutter/core/models/person.dart';
+import 'package:simon_ledger_flutter/core/models/transaction_record.dart';
 import 'package:simon_ledger_flutter/core/network/api_client.dart';
 import 'package:simon_ledger_flutter/core/network/api_exception.dart';
 import 'package:simon_ledger_flutter/core/network/token_store.dart';
@@ -287,6 +288,137 @@ void main() {
     },
   );
 
+  test(
+    'device B re-editing during reconnect sends the queued keep to review',
+    () async {
+      await database.saveLedger(
+        Ledger()
+          ..uuid = 'ledger-local'
+          ..name = '共享账本'
+          ..baseCurrencyCode = 'CNY',
+      );
+      await database.saveTransaction(
+        TransactionRecord()
+          ..uuid = 'transaction-shared'
+          ..ledgerUuid = 'ledger-local'
+          ..type = 0
+          ..amount = 20
+          ..currencyCode = 'CNY'
+          ..category = '餐饮'
+          ..note = '设备A离线备注'
+          ..createdAt = DateTime(2026, 8, 26, 8)
+          ..version = 2
+          ..pendingSync = true,
+      );
+      await coordinator.capture(
+        error: _conflictError(
+          entityUuid: 'transaction-shared',
+          remoteVersion: 3,
+          remoteSnapshot: const {
+            'uuid': 'transaction-shared',
+            'type': 0,
+            'amount': 35.0,
+            'currencyCode': 'CNY',
+            'category': '餐饮',
+            'note': '设备B第一次修改',
+            'happenedAt': '2026-08-26T08:00:00.000',
+            'personUuids': <String>[],
+            'version': 3,
+          },
+        ),
+        operation: ConflictOperation.update,
+        ledgerUuid: 'ledger-local',
+        localUuid: 'transaction-shared',
+        localSnapshot: const {
+          'type': 0,
+          'amount': 20.0,
+          'currencyCode': 'CNY',
+          'category': '餐饮',
+          'note': '设备A离线备注',
+          'happenedAt': '2026-08-26T08:00:00.000',
+          'personUuids': <String>[],
+          'version': 2,
+        },
+      );
+      final conflictId = (await store.readAll()).single.id;
+      gateway.nextError = const ApiException(code: -1, message: '网络不可用');
+      expect(
+        await coordinator.keepLocal(conflictId),
+        ConflictResolutionOutcome.queued,
+      );
+
+      // Device B edits the same record again before device A reconnects.
+      gateway.nextError = _conflictError(
+        entityUuid: 'transaction-shared',
+        submittedVersion: 3,
+        remoteVersion: 4,
+        remoteSnapshot: const {
+          'uuid': 'transaction-shared',
+          'type': 0,
+          'amount': 50.0,
+          'currencyCode': 'CNY',
+          'category': '餐饮',
+          'note': '设备B再次修改',
+          'happenedAt': '2026-08-26T08:00:00.000',
+          'personUuids': <String>[],
+          'version': 4,
+        },
+      );
+      final retry = await coordinator.retryQueuedLocal();
+
+      expect(retry.attemptedCount, 1);
+      expect(retry.resolvedCount, 0);
+      expect(retry.requiresReviewCount, 1);
+      expect(retry.queuedCount, 0);
+      expect(gateway.submitted, hasLength(2));
+      expect(gateway.submitted.last.remoteVersion, 3);
+      var record = (await store.readAll()).single;
+      expect(record.id, conflictId);
+      expect(record.state, ConflictState.unresolved);
+      expect(record.remoteVersion, 4);
+      expect(record.remoteSnapshot['amount'], 50.0);
+      expect(record.remoteSnapshot['note'], '设备B再次修改');
+      expect(record.error, isNull);
+      var local = (await database.getTransactionsForLedger(
+        'ledger-local',
+      )).single;
+      expect(local.amount, 20.0);
+      expect(local.note, '设备A离线备注');
+      expect(local.pendingSync, isTrue);
+
+      // Nothing resolves automatically while the user has not reviewed it.
+      final idle = await coordinator.retryQueuedLocal();
+      expect(idle.changed, isFalse);
+      expect(idle.attemptedCount, 0);
+      expect(gateway.submitted, hasLength(2));
+      record = (await store.readAll()).single;
+      expect(record.state, ConflictState.unresolved);
+      expect(record.remoteVersion, 4);
+      expect(record.remoteSnapshot['amount'], 50.0);
+      local = (await database.getTransactionsForLedger('ledger-local')).single;
+      expect(local.amount, 20.0);
+      expect(local.pendingSync, isTrue);
+
+      // Only the user's explicit keep submits against the latest version.
+      gateway
+        ..nextError = null
+        ..nextResult = const ConflictMutationResult(version: 5, deleted: false);
+      expect(
+        await coordinator.keepLocal(record.id),
+        ConflictResolutionOutcome.resolved,
+      );
+      expect(gateway.submitted, hasLength(3));
+      expect(gateway.submitted.last.remoteVersion, 4);
+      expect(gateway.submitted.last.remoteSnapshot['amount'], 50.0);
+      expect(await store.readAll(), isEmpty);
+      local = (await database.getTransactionsForLedger('ledger-local')).single;
+      expect(local.amount, 20.0);
+      expect(local.note, '设备A离线备注');
+      expect(local.version, 5);
+      expect(local.pendingSync, isFalse);
+    },
+  );
+
   test('permission and validation failures remain visible as failed', () async {
     await _captureProfile(coordinator, remoteVersion: 2);
     gateway.nextError = const ApiException(
@@ -397,6 +529,11 @@ void main() {
             'note': '晚餐',
             'happenedAt': '2026-08-26T19:30:00.000',
             'personUuids': ['person-local-1', 'person-local-2'],
+            'splitMode': 'SHARES',
+            'personShares': [
+              {'personUuid': 'person-local-2', 'shareRatio': 2},
+              {'personUuid': 'person-local-1', 'shareRatio': 1},
+            ],
           },
         ),
       );
@@ -407,6 +544,14 @@ void main() {
         '/api/ledgers/ledger-remote/transactions/transaction-remote',
       );
       expect(api.data, containsPair('payerPersonUuid', 'person-remote-1'));
+      expect(api.data, containsPair('splitMode', 'SHARES'));
+      expect(
+        api.data,
+        containsPair('personShares', [
+          {'personUuid': 'person-remote-2', 'shareRatio': 2},
+          {'personUuid': 'person-remote-1', 'shareRatio': 1},
+        ]),
+      );
       expect((api.data! as Map<String, Object?>)['personUuids'], [
         'person-remote-1',
         'person-remote-2',

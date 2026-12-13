@@ -117,9 +117,22 @@ class ApiConflictResolutionGateway implements ConflictResolutionGateway {
     }
     final personUuids = data['personUuids'];
     if (personUuids is List<dynamic>) {
-      data['personUuids'] = await _identityResolver.resolvePersonUuids(
-        personUuids.map((value) => value.toString()),
-      );
+      final local = personUuids.cast<String>();
+      final remote = await _identityResolver.resolvePersonUuids(local);
+      data['personUuids'] = remote;
+      final shares = data['personShares'];
+      if (shares is List) {
+        final ids = Map.fromIterables(local, remote);
+        data['personShares'] = shares.map((row) {
+          final id = ids[row['personUuid']];
+          if (id == null) throw const FormatException('分摊对象不在参与人列表中');
+          return {
+            'personUuid': id,
+            if (row['shareAmount'] != null) 'shareAmount': row['shareAmount'],
+            if (row['shareRatio'] != null) 'shareRatio': row['shareRatio'],
+          };
+        }).toList();
+      }
     }
     return data;
   }

@@ -727,6 +727,8 @@ List<_FieldDescriptor> _descriptors(ConflictEntityType type) {
       _FieldDescriptor('happenedAt', '发生时间'),
       _FieldDescriptor('payerPersonUuid', '付款人'),
       _FieldDescriptor('personUuids', '分摊对象'),
+      _FieldDescriptor('splitMode', '分摊方式'),
+      _FieldDescriptor('personShares', '分摊明细'),
       _FieldDescriptor('note', '备注'),
       _FieldDescriptor('deleted', '删除状态'),
     ],
@@ -795,6 +797,26 @@ String _displayValue(
         .map((item) => identityLabels[item.toString()] ?? '参与人信息不可用')
         .toList();
     return labels.isEmpty ? '无' : labels.join('、');
+  }
+  if (key == 'splitMode') {
+    return switch (value) {
+      'EXACT' => '按金额',
+      'SHARES' => '按份数',
+      'EQUAL' => '均摊',
+      _ => '未知方式',
+    };
+  }
+  if (key == 'personShares' && value is List) {
+    final details = <String>[];
+    for (final row in value.whereType<Map>()) {
+      final name = identityLabels[row['personUuid']] ?? '参与人信息不可用';
+      if (row['shareRatio'] != null) {
+        details.add('$name ${row['shareRatio']} 份');
+      } else if (row['shareAmount'] != null) {
+        details.add('$name ${row['shareAmount']}');
+      }
+    }
+    return details.isEmpty ? '未设置' : details.join('\n');
   }
   if (key == 'type') {
     return switch (value.toString()) {

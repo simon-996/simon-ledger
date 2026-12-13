@@ -81,6 +81,16 @@ class ConflictSnapshotCodec {
       'ledgerUuid': value.ledgerUuid,
       'type': value.type,
       'payerPersonUuid': value.payerPersonUuid,
+      'splitMode': value.splitMode,
+      if (value.splitMode != 'EQUAL')
+        'personShares': [
+          for (final uuid in value.personUuids)
+            {
+              'personUuid': uuid,
+              'shareAmount': ?value.personShareAmounts?[uuid],
+              'shareRatio': ?value.personShareRatios?[uuid],
+            },
+        ],
       'amount': value.amount,
       'currencyCode': value.currencyCode,
       'category': value.category,
@@ -131,6 +141,10 @@ class ConflictSnapshotCodec {
       ConflictEntityType.transaction => {
         'type': snapshot['type'],
         'payerPersonUuid': snapshot['payerPersonUuid'],
+        if (snapshot.containsKey('splitMode'))
+          'splitMode': snapshot['splitMode'],
+        if (snapshot.containsKey('personShares'))
+          'personShares': snapshot['personShares'],
         'amount': snapshot['amount'],
         'currencyCode': snapshot['currencyCode'],
         'category': snapshot['category'],
@@ -373,6 +387,33 @@ class ConflictSnapshotCodec {
     final localPersonUuids = await _identityResolver.resolveLocalPersonUuids(
       remotePersonUuids,
     );
+    final mode = snapshot['splitMode'] ?? 'EQUAL';
+    if (mode != 'EQUAL' && mode != 'SHARES' && mode != 'EXACT') {
+      throw const FormatException('无法识别云端分摊方式');
+    }
+    final amounts = <String, double>{};
+    final ratios = <String, double>{};
+    if (mode != 'EQUAL') {
+      final ids = Map.fromIterables(remotePersonUuids, localPersonUuids);
+      final rows = snapshot['personShares'];
+      if (rows is! List || rows.isEmpty || rows.length != ids.length) {
+        throw const FormatException('云端分摊明细不完整');
+      }
+      final seen = <String>{};
+      for (final row in rows) {
+        final id = row is Map ? ids[row['personUuid']] : null;
+        if (id == null || !seen.add(id)) {
+          throw const FormatException('云端分摊参与人不匹配');
+        }
+        final amount = _double(row['shareAmount'], 0);
+        final ratio = _double(row['shareRatio'], 0);
+        if (amount.isFinite && amount > 0) amounts[id] = amount;
+        if (ratio.isFinite && ratio > 0) ratios[id] = ratio;
+      }
+      if ((mode == 'EXACT' ? amounts : ratios).length != ids.length) {
+        throw const FormatException('云端分摊数值无效');
+      }
+    }
     final remoteUuid = _text(snapshot['uuid'], record.remoteUuid);
     final replacesTemporaryIdentity =
         existing != null && existing.uuid != remoteUuid;
@@ -399,6 +440,9 @@ class ConflictSnapshotCodec {
       ..ledgerUuid = ledgerUuid
       ..type = _integer(snapshot['type'], transaction.type)
       ..payerPersonUuid = localPayerUuid
+      ..splitMode = mode as String
+      ..personShareAmounts = amounts.isEmpty ? null : amounts
+      ..personShareRatios = ratios.isEmpty ? null : ratios
       ..amount = _double(snapshot['amount'], transaction.amount)
       ..currencyCode = _text(snapshot['currencyCode'], transaction.currencyCode)
       ..category = _text(snapshot['category'], transaction.category)
