@@ -11,6 +11,7 @@ import 'package:simon_ledger_flutter/core/models/conflict_record.dart';
 import 'package:simon_ledger_flutter/core/models/ledger.dart';
 import 'package:simon_ledger_flutter/core/models/money.dart';
 import 'package:simon_ledger_flutter/core/models/person.dart';
+import 'package:simon_ledger_flutter/core/models/person_transaction_stats.dart';
 import 'package:simon_ledger_flutter/core/models/transaction_record.dart';
 import 'package:simon_ledger_flutter/core/network/api_client.dart';
 import 'package:simon_ledger_flutter/core/network/api_exception.dart';
@@ -447,6 +448,115 @@ void main() {
       },
     );
 
+    test('reads split mode and stored shares from the API response', () async {
+      SharedPreferences.setMockInitialValues({});
+      final apiClient = _FakeApiClient([
+        {
+          'page': 1,
+          'pageSize': 100,
+          'total': 1,
+          'records': [
+            {
+              ..._transactionJson('shares-tx'),
+              'amount': 100.0,
+              'splitMode': 'SHARES',
+              'personUuids': ['person-1', 'person-2'],
+              'personShares': [
+                {
+                  'personUuid': 'person-1',
+                  'shareAmount': 66.67,
+                  'shareRatio': 2.0,
+                },
+                {
+                  'personUuid': 'person-2',
+                  'shareAmount': 33.33,
+                  'shareRatio': 1.0,
+                },
+              ],
+            },
+          ],
+        },
+      ]);
+      final repository = RemoteTransactionRepository(
+        apiClient: apiClient,
+        database: DatabaseService(),
+      );
+
+      final transaction = (await repository.getTransactionsForLedger(
+        'ledger-1',
+      )).single;
+
+      expect(transaction.splitMode, 'SHARES');
+      expect(transaction.personShareAmounts, {
+        'person-1': 66.67,
+        'person-2': 33.33,
+      });
+      expect(transaction.personShareRatios, {'person-1': 2.0, 'person-2': 1.0});
+      expect(splitTransactionMinorUnits(transaction, 100), {
+        'person-1': 6667,
+        'person-2': 3333,
+      });
+    });
+
+    test(
+      'uploads split mode with shares mapped to remote identities',
+      () async {
+        SharedPreferences.setMockInitialValues({});
+        final apiClient = _MappedTransactionApiClient();
+        final database = DatabaseService();
+        final repository = RemoteTransactionRepository(
+          apiClient: apiClient,
+          database: database,
+        );
+        await database.saveLedger(
+          Ledger()
+            ..uuid = 'local-ledger'
+            ..syncedRemoteUuid = _remoteLedgerUuid
+            ..name = '离线账本'
+            ..baseCurrencyCode = 'CNY',
+        );
+        await database.savePerson(
+          Person()
+            ..uuid = 'local-person'
+            ..syncedRemoteUuid = _remotePersonUuid
+            ..name = '本人',
+        );
+        await database.savePerson(
+          Person()
+            ..uuid = 'local-b'
+            ..syncedRemoteUuid = _remotePersonBUuid
+            ..name = '同伴',
+        );
+        await database.saveTransaction(
+          _transaction()
+            ..uuid = 'local-transaction'
+            ..ledgerUuid = 'local-ledger'
+            ..payerPersonUuid = 'local-person'
+            ..personUuids = ['local-person', 'local-b']
+            ..splitMode = 'SHARES'
+            ..personShareAmounts = {'local-person': 66.67, 'local-b': 33.33}
+            ..personShareRatios = {'local-person': 2, 'local-b': 1}
+            ..pendingSync = true,
+        );
+
+        await repository.syncPendingTransactions('local-ledger');
+
+        expect(apiClient.postedData?['splitMode'], 'SHARES');
+        expect(apiClient.postedData?['personShares'], [
+          {
+            'personUuid': _remotePersonUuid,
+            'shareAmount': 66.67,
+            'shareRatio': 2.0,
+          },
+          {
+            'personUuid': _remotePersonBUuid,
+            'shareAmount': 33.33,
+            'shareRatio': 1.0,
+          },
+        ]);
+      },
+    );
+
     test(
       'undo resolves a local alias after upload has replaced its uuid',
       () async {
@@ -809,6 +919,7 @@ class _FakeApiClient extends ApiClient {
 
 const _remoteLedgerUuid = '0123456789abcdef0123456789abcdef';
 const _remotePersonUuid = 'abcdef0123456789abcdef0123456789';
+const _remotePersonBUuid = 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb';
 const _remoteTransactionUuid = 'fedcba9876543210fedcba9876543210';
 
 class _MappedTransactionApiClient extends ApiClient {

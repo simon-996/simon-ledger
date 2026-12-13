@@ -477,20 +477,29 @@ class _StatisticsTabState extends ConsumerState<StatisticsTab> {
                   ),
                 );
 
-                final personStats = calculatePersonTransactionStats(
-                  sortedTransactions,
-                  canonicalPersonUuidOf: (uuid) => canonicalPersonUuidFor(
-                    peopleAsyncValue.value
-                        ?.where((person) => person.uuid == uuid)
-                        .firstOrNull,
-                    uuid,
-                  ),
-                  amountOf: (transaction) => transactionAmountForDisplay(
-                    transaction,
-                    currentLedger,
-                    _displayCurrency,
-                  ),
-                );
+                final PersonTransactionStats personStats;
+                try {
+                  personStats = calculatePersonTransactionStats(
+                    sortedTransactions,
+                    canonicalPersonUuidOf: (uuid) => canonicalPersonUuidFor(
+                      peopleAsyncValue.value
+                          ?.where((person) => person.uuid == uuid)
+                          .firstOrNull,
+                      uuid,
+                    ),
+                    amountOf: (transaction) => transactionAmountForDisplay(
+                      transaction,
+                      currentLedger,
+                      _displayCurrency,
+                    ),
+                  );
+                } on FormatException catch (error) {
+                  return AppEmptyState(
+                    icon: Icons.info_outline,
+                    title: '金额暂无法统计',
+                    message: error.message,
+                  );
+                }
                 final personBalances = personStats.personBalances;
 
                 return CustomScrollView(

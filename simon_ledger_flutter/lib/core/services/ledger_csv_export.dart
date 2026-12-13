@@ -6,6 +6,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../models/ledger.dart';
 import '../models/person.dart';
+import '../models/person_lookup.dart';
 import '../models/person_transaction_stats.dart';
 import '../models/transaction_date_precision.dart';
 import '../models/transaction_record.dart';
@@ -31,10 +32,10 @@ abstract final class LedgerCsvExporter {
     required List<TransactionRecord> transactions,
     required List<Person> people,
   }) {
-    final names = {for (final person in people) person.uuid: person.name};
+    final peopleMap = peopleByUuid(people);
     final rows = <List<String>>[headers];
     for (final transaction in transactions) {
-      rows.add(_row(transaction, ledger, names));
+      rows.add(_row(transaction, ledger, peopleMap));
     }
     final text = '\uFEFF${rows.map(_encodeRow).join('\r\n')}\r\n';
     return Uint8List.fromList(utf8.encode(text));
@@ -55,13 +56,7 @@ abstract final class LedgerCsvExporter {
     final fileName = '${_safeName(ledger.name)}_流水_${_dateStamp()}.csv';
     return SharePlus.instance.share(
       ShareParams(
-        files: [
-          XFile.fromData(
-            bytes,
-            mimeType: 'text/csv',
-            name: fileName,
-          ),
-        ],
+        files: [XFile.fromData(bytes, mimeType: 'text/csv', name: fileName)],
         fileNameOverrides: [fileName],
         subject: subject ?? 'Simon Ledger · ${ledger.name} 流水',
         title: '导出账本流水',
@@ -74,20 +69,28 @@ abstract final class LedgerCsvExporter {
   static List<String> _row(
     TransactionRecord transaction,
     Ledger ledger,
-    Map<String, String> names,
+    Map<String, Person> peopleMap,
   ) {
     final currency = transaction.currencyCode.trim().toUpperCase();
     final rate = ledger.rateToCny(currency);
     final converted = rate == null
         ? '—'
         : (transaction.amount * rate).toStringAsFixed(2);
-    final splitShares = splitTransactionMinorUnits(
-      transaction,
-      transaction.amount,
-    );
+    // A malformed split must not abort the whole export; fall back to names.
+    var splitShares = const <String, int>{};
+    try {
+      splitShares = splitTransactionMinorUnits(
+        transaction,
+        transaction.amount,
+        canonicalPersonUuidOf: (uuid) =>
+            canonicalPersonUuidFor(peopleMap[uuid], uuid),
+      );
+    } on FormatException {
+      splitShares = const <String, int>{};
+    }
     final participants = <String>[];
     for (final uuid in transaction.personUuids) {
-      final name = names[uuid] ?? '未知成员';
+      final name = peopleMap[uuid]?.name ?? '未知成员';
       final share = splitShares[uuid];
       if (share == null) {
         participants.add(name);
@@ -97,7 +100,7 @@ abstract final class LedgerCsvExporter {
     }
     final payer = transaction.payerPersonUuid == null
         ? null
-        : names[transaction.payerPersonUuid!] ?? '未知成员';
+        : peopleMap[transaction.payerPersonUuid!]?.name ?? '未知成员';
     final paymentMethod = transaction.type == 2
         ? '结清'
         : transaction.type == 1

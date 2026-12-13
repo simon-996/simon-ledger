@@ -1,7 +1,11 @@
 import 'ledger.dart';
 import 'transaction_record.dart';
 
-({BigInt numerator, BigInt denominator}) _decimalRatio(double value) {
+/// Exact decimal numerator/denominator for a finite double.
+///
+/// `0.1` becomes `1 / 10` instead of the nearest binary fraction, so callers
+/// can keep cent-level rounding deterministic.
+({BigInt numerator, BigInt denominator}) exactDecimalRatio(double value) {
   if (!value.isFinite) throw const FormatException('请输入有效金额');
   final parts = value.abs().toString().toLowerCase().split('e');
   final decimal = parts.first.split('.');
@@ -36,7 +40,7 @@ int _roundedMinorUnits(BigInt numerator, BigInt denominator) {
 
 /// HALF_UP using decimal operands, before any binary multiplication/division.
 int moneyMinorUnits(double value) {
-  final decimal = _decimalRatio(value);
+  final decimal = exactDecimalRatio(value);
   return _roundedMinorUnits(decimal.numerator, decimal.denominator);
 }
 
@@ -104,9 +108,9 @@ double convertCurrencyAmount(
   final targetRate = ledger.rateToCny(to);
   if (sourceRate == null) throw FormatException('请在账本设置中补充 $from 汇率');
   if (targetRate == null) throw FormatException('请在账本设置中补充 $to 汇率');
-  final value = _decimalRatio(amount);
-  final fromRate = _decimalRatio(sourceRate);
-  final toRate = _decimalRatio(targetRate);
+  final value = exactDecimalRatio(amount);
+  final fromRate = exactDecimalRatio(sourceRate);
+  final toRate = exactDecimalRatio(targetRate);
   return _roundedMinorUnits(
         value.numerator * fromRate.numerator * toRate.denominator,
         value.denominator * fromRate.denominator * toRate.numerator,

@@ -55,70 +55,236 @@ Map<String, int> splitTransactionMinorUnits(
   String Function(String uuid)? canonicalPersonUuidOf,
 }) {
   final cents = moneyMinorUnits(amount);
-  final people = transaction.personUuids.toSet().toList()
-    ..sort((left, right) {
-      final order = (canonicalPersonUuidOf?.call(left) ?? left).compareTo(
-        canonicalPersonUuidOf?.call(right) ?? right,
-      );
-      return order == 0 ? left.compareTo(right) : order;
-    });
-  if (people.isEmpty) return {};
-
-  if (transaction.splitMode == 'EXACT') {
-    final amounts = transaction.personShareAmounts;
-    if (amounts != null && amounts.isNotEmpty) {
-      final result = <String, int>{};
-      var total = 0;
-      for (final personUuid in people) {
-        final value = amounts[personUuid];
-        if (value == null || value <= 0) {
-          result.clear();
-          total = -1;
-          break;
-        }
-        final share = moneyMinorUnits(value);
-        result[personUuid] = share;
-        total += share;
-      }
-      if (total == cents) return result;
-    }
+  final orderedPeople = transaction.personUuids.toSet().toList();
+  if (orderedPeople.isEmpty) return {};
+  final sortedPeople = [...orderedPeople]
+    ..sort(_personOrder(canonicalPersonUuidOf));
+  if (cents == 0) {
+    return {for (final personUuid in sortedPeople) personUuid: 0};
   }
 
-  if (transaction.splitMode == 'SHARES') {
-    final ratios = transaction.personShareRatios;
-    if (ratios != null && ratios.isNotEmpty) {
-      final weights = <String, double>{};
-      var weightTotal = 0.0;
-      for (final personUuid in people) {
-        final value = ratios[personUuid];
-        if (value == null || value <= 0) {
-          weights.clear();
-          break;
-        }
-        weights[personUuid] = value;
-        weightTotal += value;
-      }
-      if (weights.isNotEmpty && weightTotal > 0) {
-        final result = <String, int>{};
-        var allocated = 0;
-        for (var index = 0; index < people.length; index++) {
-          final personUuid = people[index];
-          final share = index == people.length - 1
-              ? cents - allocated
-              : (cents * weights[personUuid]! / weightTotal).floor();
-          result[personUuid] = share;
-          allocated += share;
-        }
-        return result;
-      }
-    }
+  final mode = transaction.splitMode;
+  if (mode != 'EXACT' && mode != 'SHARES') {
+    return splitMoneyMinorUnits(
+      amount,
+      sortedPeople,
+      canonicalPersonUuidOf: canonicalPersonUuidOf,
+    );
   }
 
-  return splitMoneyMinorUnits(
-    amount,
-    people,
-    canonicalPersonUuidOf: canonicalPersonUuidOf,
+  // The API stores each participant's share in the transaction currency.
+  // Re-using those weights keeps the same split after the user switches the
+  // display currency, instead of comparing them with the converted total.
+  if (mode == 'EXACT') {
+    if (transaction.personShareAmounts == null ||
+        transaction.personShareAmounts!.isEmpty) {
+      throw const FormatException('每个参与人都必须填写分摊值');
+    }
+    final weights = _shareWeights(
+      transaction.personShareAmounts,
+      orderedPeople,
+      canonicalPersonUuidOf,
+      transaction.amount,
+      requireSumMatch: true,
+    )!;
+    return _allocateByWeights(cents, sortedPeople, weights);
+  }
+
+  final storedWeights = _shareWeights(
+    transaction.personShareAmounts,
+    orderedPeople,
+    canonicalPersonUuidOf,
+    transaction.amount,
+    requireSumMatch: false,
   );
+  if (storedWeights != null) {
+    return _allocateByWeights(cents, sortedPeople, storedWeights);
+  }
+
+  final ratios = transaction.personShareRatios;
+  if (ratios == null || ratios.isEmpty) {
+    throw const FormatException('每个参与人都必须填写分摊值');
+  }
+  final ratioWeights = _ratioWeights(
+    ratios,
+    orderedPeople,
+    canonicalPersonUuidOf,
+  );
+  return _allocateSequentialHalfUp(cents, orderedPeople, ratioWeights);
+}
+
+/// Share amounts persisted by the API, expressed in original-currency minor
+/// units. Returns `null` when the values are absent or cannot be trusted so
+/// the caller can fall back to ratios; throws for EXACT rows because silently
+/// switching them to an equal split would change what each person owes.
+Map<String, BigInt>? _shareWeights(
+  Map<String, double>? amounts,
+  List<String> people,
+  String Function(String uuid)? canonicalPersonUuidOf,
+  double originalAmount, {
+  required bool requireSumMatch,
+}) {
+  if (amounts == null || amounts.isEmpty) return null;
+  final weights = <String, BigInt>{};
+  var total = BigInt.zero;
+  for (final personUuid in people) {
+    final value = _shareValueOf(amounts, personUuid, canonicalPersonUuidOf);
+    if (value == null || !value.isFinite || value <= 0) {
+      if (requireSumMatch) {
+        throw const FormatException('按金额分摊时每人金额必须大于 0');
+      }
+      return null;
+    }
+    final minorUnits = BigInt.from(moneyMinorUnits(value));
+    weights[personUuid] = minorUnits;
+    total += minorUnits;
+  }
+  if (total != BigInt.from(moneyMinorUnits(originalAmount))) {
+    if (requireSumMatch) {
+      throw const FormatException('分摊金额之和必须等于总金额');
+    }
+    return null;
+  }
+  return weights;
+}
+
+double? _shareValueOf(
+  Map<String, double> values,
+  String personUuid,
+  String Function(String uuid)? canonicalPersonUuidOf,
+) {
+  final direct = values[personUuid];
+  if (direct != null && direct > 0) return direct;
+  if (canonicalPersonUuidOf == null) return direct;
+  final canonicalId = canonicalPersonUuidOf(personUuid);
+  var total = 0.0;
+  var found = false;
+  for (final entry in values.entries) {
+    if (canonicalPersonUuidOf(entry.key) != canonicalId) continue;
+    total += entry.value;
+    found = true;
+  }
+  return found ? total : direct;
+}
+
+/// Exact decimal ratios expanded to integer weights, in the participant order
+/// the transaction was created with. Keeping that order makes the remainder
+/// land on the same person as `SplitRules.resolve` on the API.
+Map<String, BigInt> _ratioWeights(
+  Map<String, double> ratios,
+  List<String> people,
+  String Function(String uuid)? canonicalPersonUuidOf,
+) {
+  final decimals = <String, ({BigInt numerator, BigInt denominator})>{};
+  for (final personUuid in people) {
+    final value = _shareValueOf(ratios, personUuid, canonicalPersonUuidOf);
+    if (value == null || !value.isFinite || value <= 0) {
+      throw const FormatException('按份数分摊时每人份数必须大于 0');
+    }
+    decimals[personUuid] = exactDecimalRatio(value);
+  }
+  var denominator = BigInt.one;
+  for (final value in decimals.values) {
+    denominator *= value.denominator;
+  }
+  return {
+    for (final entry in decimals.entries)
+      entry.key:
+          entry.value.numerator * (denominator ~/ entry.value.denominator),
+  };
+}
+
+/// Distributes [cents] by weight with the largest-remainder method. Ties are
+/// broken by the canonical participant order, so the result is deterministic.
+Map<String, int> _allocateByWeights(
+  int cents,
+  List<String> people,
+  Map<String, BigInt> weights,
+) {
+  final total = weights.values.fold(BigInt.zero, (sum, value) => sum + value);
+  if (total <= BigInt.zero) {
+    throw const FormatException('分摊后每人金额必须大于 0');
+  }
+  final result = <String, int>{};
+  final remainders = <String, BigInt>{};
+  final positions = <String, int>{};
+  var allocated = 0;
+  for (var index = 0; index < people.length; index++) {
+    final personUuid = people[index];
+    positions[personUuid] = index;
+    final scaled = BigInt.from(cents) * weights[personUuid]!;
+    final base = scaled ~/ total;
+    result[personUuid] = base.toInt();
+    remainders[personUuid] = scaled.remainder(total);
+    allocated += base.toInt();
+  }
+  final leftover = cents - allocated;
+  if (leftover > 0) {
+    final order = [...people]
+      ..sort((left, right) {
+        final byRemainder = remainders[right]!.compareTo(remainders[left]!);
+        return byRemainder != 0
+            ? byRemainder
+            : positions[left]!.compareTo(positions[right]!);
+      });
+    for (var index = 0; index < leftover && index < order.length; index++) {
+      final personUuid = order[index];
+      result[personUuid] = result[personUuid]! + 1;
+    }
+  }
+  return result;
+}
+
+/// Mirrors `SplitRules.resolve` for SHARES: every non-final row is rounded
+/// HALF_UP and the final row takes what is left. A non-positive row means the
+/// total is too small for the requested shares and must be reported, not
+/// silently changed into an equal split.
+Map<String, int> _allocateSequentialHalfUp(
+  int cents,
+  List<String> people,
+  Map<String, BigInt> weights,
+) {
+  final total = weights.values.fold(BigInt.zero, (sum, value) => sum + value);
+  if (total <= BigInt.zero) {
+    throw const FormatException('按份数分摊时每人份数必须大于 0');
+  }
+  final result = <String, int>{};
+  var allocated = 0;
+  for (var index = 0; index < people.length; index++) {
+    final personUuid = people[index];
+    final int share;
+    if (index == people.length - 1) {
+      share = cents - allocated;
+    } else {
+      share = _roundHalfUp(BigInt.from(cents) * weights[personUuid]!, total);
+    }
+    if (share <= 0) {
+      throw const FormatException('分摊后每人金额必须大于 0');
+    }
+    result[personUuid] = share;
+    allocated += share;
+  }
+  return result;
+}
+
+int _roundHalfUp(BigInt numerator, BigInt denominator) {
+  final quotient = numerator ~/ denominator;
+  final remainder = numerator.remainder(denominator);
+  return (remainder * BigInt.two >= denominator
+          ? quotient + BigInt.one
+          : quotient)
+      .toInt();
+}
+
+int Function(String left, String right) _personOrder(
+  String Function(String uuid)? canonicalPersonUuidOf,
+) {
+  return (left, right) {
+    final order = (canonicalPersonUuidOf?.call(left) ?? left).compareTo(
+      canonicalPersonUuidOf?.call(right) ?? right,
+    );
+    return order == 0 ? left.compareTo(right) : order;
+  };
 }
 
 PersonTransactionStats calculatePersonTransactionStats(

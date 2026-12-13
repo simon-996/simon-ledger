@@ -1552,18 +1552,23 @@ class _LedgerDashboardPageState extends ConsumerState<LedgerDashboardPage> {
     );
     final groupsByDate = {for (final group in dayGroups) group.date: group};
     final canonicalPeople = peopleByUuid(people);
-    final personStats = calculationError == null
-        ? calculatePersonTransactionStats(
-            filteredTransactions,
-            amountOf: amountOf,
-            canonicalPersonUuidOf: (uuid) =>
-                canonicalPersonUuidFor(canonicalPeople[uuid], uuid),
-          )
-        : PersonTransactionStats(
-            personBalances: {},
-            settlements: [],
-            minimumSettlements: [],
-          );
+    var personStats = PersonTransactionStats(
+      personBalances: {},
+      settlements: [],
+      minimumSettlements: [],
+    );
+    if (calculationError == null) {
+      try {
+        personStats = calculatePersonTransactionStats(
+          filteredTransactions,
+          amountOf: amountOf,
+          canonicalPersonUuidOf: (uuid) =>
+              canonicalPersonUuidFor(canonicalPeople[uuid], uuid),
+        );
+      } on FormatException catch (error) {
+        calculationError = error.message;
+      }
+    }
 
     final next = _DashboardComputedData(
       filteredTransactions: filteredTransactions,

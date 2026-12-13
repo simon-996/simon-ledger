@@ -29,6 +29,64 @@ class SplitRulesTests {
     }
 
     @Test
+    void sharesCalculatesTwoToOneByRoundingTheFirstRowHalfUp() {
+        SplitRules.SplitPlan plan = SplitRules.resolve(0, "SHARES", new BigDecimal("100.00"),
+                List.of("a", "b"), List.of(ratio("a", "2"), ratio("b", "1")));
+        assertEquals("66.67", plan.shares().get("a").amount().toPlainString());
+        assertEquals("33.33", plan.shares().get("b").amount().toPlainString());
+    }
+
+    @Test
+    void sharesKeepsPerPersonAmountsWhenTheInputOrderChanges() {
+        SplitRules.SplitPlan plan = SplitRules.resolve(0, "SHARES", new BigDecimal("100.00"),
+                List.of("b", "a"), List.of(ratio("b", "1"), ratio("a", "2")));
+        assertEquals("33.33", plan.shares().get("b").amount().toPlainString());
+        assertEquals("66.67", plan.shares().get("a").amount().toPlainString());
+    }
+
+    @Test
+    void sharesCalculatesThreeWayPlanWithRemainderOnTheLastRow() {
+        SplitRules.SplitPlan plan = SplitRules.resolve(0, "SHARES", new BigDecimal("100.00"),
+                List.of("a", "b", "c"), List.of(ratio("a", "1"), ratio("b", "2"), ratio("c", "3")));
+        assertEquals("16.67", plan.shares().get("a").amount().toPlainString());
+        assertEquals("33.33", plan.shares().get("b").amount().toPlainString());
+        assertEquals("50.00", plan.shares().get("c").amount().toPlainString());
+    }
+
+    @Test
+    void sharesCalculatesDecimalRatiosExactly() {
+        SplitRules.SplitPlan plan = SplitRules.resolve(0, "SHARES", new BigDecimal("10.00"),
+                List.of("a", "b"), List.of(ratio("a", "1.5"), ratio("b", "2.5")));
+        assertEquals("3.75", plan.shares().get("a").amount().toPlainString());
+        assertEquals("6.25", plan.shares().get("b").amount().toPlainString());
+    }
+
+    @Test
+    void sharesKeepsTheLastRowPositiveWhenTheRemainderIsOneCent() {
+        SplitRules.SplitPlan plan = SplitRules.resolve(0, "SHARES", new BigDecimal("0.03"),
+                List.of("a", "b"), List.of(ratio("a", "1"), ratio("b", "1")));
+        assertEquals("0.02", plan.shares().get("a").amount().toPlainString());
+        assertEquals("0.01", plan.shares().get("b").amount().toPlainString());
+    }
+
+    @Test
+    void sharesRejectsATotalTooSmallForEveryParticipant() {
+        BusinessException error = assertThrows(BusinessException.class,
+                () -> SplitRules.resolve(0, "SHARES", new BigDecimal("0.01"),
+                        List.of("a", "b", "c"),
+                        List.of(ratio("a", "1"), ratio("b", "1"), ratio("c", "1"))));
+        assertEquals("分摊后每人金额必须大于 0", error.getMessage());
+    }
+
+    @Test
+    void sharesRejectsZeroRatios() {
+        BusinessException error = assertThrows(BusinessException.class,
+                () -> SplitRules.resolve(0, "SHARES", new BigDecimal("100.00"),
+                        List.of("a", "b"), List.of(ratio("a", "0"), ratio("b", "1"))));
+        assertEquals("按份数分摊时每人份数必须大于 0", error.getMessage());
+    }
+
+    @Test
     void exactRejectsMoreThanTwoDecimalPlaces() {
         BusinessException error = assertThrows(BusinessException.class,
                 () -> SplitRules.resolve(0, "EXACT", new BigDecimal("100.00"),

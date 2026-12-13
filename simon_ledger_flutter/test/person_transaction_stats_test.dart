@@ -1,4 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:simon_ledger_flutter/core/models/ledger.dart';
+import 'package:simon_ledger_flutter/core/models/money.dart';
 import 'package:simon_ledger_flutter/core/models/person.dart';
 import 'package:simon_ledger_flutter/core/models/person_lookup.dart';
 import 'package:simon_ledger_flutter/core/models/person_transaction_stats.dart';
@@ -221,18 +223,34 @@ void main() {
       expect(stats.personBalances['b'], -66.67);
     });
 
-    test('falls back to equal split when exact amounts do not add up', () {
-      final stats = calculatePersonTransactionStats([
-        _transaction(
-          amount: 100,
-          people: ['a', 'b'],
-          payer: 'a',
-          splitMode: 'EXACT',
-          shareAmounts: {'a': 40, 'b': 40},
+    test('rejects exact amounts that do not add up to the total', () {
+      expect(
+        () => calculatePersonTransactionStats([
+          _transaction(
+            amount: 100,
+            people: ['a', 'b'],
+            payer: 'a',
+            splitMode: 'EXACT',
+            shareAmounts: {'a': 40, 'b': 40},
+          ),
+        ]),
+        throwsA(
+          isA<FormatException>().having(
+            (error) => error.message,
+            'message',
+            '分摊金额之和必须等于总金额',
+          ),
         ),
+      );
+    });
+
+    test('old EQUAL rows without stored shares still split evenly', () {
+      final stats = calculatePersonTransactionStats([
+        _transaction(amount: 100, people: ['a', 'b'], payer: 'a'),
       ]);
 
       expect(stats.personBalances, {'a': 50, 'b': -50});
+      expect(stats.settlements.single.amount, 50);
     });
 
     test('minimum transfer algorithm is deterministic for equal balances', () {
@@ -246,6 +264,261 @@ void main() {
       );
     });
   });
+
+  // BUG001: switching the display currency used to drop EXACT splits back to
+  // an equal split because the stored shares were compared with the converted
+  // display total instead of the original-currency total.
+  group('BUG001 display currency keeps EXACT proportions', () {
+    test('USD display keeps the 30/70 split', () {
+      final transaction = _exactUsdTransaction();
+      final stats = _statsInDisplay(transaction, _usdLedger(7), 'USD');
+
+      expect(stats.personBalances, {'jia': 70, 'yi': -70});
+      expect(stats.settlements.single.fromPersonUuid, 'yi');
+      expect(stats.settlements.single.toPersonUuid, 'jia');
+      expect(stats.settlements.single.amount, 70);
+    });
+
+    test('CNY display keeps the 30/70 split of 700 CNY', () {
+      final transaction = _exactUsdTransaction();
+      final stats = _statsInDisplay(transaction, _usdLedger(7), 'CNY');
+
+      expect(stats.personBalances['jia'], closeTo(490, 1e-9));
+      expect(stats.personBalances['yi'], closeTo(-490, 1e-9));
+      expect(stats.settlements.single.fromPersonUuid, 'yi');
+      expect(stats.settlements.single.amount, closeTo(490, 1e-9));
+    });
+
+    test('switching back to USD restores 70', () {
+      final transaction = _exactUsdTransaction();
+      final ledger = _usdLedger(7);
+      _statsInDisplay(transaction, ledger, 'CNY');
+
+      final stats = _statsInDisplay(transaction, ledger, 'USD');
+      expect(stats.settlements.single.amount, 70);
+    });
+
+    test('changing the rate to 7.2 yields 504 CNY', () {
+      final transaction = _exactUsdTransaction();
+      final stats = _statsInDisplay(transaction, _usdLedger(7.2), 'CNY');
+
+      expect(stats.personBalances['jia'], closeTo(504, 1e-9));
+      expect(stats.settlements.single.amount, closeTo(504, 1e-9));
+    });
+
+    test('converted remainder cents stay conserved and proportional', () {
+      final transaction = _transaction(
+        amount: 10,
+        people: ['a', 'b', 'c'],
+        payer: 'a',
+        splitMode: 'EXACT',
+        shareAmounts: {'a': 3.33, 'b': 3.33, 'c': 3.34},
+        currency: 'USD',
+      );
+      final stats = _statsInDisplay(transaction, _usdLedger(7.15), 'CNY');
+
+      // 10.00 USD * 7.15 = 71.50 CNY; the two 33.3% shares take the remainder.
+      expect(stats.personBalances['a'], closeTo(47.69, 1e-9));
+      expect(stats.personBalances['b'], closeTo(-23.81, 1e-9));
+      expect(stats.personBalances['c'], closeTo(-23.88, 1e-9));
+      expect(stats.settlements, hasLength(2));
+      final repaid = stats.settlements.fold<double>(
+        0,
+        (sum, item) => sum + item.amount,
+      );
+      expect(repaid, closeTo(47.69, 1e-9));
+    });
+
+    test('same-currency EXACT split is unchanged', () {
+      final transaction = _transaction(
+        amount: 100,
+        people: ['a', 'b'],
+        payer: 'a',
+        splitMode: 'EXACT',
+        shareAmounts: {'a': 30, 'b': 70},
+        currency: 'USD',
+      );
+      final stats = _statsInDisplay(transaction, _usdLedger(7), 'USD');
+
+      expect(stats.personBalances, {'a': 70, 'b': -70});
+    });
+
+    test('EQUAL split in a converted currency still splits evenly', () {
+      final transaction = _transaction(
+        amount: 100,
+        people: ['a', 'b'],
+        payer: 'a',
+        currency: 'USD',
+      );
+      final stats = _statsInDisplay(transaction, _usdLedger(7), 'CNY');
+
+      expect(stats.personBalances, {'a': 350, 'b': -350});
+    });
+
+    test('SHARES split in a converted currency keeps the ratio', () {
+      final transaction = _transaction(
+        amount: 100,
+        people: ['a', 'b'],
+        payer: 'a',
+        splitMode: 'SHARES',
+        shareRatios: {'a': 1, 'b': 2},
+        currency: 'USD',
+      );
+      final stats = _statsInDisplay(transaction, _usdLedger(7), 'CNY');
+
+      expect(stats.personBalances['a'], closeTo(466.67, 1e-9));
+      expect(stats.personBalances['b'], closeTo(-466.67, 1e-9));
+      expect(stats.settlements.single.amount, closeTo(466.67, 1e-9));
+    });
+  });
+
+  // BUG002: Flutter floored every non-final SHARES row while the API rounds
+  // HALF_UP, so the same input produced 66.66/33.34 on Flutter but
+  // 66.67/33.33 on Java. Both ends must use the same order and rounding.
+  group('BUG002 SHARES parity with SplitRules', () {
+    test('two-to-one shares round the first row HALF_UP', () {
+      final shares = _shares(
+        amount: 100,
+        people: ['a', 'b'],
+        ratios: {'a': 2, 'b': 1},
+      );
+
+      expect(shares, {'a': 6667, 'b': 3333});
+    });
+
+    test('one-to-two shares stay 33.33 and 66.67', () {
+      final shares = _shares(
+        amount: 100,
+        people: ['a', 'b'],
+        ratios: {'a': 1, 'b': 2},
+      );
+
+      expect(shares, {'a': 3333, 'b': 6667});
+    });
+
+    test('swapping the input order keeps per-person amounts', () {
+      final shares = _shares(
+        amount: 100,
+        people: ['b', 'a'],
+        ratios: {'b': 1, 'a': 2},
+      );
+
+      expect(shares, {'b': 3333, 'a': 6667});
+    });
+
+    test('three-way one-two-three shares match the API plan', () {
+      final shares = _shares(
+        amount: 100,
+        people: ['a', 'b', 'c'],
+        ratios: {'a': 1, 'b': 2, 'c': 3},
+      );
+
+      expect(shares, {'a': 1667, 'b': 3333, 'c': 5000});
+    });
+
+    test('decimal shares allocate without binary rounding drift', () {
+      final shares = _shares(
+        amount: 10,
+        people: ['a', 'b'],
+        ratios: {'a': 1.5, 'b': 2.5},
+      );
+
+      expect(shares, {'a': 375, 'b': 625});
+    });
+
+    test('a remainder next to the last share keeps every row positive', () {
+      final shares = _shares(
+        amount: 0.03,
+        people: ['a', 'b'],
+        ratios: {'a': 1, 'b': 1},
+      );
+
+      expect(shares, {'a': 2, 'b': 1});
+    });
+
+    test('a tiny total that would zero the last row is rejected', () {
+      expect(
+        () => _shares(
+          amount: 0.01,
+          people: ['a', 'b', 'c'],
+          ratios: {'a': 1, 'b': 1, 'c': 1},
+        ),
+        throwsA(
+          isA<FormatException>().having(
+            (error) => error.message,
+            'message',
+            '分摊后每人金额必须大于 0',
+          ),
+        ),
+      );
+    });
+
+    test('zero shares are rejected instead of silently split evenly', () {
+      expect(
+        () =>
+            _shares(amount: 100, people: ['a', 'b'], ratios: {'a': 0, 'b': 1}),
+        throwsA(
+          isA<FormatException>().having(
+            (error) => error.message,
+            'message',
+            '按份数分摊时每人份数必须大于 0',
+          ),
+        ),
+      );
+    });
+
+    test('persisted share amounts win over recomputed ratios', () {
+      final transaction = _transaction(
+        amount: 100,
+        people: ['a', 'b'],
+        splitMode: 'SHARES',
+        shareRatios: {'a': 2, 'b': 1},
+        shareAmounts: {'a': 66.67, 'b': 33.33},
+      );
+
+      expect(splitTransactionMinorUnits(transaction, 100), {
+        'a': 6667,
+        'b': 3333,
+      });
+    });
+
+    test('persisted shares resolve across local and remote identities', () {
+      final transaction = _transaction(
+        amount: 100,
+        people: ['local-a', 'local-b'],
+        splitMode: 'EXACT',
+        shareAmounts: {'remote-a': 30, 'remote-b': 70},
+      );
+
+      final shares = splitTransactionMinorUnits(
+        transaction,
+        700,
+        canonicalPersonUuidOf: (uuid) => switch (uuid) {
+          'local-a' => 'remote-a',
+          'local-b' => 'remote-b',
+          _ => uuid,
+        },
+      );
+
+      expect(shares, {'local-a': 21000, 'local-b': 49000});
+    });
+  });
+}
+
+Map<String, int> _shares({
+  required double amount,
+  required List<String> people,
+  required Map<String, double> ratios,
+}) {
+  return splitTransactionMinorUnits(
+    _transaction(
+      amount: amount,
+      people: people,
+      splitMode: 'SHARES',
+      shareRatios: ratios,
+    ),
+    amount,
+  );
 }
 
 TransactionRecord _transaction({
@@ -256,6 +529,7 @@ TransactionRecord _transaction({
   String splitMode = 'EQUAL',
   Map<String, double>? shareAmounts,
   Map<String, double>? shareRatios,
+  String currency = 'CNY',
 }) {
   return TransactionRecord()
     ..uuid = DateTime.now().microsecondsSinceEpoch.toString()
@@ -266,9 +540,37 @@ TransactionRecord _transaction({
     ..personShareRatios = shareRatios
     ..payerPersonUuid = payer
     ..amount = amount
-    ..currencyCode = 'CNY'
+    ..currencyCode = currency
     ..category = type == 2 ? '结清' : '餐饮'
     ..personUuids = people
     ..note = ''
     ..createdAt = DateTime(2026, 5, 23);
+}
+
+TransactionRecord _exactUsdTransaction() => _transaction(
+  amount: 100,
+  people: ['jia', 'yi'],
+  payer: 'jia',
+  splitMode: 'EXACT',
+  shareAmounts: {'jia': 30, 'yi': 70},
+  currency: 'USD',
+);
+
+Ledger _usdLedger(double usdToCny) => Ledger()
+  ..uuid = 'ledger-1'
+  ..name = 'Tokyo'
+  ..baseCurrencyCode = 'USD'
+  ..exchangeRateToCNY = usdToCny
+  ..currencyRatesToCny = {'USD': usdToCny};
+
+PersonTransactionStats _statsInDisplay(
+  TransactionRecord transaction,
+  Ledger ledger,
+  String displayCurrency,
+) {
+  return calculatePersonTransactionStats(
+    [transaction],
+    amountOf: (item) =>
+        transactionAmountForDisplay(item, ledger, displayCurrency),
+  );
 }
