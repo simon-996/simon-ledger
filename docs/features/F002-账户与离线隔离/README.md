@@ -11,3 +11,5 @@
 ## 相关资料
 
 [2026-09-22-account-scoped-offline-ledgers-design.md](../../../simon_ledger_flutter/docs/superpowers/specs/2026-09-22-account-scoped-offline-ledgers-design.md) · [2026-09-30-local-self-cloud-identity-design.md](../../../simon_ledger_flutter/docs/superpowers/specs/2026-09-30-local-self-cloud-identity-design.md)
+
+本机事务存储和账本备份恢复。[规则与验收](../../handoff/F002-账户与离线隔离/2026-12-14-T004.md)
