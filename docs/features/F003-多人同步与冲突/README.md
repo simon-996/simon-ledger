@@ -11,3 +11,5 @@
 ## 相关资料
 
 [2026-08-21-full-chain-collaboration-conflict-design.md](../../../simon_ledger_flutter/docs/superpowers/specs/2026-08-21-full-chain-collaboration-conflict-design.md) · [2026-08-26-flutter-conflict-center.md](../../../simon_ledger_flutter/docs/superpowers/plans/2026-08-26-flutter-conflict-center.md)
+
+重连与多设备分摊冲突复核。[规则与验收](../../handoff/F003-多人同步与冲突/2026-12-14-T003.md)
