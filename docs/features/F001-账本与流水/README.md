@@ -18,3 +18,5 @@
 ## 相关资料
 
 [product-features.md](../../../simon_ledger_flutter/docs/product-features.md) · [bookkeeping-hardening-plan.md](../../../simon_ledger_flutter/docs/bookkeeping-hardening-plan.md) · [v2-travel-ledger-implementation-plan.md](../../../simon_ledger_flutter/docs/v2-travel-ledger-implementation-plan.md)
+
+分摊换算与同步一致性。[规则与验收](../../handoff/F001-账本与流水/2026-12-14-T2.2.md)
