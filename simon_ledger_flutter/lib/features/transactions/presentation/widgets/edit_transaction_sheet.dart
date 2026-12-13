@@ -14,6 +14,7 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../people_pool/presentation/providers/person_provider.dart';
 import '../providers/transaction_provider.dart';
 import 'transaction_form_components.dart';
+import 'transaction_split_draft.dart';
 import 'transaction_split_editor.dart';
 
 class EditTransactionSheet extends ConsumerStatefulWidget {
@@ -39,9 +40,7 @@ class _EditTransactionSheetState extends ConsumerState<EditTransactionSheet> {
   late String _selectedCategory;
   late String _selectedCurrency;
   String? _payerPersonUuid;
-  String _splitMode = 'EQUAL';
-  final Map<String, String> _shareAmounts = {};
-  final Map<String, String> _shareRatios = {};
+  final _split = TransactionSplitDraft();
   final Set<String> _selectedPersonIds = {};
   bool _saving = false;
   bool _validationActive = false;
@@ -79,90 +78,33 @@ class _EditTransactionSheetState extends ConsumerState<EditTransactionSheet> {
       _validationActive && _selectedCategory.trim().isEmpty ? '请选择分类' : null;
 
   bool get _usesCustomSplit =>
-      _splitMode != 'EQUAL' && _selectedPersonIds.length >= 2;
+      _split.mode != 'EQUAL' && _selectedPersonIds.length >= 2;
 
-  String? get _splitError {
-    if (!_usesCustomSplit) return null;
-    final ids = _selectedPersonIds.toList();
-    if (_splitMode == 'EXACT') {
-      var total = 0.0;
-      for (final id in ids) {
-        final value = double.tryParse(_shareAmounts[id] ?? '');
-        final error = transactionAmountError(value);
-        if (value == null || error != null) {
-          return '请为每位成员填写有效的分摊金额';
-        }
-        total += value;
-      }
-      final amount = double.tryParse(_amountController.text);
-      if (amount == null || (total - amount).abs() >= 0.005) {
-        return '分摊金额之和必须等于总金额';
-      }
-      return null;
-    }
-    for (final id in ids) {
-      final value = double.tryParse(_shareRatios[id] ?? '');
-      if (value == null || !value.isFinite || value <= 0) {
-        return '请为每位成员填写大于 0 的份数';
-      }
-    }
-    return null;
-  }
+  String? get _splitError => _usesCustomSplit
+      ? _split.error(
+          _selectedPersonIds,
+          double.tryParse(_amountController.text),
+        )
+      : null;
 
-  void _setSplitMode(String mode) {
-    setState(() {
-      _splitMode = mode;
-      _shareAmounts.removeWhere((id, _) => !_selectedPersonIds.contains(id));
-      _shareRatios.removeWhere((id, _) => !_selectedPersonIds.contains(id));
-      if (mode == 'EXACT') {
-        final amount = double.tryParse(_amountController.text);
-        if (amount != null && amount > 0) {
-          _fillEqualAmountShares(amount, _selectedPersonIds.toList());
-        }
-      } else if (mode == 'SHARES') {
-        for (final id in _selectedPersonIds) {
-          _shareRatios.putIfAbsent(id, () => '1');
-        }
-      }
-    });
-  }
+  void _setSplitMode(String mode) => setState(
+    () => _split.select(
+      mode,
+      _selectedPersonIds,
+      double.tryParse(_amountController.text),
+    ),
+  );
 
-  void _fillEqualAmountShares(double amount, List<String> ids) {
-    if (ids.isEmpty) return;
-    final cents = moneyMinorUnits(amount);
-    final base = cents ~/ ids.length;
-    final remainder = cents % ids.length;
-    for (var index = 0; index < ids.length; index++) {
-      final share = base + (index < remainder ? 1 : 0);
-      _shareAmounts[ids[index]] = (share / 100).toStringAsFixed(2);
-    }
-  }
-
-  void _syncSplitInputs() {
-    _shareAmounts.removeWhere((id, _) => !_selectedPersonIds.contains(id));
-    _shareRatios.removeWhere((id, _) => !_selectedPersonIds.contains(id));
-    if (!_usesCustomSplit) return;
-    if (_splitMode == 'SHARES') {
-      for (final id in _selectedPersonIds) {
-        _shareRatios.putIfAbsent(id, () => '1');
-      }
-    }
-  }
+  void _syncSplitInputs() =>
+      _split.sync(_selectedPersonIds, double.tryParse(_amountController.text));
 
   void _maybeFillTotalFromShares() {
-    if (_splitMode != 'EXACT' || _amountController.text.trim().isNotEmpty) {
-      return;
-    }
-    var total = 0.0;
-    for (final id in _selectedPersonIds) {
-      final value = double.tryParse(_shareAmounts[id] ?? '');
-      if (value == null || !value.isFinite || value <= 0) return;
-      total += value;
-    }
-    if (total > 0) {
-      _amountController.text = total.toStringAsFixed(2);
-      _amountController.selection = TextSelection.fromPosition(
-        TextPosition(offset: _amountController.text.length),
+    if (_amountController.text.trim().isNotEmpty) return;
+    final total = _split.inferredTotal(_selectedPersonIds);
+    if (total != null) {
+      _amountController.value = TextEditingValue(
+        text: total,
+        selection: TextSelection.collapsed(offset: total.length),
       );
     }
   }
@@ -193,18 +135,7 @@ class _EditTransactionSheetState extends ConsumerState<EditTransactionSheet> {
     _payerPersonUuid = widget.transaction.payerPersonUuid;
     _selectedCategory = _categoryOrDefault(widget.transaction.category);
     _selectedPersonIds.addAll(widget.transaction.personUuids);
-    _splitMode = widget.transaction.splitMode;
-    _shareAmounts.addAll({
-      for (final entry in (widget.transaction.personShareAmounts ?? {}).entries)
-        entry.key: entry.value.toStringAsFixed(2),
-    });
-    _shareRatios.addAll({
-      for (final entry in (widget.transaction.personShareRatios ?? {}).entries)
-        entry.key: entry.value.toString(),
-    });
-    if (_splitMode != 'EQUAL' && _selectedPersonIds.length < 2) {
-      _splitMode = 'EQUAL';
-    }
+    _split.restore(widget.transaction);
     _loadCategories();
   }
 
@@ -337,21 +268,7 @@ class _EditTransactionSheetState extends ConsumerState<EditTransactionSheet> {
     widget.transaction.category = _selectedCategory;
     widget.transaction.note = _noteController.text.trim();
     widget.transaction.personUuids = _selectedPersonIds.toList();
-    widget.transaction.splitMode = _usesCustomSplit ? _splitMode : 'EQUAL';
-    widget.transaction.personShareAmounts =
-        _usesCustomSplit && _splitMode == 'EXACT'
-        ? {
-            for (final id in _selectedPersonIds)
-              id: double.parse(_shareAmounts[id]!),
-          }
-        : null;
-    widget.transaction.personShareRatios =
-        _usesCustomSplit && _splitMode == 'SHARES'
-        ? {
-            for (final id in _selectedPersonIds)
-              id: double.parse(_shareRatios[id]!),
-          }
-        : null;
+    _split.apply(widget.transaction);
 
     setState(() => _saving = true);
     try {
@@ -495,17 +412,7 @@ class _EditTransactionSheetState extends ConsumerState<EditTransactionSheet> {
                                   ),
                                   onChanged: (value) {
                                     _limitAmountPrecision(value);
-                                    if (_usesCustomSplit &&
-                                        _splitMode == 'EXACT' &&
-                                        _shareAmounts.isEmpty) {
-                                      final amount = double.tryParse(value);
-                                      if (amount != null && amount > 0) {
-                                        _fillEqualAmountShares(
-                                          amount,
-                                          _selectedPersonIds.toList(),
-                                        );
-                                      }
-                                    }
+                                    if (_usesCustomSplit) _syncSplitInputs();
                                     setState(() {});
                                   },
                                 ),
@@ -674,15 +581,16 @@ class _EditTransactionSheetState extends ConsumerState<EditTransactionSheet> {
                                     },
                                   ),
                                   TransactionSplitEditor(
-                                    splitMode: _splitMode,
+                                    selectionOrder: _selectedPersonIds.toList(),
+                                    splitMode: _split.mode,
                                     people: personChoices
                                         .where(
                                           (person) => _selectedPersonIds
                                               .contains(person.id),
                                         )
                                         .toList(),
-                                    amounts: _shareAmounts,
-                                    ratios: _shareRatios,
+                                    amounts: _split.amounts,
+                                    ratios: _split.ratios,
                                     totalAmount: double.tryParse(
                                       _amountController.text,
                                     ),
@@ -691,16 +599,17 @@ class _EditTransactionSheetState extends ConsumerState<EditTransactionSheet> {
                                     onModeChanged: _setSplitMode,
                                     onAmountChanged: (id, value) =>
                                         setState(() {
-                                          _shareAmounts[id] = value;
+                                          _split.amounts[id] = value;
                                           _maybeFillTotalFromShares();
                                         }),
                                     onRatioChanged: (id, value) => setState(
-                                      () => _shareRatios[id] = value,
+                                      () => _split.ratios[id] = value,
                                     ),
                                     errorText: _splitError,
                                   ),
                                   TransactionFieldError(message: _peopleError),
                                   TransactionSplitSummary(
+                                    showAverage: !_usesCustomSplit,
                                     ledger: widget.ledger,
                                     type: _transactionType,
                                     amount: double.tryParse(

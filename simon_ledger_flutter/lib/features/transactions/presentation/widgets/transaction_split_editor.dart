@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:simon_ledger_flutter/core/theme/app_tokens.dart';
 
 import '../../../../core/widgets/app_components.dart';
+import 'transaction_split_draft.dart';
 
 class TransactionSplitEditor extends StatelessWidget {
   const TransactionSplitEditor({
@@ -16,6 +17,7 @@ class TransactionSplitEditor extends StatelessWidget {
     required this.onAmountChanged,
     required this.onRatioChanged,
     this.errorText,
+    this.selectionOrder,
     this.enabled = true,
   });
 
@@ -29,11 +31,20 @@ class TransactionSplitEditor extends StatelessWidget {
   final void Function(String personUuid, String value) onAmountChanged;
   final void Function(String personUuid, String value) onRatioChanged;
   final String? errorText;
+  final List<String>? selectionOrder;
   final bool enabled;
 
   @override
   Widget build(BuildContext context) {
     if (people.length < 2) return const SizedBox.shrink();
+    final preview = splitMode == 'SHARES'
+        ? TransactionSplitDraft.preview(
+            selectionOrder ?? people.map((p) => p.id),
+            ratios,
+            totalAmount,
+          )
+        : null;
+    final message = errorText ?? preview?.error;
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     return Container(
@@ -74,6 +85,10 @@ class TransactionSplitEditor extends StatelessWidget {
                   ),
                   decoration: InputDecoration(
                     labelText: person.name,
+                    helperText: preview?.cents[person.id] == null
+                        ? null
+                        : '应分金额 $currencyCode ${(preview!.cents[person.id]! / 100).toStringAsFixed(2)}',
+                    helperMaxLines: 2,
                     isDense: true,
                     suffixText: splitMode == 'EXACT' ? currencyCode : '份',
                   ),
@@ -82,12 +97,14 @@ class TransactionSplitEditor extends StatelessWidget {
                       : onRatioChanged(person.id, value),
                 ),
               ),
-            _allocationHint(context),
-            if (errorText != null)
+            if (splitMode == 'EXACT' ||
+                (message == null && preview?.cents.isEmpty == true))
+              _allocationHint(context),
+            if (message != null)
               Padding(
                 padding: const EdgeInsets.only(top: AppSpace.sm - AppSpace.xxs),
                 child: Text(
-                  errorText!,
+                  message,
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: colors.error,
                   ),

@@ -26,6 +26,7 @@ class TransactionSplitSummary extends StatelessWidget {
     this.compact = false,
     this.paymentConfirmed = true,
     this.peopleConfirmed = true,
+    this.showAverage = true,
   });
 
   final int type;
@@ -37,6 +38,7 @@ class TransactionSplitSummary extends StatelessWidget {
   final bool compact;
   final bool paymentConfirmed;
   final bool peopleConfirmed;
+  final bool showAverage;
 
   double? _totalFor(String target, String source) {
     final value = amount;
@@ -96,7 +98,7 @@ class TransactionSplitSummary extends StatelessWidget {
                   participantCount > 0 &&
                   (type == 1 || paymentConfirmed)) ...[
                 Text('$payer · $participantCount 人${type == 1 ? '收款' : '均摊'}'),
-                if (total != null)
+                if (total != null && showAverage)
                   Text(
                     '每人 ${_hasShareRemainder(total, participantCount) ? '≈ ' : ''}$source ${(total / participantCount).toStringAsFixed(2)}',
                   ),
@@ -126,6 +128,7 @@ class TransactionSplitSummary extends StatelessWidget {
                 total: _totalFor(code, source),
                 participantCount: participantCount,
                 converted: code != source,
+                showAverage: showAverage,
               ),
             if (missingConversion)
               Text(
@@ -147,12 +150,14 @@ class _SplitCurrencyRow extends StatelessWidget {
     required this.total,
     required this.participantCount,
     required this.converted,
+    required this.showAverage,
   });
 
   final String currency;
   final double? total;
   final int participantCount;
   final bool converted;
+  final bool showAverage;
 
   @override
   Widget build(BuildContext context) {
@@ -187,6 +192,7 @@ class _SplitCurrencyRow extends StatelessWidget {
             child: LayoutBuilder(
               builder: (context, constraints) {
                 final totalText = Text(totalLabel);
+                if (!showAverage) return totalText;
                 final splitText = Text(splitLabel);
                 final scaledWidth =
                     constraints.maxWidth /

@@ -39,6 +39,24 @@ Future<void> mount(
 }
 
 void main() {
+  testWidgets(
+    'custom allocations retain totals without an equal per-person label',
+    (tester) async {
+      await mount(
+        tester,
+        const TransactionSplitSummary(
+          type: 0,
+          amount: 100,
+          currency: 'CNY',
+          participantCount: 2,
+          showAverage: false,
+        ),
+      );
+      expect(find.textContaining('总额 CNY 100.00'), findsOneWidget);
+      expect(find.textContaining('每人'), findsNothing);
+    },
+  );
+
   testWidgets('reverse conversion and income each round only for display', (
     tester,
   ) async {
