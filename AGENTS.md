@@ -68,3 +68,11 @@ git branch -d feat/<slug>
 ## 6. 仓库来源
 
 本仓库由原来的 `simon_ledger_flutter`、`simon-ledger-api`、`simon-ledger-admin` 三个仓库合并而来，合并时未保留逐条提交历史。三个旧仓库在 GitHub 上保留为归档，只作查阅。
+
+## 功能文档维护
+
+开发前按[文档入口](docs/README.md)核对[当前交接](docs/handoff/README.md)、[待办](docs/todolists/README.md)和[功能说明](docs/features/README.md)。每项功能在三个目录使用同名的 `F编号-功能名/` 文件夹。保留既有功能、任务和缺陷编号。
+
+- 新增功能从[模板](docs/templates/README.md)建档，同步全局和分类索引。一个任务只在主责功能维护，关联模块链接过去。
+- 交付前核对规则、任务状态和验收证据，更新对应入口并追加日期交接。列明实际分支、提交、验证命令、未验证事项和下一步。区分开发、验收、合入和上线。
+- 文档变更检查三目录同名、相对链接可用以及历史可追溯。不要提交本机配置、个人资料或凭据。
