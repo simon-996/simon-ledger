@@ -18,6 +18,7 @@
   - `T2.1`（`simon-ledger-api` 提交 `53573c8` + `simon_ledger_flutter` 提交 `e566dbc`）：新增 `type=2` 结清契约与守恒校验；结清流水从总支出/收入/分类/趋势中严格隔离；个人余额与按代付明细同步冲抵；新增 UUID 决定性「最少转账」算法与默认切换胶囊；账本详情/统计/分享长图统一口径，支持一键「已结清」预填结清。
   - `T1.8`（`simon-ledger-api` 提交 `30417e5` + `simon-ledger-admin` 提交 `08ffa06`）：AI 授权二次确认与处理中状态、移动端授权区换行布局；`joinedCount` 只统计非群主且有效活跃账本，审计日志补 IP；中文动作映射、删除页复制 UUID 与禁用原因提示、错误重试、骨架屏动画、warning 黄色标签与对比度提升。
   - `T2.2`（`simon-ledger-api` 提交 `9d47a34` + `simon_ledger_flutter` 提交 `a3edc1b`）：新增均摊/按金额/按份数三种分摊模式，`split_mode` 与参与人 `share_amount/share_ratio` 全链路持久化，统计与详情统一按分摊计划计算并兼容末位补余分。
+  - `T2.2` 回归补丁（`fix/split`，待复核）：按原币份额换算展示币，修复切换币种后按金额分摊退回均摊（`BUG001`）；Flutter 按份数分摊改用与 `SplitRules.resolve` 相同的参与人顺序、精确十进制与 `HALF_UP` 余分规则（`BUG002`）。验证记录见[交接记录](../../docs/handoff/F001-账本与流水/2026-12-13-T2.2.md)。
   - `T2.3`（`simon-ledger-api` 提交 `dd31ad5` + `simon_ledger_flutter` 提交 `47782ed`）：开放 16 种常用币种，新增 Redis 缓存的参考汇率接口（6 小时新鲜期、30 天陈旧兜底、断网 503 降级），支持安全删除无流水引用的冗余币种与前端参考汇率一键填充。
   - `T2.4`（`simon-ledger-api` 提交 `4c4f329` + `simon_ledger_flutter` 提交 `d769e51`）：邀请页支持认领账本已有手动参与人，新增成员管理页（角色修改/移除/群主转让）、邀请角色选择与撤销链接，踢人后自动禁用有效邀请，云端参与人移除前增加二次确认。
   - `T2.5`（`simon-ledger-api` 提交 `61243e5` + `simon_ledger_flutter` 提交 `9c4354a` + `simon-ledger-admin` 提交 `7ea2da8`）：App 内支持改密与带影响预览、接手人选择和密码二次验身的云端账号注销；后台新增 AI 今日用量/Top 10/白名单统计、全局熔断开关、AI 授权筛选与 DeepSeek/腾讯 ASR 密钥健康检查。
