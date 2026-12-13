@@ -110,7 +110,19 @@ Map<String, int> splitTransactionMinorUnits(
     orderedPeople,
     canonicalPersonUuidOf,
   );
-  return _allocateSequentialHalfUp(cents, orderedPeople, ratioWeights);
+  // The server persists the rounded shares in the original currency. Convert
+  // that same plan offline, including when the display total is only one cent.
+  final original = _allocateSequentialHalfUp(
+    moneyMinorUnits(transaction.amount),
+    orderedPeople,
+    ratioWeights,
+  );
+  if (cents == moneyMinorUnits(transaction.amount)) return original;
+  return _allocateByWeights(
+    cents,
+    sortedPeople,
+    original.map((key, value) => MapEntry(key, BigInt.from(value))),
+  );
 }
 
 /// Share amounts persisted by the API, expressed in original-currency minor
@@ -185,7 +197,8 @@ Map<String, BigInt> _ratioWeights(
   }
   var denominator = BigInt.one;
   for (final value in decimals.values) {
-    denominator *= value.denominator;
+    // Decimal denominators are powers of ten.
+    if (value.denominator > denominator) denominator = value.denominator;
   }
   return {
     for (final entry in decimals.entries)

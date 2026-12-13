@@ -5,6 +5,7 @@ import 'dart:ui' show Rect;
 import 'package:share_plus/share_plus.dart';
 
 import '../models/ledger.dart';
+import '../models/money.dart';
 import '../models/person.dart';
 import '../models/person_lookup.dart';
 import '../models/person_transaction_stats.dart';
@@ -75,7 +76,7 @@ abstract final class LedgerCsvExporter {
     final rate = ledger.rateToCny(currency);
     final converted = rate == null
         ? '—'
-        : (transaction.amount * rate).toStringAsFixed(2);
+        : transactionAmountInCny(transaction, ledger).toStringAsFixed(2);
     // A malformed split must not abort the whole export; fall back to names.
     var splitShares = const <String, int>{};
     try {

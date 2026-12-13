@@ -355,7 +355,7 @@ void main() {
       expect(stats.personBalances, {'a': 350, 'b': -350});
     });
 
-    test('SHARES split in a converted currency keeps the ratio', () {
+    test('SHARES conversion stays stable when the API returns stored cents', () {
       final transaction = _transaction(
         amount: 100,
         people: ['a', 'b'],
@@ -366,9 +366,11 @@ void main() {
       );
       final stats = _statsInDisplay(transaction, _usdLedger(7), 'CNY');
 
-      expect(stats.personBalances['a'], closeTo(466.67, 1e-9));
-      expect(stats.personBalances['b'], closeTo(-466.67, 1e-9));
-      expect(stats.settlements.single.amount, closeTo(466.67, 1e-9));
+      transaction.personShareAmounts = {'a': 33.33, 'b': 66.67};
+      final synced = _statsInDisplay(transaction, _usdLedger(7), 'CNY');
+      expect(stats.personBalances, synced.personBalances);
+      expect(stats.settlements.single.amount, 466.69);
+      expect(splitTransactionMinorUnits(transaction, 0.01), {'a': 0, 'b': 1});
     });
   });
 
@@ -473,12 +475,12 @@ void main() {
         people: ['a', 'b'],
         splitMode: 'SHARES',
         shareRatios: {'a': 2, 'b': 1},
-        shareAmounts: {'a': 66.67, 'b': 33.33},
+        shareAmounts: {'a': 66.66, 'b': 33.34},
       );
 
       expect(splitTransactionMinorUnits(transaction, 100), {
-        'a': 6667,
-        'b': 3333,
+        'a': 6666,
+        'b': 3334,
       });
     });
 
