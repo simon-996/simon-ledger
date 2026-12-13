@@ -11,3 +11,5 @@
 ## 相关资料
 
 [design-system.md](../../../simon_ledger_flutter/docs/design-system.md) · [ui-backlog.md](../../../simon_ledger_flutter/docs/ui-backlog.md) · [custom-avatar-image-todo.md](../../../simon_ledger_flutter/docs/custom-avatar-image-todo.md) · [2026-10-05-scroll-interactions-review.md](../../../simon_ledger_flutter/docs/reviews/2026-10-05-scroll-interactions-review.md)
+
+分摊录入与编辑预览。[规则与验收](../../handoff/F008-界面与交互/2026-12-14-T005.md)
