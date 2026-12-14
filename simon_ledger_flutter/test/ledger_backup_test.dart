@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sembast/sembast_memory.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -232,6 +233,21 @@ void main() {
           ..createdAt = DateTime(2026, 7, 2),
       );
       await expectLater(backup.exportBytes(), throwsFormatException);
+
+      final parsed = jsonDecode(utf8.decode(data)) as Map<String, dynamic>;
+      final inner = jsonDecode(parsed['payload'] as String) as Map<String, dynamic>;
+      ((inner['rows'] as List).first as Map<String, dynamic>)['accounting'] =
+          'UNKNOWN_MODE';
+      final tamperedPayload = jsonEncode(inner);
+      final tamperedBytes = Uint8List.fromList(
+        utf8.encode(
+          jsonEncode({
+            'payload': tamperedPayload,
+            'sha256': sha256.convert(utf8.encode(tamperedPayload)).toString(),
+          }),
+        ),
+      );
+      expect(() => backup.preview(tamperedBytes), throwsFormatException);
     },
   );
 

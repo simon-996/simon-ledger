@@ -203,6 +203,10 @@ class LedgerBackup {
     if (books.isEmpty) throw const FormatException('备份中没有账本');
     final rows = <TransactionRecord>[];
     for (final row in (data['rows'] as List).cast<_Row>()) {
+      final rawAccounting = row['accounting'];
+      final normalizedAccounting = rawAccounting == null
+          ? TransactionRecord.accountingModeSettle
+          : text(rawAccounting).toUpperCase();
       final t = TransactionRecord()
         ..uuid = uuid.v4()
         ..ledgerUuid = books[row['book'] as int].uuid
@@ -216,14 +220,16 @@ class LedgerBackup {
         ..payerPersonUuid = row['payer'] == null ? null : person(row['payer'])
         ..personUuids = members(row)
         ..splitMode = text(row['mode'])
-        ..accountingMode = TransactionRecord.normalizeAccountingMode(
-          row['accounting'],
-        )
+        ..accountingMode = normalizedAccounting
         ..personShareAmounts = shares(row['amounts'])
         ..personShareRatios = shares(row['ratios']);
       if (transactionAmountError(t.amount) != null ||
           !const [0, 1, 2].contains(t.type) ||
           !const ['EQUAL', 'EXACT', 'SHARES'].contains(t.splitMode) ||
+          !const [
+            TransactionRecord.accountingModeSettle,
+            TransactionRecord.accountingModeRecordOnly,
+          ].contains(t.accountingMode) ||
           !const ['DAY', 'TIME'].contains(t.datePrecision) ||
           (t.isRecordOnly &&
               (t.type == 2 ||
