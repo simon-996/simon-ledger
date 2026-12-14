@@ -26,3 +26,12 @@
 - [x] T2.2 · 分摊换算与同步一致性。自动化验收通过，提交 fd0758d。[验收记录](../../handoff/F001-账本与流水/2026-12-14-T2.2.md)
 
 关联任务见 [F008 T006 · 记账交互、共同钱包和 2.2.1 发布](../F008-界面与交互/TODO.md)。
+
+## T008 纯记账模式
+
+2026-12-14 从 `master` 的 `b8596f4` 创建 `simon-996/纯记账模式`，三端在同一工作树处理。口径见[功能说明](../../features/F001-账本与流水/README.md#纯记账模式)。
+
+1. [~] API：新增 `accountingMode`（`SETTLE` / `RECORD_ONLY`）与 `012` 迁移；`TransactionServiceImpl` 校验结清、垫付人、人员与自定义分摊；`StatsServiceImpl.peopleBalances` 排除纯记账，`summary` / `categories` 保持计入。已补 `AccountingModesTests`、`AccountingModeServiceTests`、`AccountingModeStatsTests` 与 `mvn test`。
+2. [~] Flutter：模型、本地库、远端同步、冲突快照、备份、草稿、人员结算、记账/编辑/详情/分享图与 CSV 全部支持纯记账；支出三选一、收入二选一；补对应单测与 Widget 测试。
+3. [~] 文档与验证：更新本任务与功能说明；`mvn test`（732，18 skipped）、`flutter analyze --no-fatal-infos --no-pub` 与 `flutter test --no-pub`（800）通过，未做真机与真实服务器联调，未合入 `master`、未推送。
+
