@@ -108,6 +108,7 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
   String? _selectedCurrency;
   String? _payerPersonUuid;
   int _transactionType = 0;
+  String _accountingMode = TransactionRecord.accountingModeSettle;
   final _split = TransactionSplitDraft();
   bool _savingTransaction = false;
   DateTime? _date;
@@ -135,16 +136,66 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
   double? get _amountValue =>
       tryEvaluateBookkeepingAmount(_amountController.text);
 
+  bool get _isRecordOnly =>
+      _accountingMode == TransactionRecord.accountingModeRecordOnly;
+
+  TransactionPaymentMode get _paymentMode {
+    if (_isRecordOnly) return TransactionPaymentMode.recordOnly;
+    if (_transactionType == 0 && _payerPersonUuid != null) {
+      return TransactionPaymentMode.advance;
+    }
+    return TransactionPaymentMode.shared;
+  }
+
+  String get _paymentModeDescription {
+    if (_isRecordOnly) {
+      return '计入${_transactionType == 1 ? '总收入' : '总支出'}与分类统计，'
+          '不参与成员余额、共同钱包与结清计算';
+    }
+    if (_transactionType == 1) return '计入总收入与共同钱包，参与成员结算';
+    return _payerPersonUuid == null ? '谁付款 · 共同支出' : '谁付款 · 选择垫付成员';
+  }
+
   String? get _peopleError {
     if (!_validationActive) return null;
     if (_transactionType == 2) return null;
-    return _selectedPersonIds.isEmpty ? '请至少选择一个参与人员' : null;
+    if (_selectedPersonIds.isEmpty) {
+      return _isRecordOnly ? '请至少选择一个关联人员' : '请至少选择一个参与人员';
+    }
+    return null;
   }
 
   bool get _usesCustomSplit =>
       _transactionType != 2 &&
+      !_isRecordOnly &&
       _split.mode != 'EQUAL' &&
       _selectedPersonIds.length >= 2;
+
+  void _selectPaymentMode(
+    TransactionPaymentMode mode,
+    List<String> activePersonIds,
+  ) {
+    final leavingRecordOnly =
+        _isRecordOnly && mode != TransactionPaymentMode.recordOnly;
+    _setAndPersist(() {
+      _repayment = null;
+      switch (mode) {
+        case TransactionPaymentMode.recordOnly:
+          _accountingMode = TransactionRecord.accountingModeRecordOnly;
+          _payerPersonUuid = null;
+          _split.reset();
+        case TransactionPaymentMode.shared:
+          _accountingMode = TransactionRecord.accountingModeSettle;
+          _payerPersonUuid = null;
+          if (leavingRecordOnly) _split.reset();
+        case TransactionPaymentMode.advance:
+          _accountingMode = TransactionRecord.accountingModeSettle;
+          _payerPersonUuid ??=
+              _selectedPersonIds.firstOrNull ?? activePersonIds.firstOrNull;
+          if (leavingRecordOnly) _split.reset();
+      }
+    });
+  }
 
   String? get _splitError =>
       _usesCustomSplit ? _split.error(_selectedPersonIds, _amountValue) : null;
@@ -290,6 +341,7 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
         _selectedPersonIds
           ..clear()
           ..addAll(draft.personUuids);
+        _accountingMode = draft.accountingMode;
         _payerPersonUuid = draft.payerPersonUuid;
         _updateSelectedLedger(draft.ledgerUuid, persist: false);
       } else if (lastUuid != null &&
@@ -538,7 +590,10 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
         ? _selectedCurrency
         : currencies.last;
     _selectedCategory = _categoryOrDefault(_selectedCategory);
-    if (_transactionType == 1) {
+    if (_transactionType == 2) {
+      _accountingMode = TransactionRecord.accountingModeSettle;
+    }
+    if (_transactionType == 1 || _isRecordOnly) {
       _payerPersonUuid = null;
     } else if (!ledger.personUuids.contains(_payerPersonUuid)) {
       _payerPersonUuid = null;
@@ -585,9 +640,13 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
         category: _selectedCategory ?? _currentCategories.first,
         currencyCode: _selectedCurrency ?? 'CNY',
         personUuids: _selectedPersonIds.toList(),
-        payerPersonUuid: _transactionType == 0 || _transactionType == 2
+        payerPersonUuid:
+            !_isRecordOnly && (_transactionType == 0 || _transactionType == 2)
             ? _payerPersonUuid
             : null,
+        accountingMode: _transactionType == 2
+            ? TransactionRecord.accountingModeSettle
+            : _accountingMode,
       ),
     );
   }
@@ -617,7 +676,10 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
       ..clear()
       ..addAll(record.personUuids);
     _split.restore(record);
-    _payerPersonUuid = record.type == 0 || record.type == 2
+    _accountingMode = record.type == 2
+        ? TransactionRecord.accountingModeSettle
+        : record.accountingMode;
+    _payerPersonUuid = !_isRecordOnly && (record.type == 0 || record.type == 2)
         ? record.payerPersonUuid
         : null;
     _repayment = null;
@@ -716,6 +778,9 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
     }
 
     final transactionType = _transactionType;
+    final recordOnly =
+        transactionType != 2 &&
+        _accountingMode == TransactionRecord.accountingModeRecordOnly;
     final currentUser = ref.read(currentUserProvider).value;
     final savedScope = ref.read(activeLocalDataScopeProvider);
     final notifier = ref.read(transactionProvider(ledgerId).notifier);
@@ -723,7 +788,11 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
       ..uuid = DateTime.now().microsecondsSinceEpoch.toString()
       ..ledgerUuid = ledgerId
       ..type = transactionType
-      ..payerPersonUuid = transactionType == 0 || transactionType == 2
+      ..accountingMode = recordOnly
+          ? TransactionRecord.accountingModeRecordOnly
+          : TransactionRecord.accountingModeSettle
+      ..payerPersonUuid =
+          !recordOnly && (transactionType == 0 || transactionType == 2)
           ? _payerPersonUuid
           : null
       ..amount = amount!
@@ -738,7 +807,7 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
         _date ?? DateTime.now(),
         _datePrecision,
       );
-    _split.apply(savedRecord);
+    if (!recordOnly) _split.apply(savedRecord);
     setState(() => _savingTransaction = true);
     FocusScope.of(context).unfocus();
     try {
@@ -1158,6 +1227,8 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
                               _validationActive = false;
                               final ledger = _selectedLedger;
                               if (type == 2) {
+                                _accountingMode =
+                                    TransactionRecord.accountingModeSettle;
                                 _split.reset();
                                 _amountController.clear();
                                 _payerPersonUuid =
@@ -1311,7 +1382,7 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
                                         )
                                       else ...[
                                         TransactionAnimatedVisibility(
-                                          visible: _transactionType == 0,
+                                          visible: _transactionType != 2,
                                           visibleKey: 'payment-mode-panel',
                                           hiddenKey: 'payment-mode-empty',
                                           child: Padding(
@@ -1319,32 +1390,22 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
                                               bottom: AppSpace.compactInset,
                                             ),
                                             child: PaymentModePanel(
-                                              paidByPerson:
-                                                  _payerPersonUuid != null,
+                                              mode: _paymentMode,
+                                              isIncome: _transactionType == 1,
                                               description:
-                                                  _payerPersonUuid == null
-                                                  ? '谁付款 · 共同支出'
-                                                  : '谁付款 · 选择垫付成员',
-                                              onChanged: (paidByPerson) {
-                                                _setAndPersist(() {
-                                                  if (paidByPerson) {
-                                                    _payerPersonUuid ??=
-                                                        _selectedPersonIds
-                                                            .isNotEmpty
-                                                        ? _selectedPersonIds
-                                                              .first
-                                                        : activePersonIds.first;
-                                                  } else {
-                                                    _payerPersonUuid = null;
-                                                  }
-                                                });
-                                              },
+                                                  _paymentModeDescription,
+                                              onChanged: (mode) =>
+                                                  _selectPaymentMode(
+                                                    mode,
+                                                    activePersonIds,
+                                                  ),
                                             ),
                                           ),
                                         ),
                                         TransactionAnimatedVisibility(
                                           visible:
                                               _transactionType == 0 &&
+                                              !_isRecordOnly &&
                                               _payerPersonUuid != null,
                                           visibleKey: 'payer-person-panel',
                                           hiddenKey: 'payer-person-empty',
@@ -1436,7 +1497,10 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
                                                   const SizedBox(width: 8),
                                                   Expanded(
                                                     child: Text(
-                                                      _transactionType == 0
+                                                      _isRecordOnly
+                                                          ? '关联 ${personMap[activePersonIds.first]!.name} · 单人账本'
+                                                          : _transactionType ==
+                                                                0
                                                           ? '由 ${personMap[activePersonIds.first]!.name} 承担 · 单人账本'
                                                           : '由 ${personMap[activePersonIds.first]!.name} 收款 · 单人账本',
                                                       style: Theme.of(
@@ -1456,7 +1520,9 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
                                           )
                                         else ...[
                                           AppSectionHeader(
-                                            title: _transactionType == 0
+                                            title: _isRecordOnly
+                                                ? '关联成员'
+                                                : _transactionType == 0
                                                 ? '谁分摊'
                                                 : '谁收款',
                                             trailing: AppButton.text(
@@ -1498,41 +1564,46 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
                                               });
                                             },
                                           ),
-                                          TransactionSplitEditor(
-                                            selectionOrder: _selectedPersonIds
-                                                .toList(),
-                                            splitMode: _split.mode,
-                                            people: personChoices
-                                                .where(
-                                                  (person) => _selectedPersonIds
-                                                      .contains(person.id),
-                                                )
-                                                .toList(),
-                                            amounts: _split.amounts,
-                                            ratios: _split.ratios,
-                                            totalAmount: _amountValue,
-                                            currencyCode:
-                                                _selectedCurrency ?? 'CNY',
-                                            enabled: !_savingTransaction,
-                                            onModeChanged: _setSplitMode,
-                                            onAmountChanged: (id, value) =>
-                                                setState(() {
-                                                  _split.amounts[id] = value;
-                                                  _maybeFillTotalFromShares();
-                                                }),
-                                            onRatioChanged: (id, value) =>
-                                                setState(
-                                                  () =>
-                                                      _split.ratios[id] = value,
-                                                ),
-                                            errorText: _splitError,
-                                          ),
+                                          if (!_isRecordOnly)
+                                            TransactionSplitEditor(
+                                              selectionOrder: _selectedPersonIds
+                                                  .toList(),
+                                              splitMode: _split.mode,
+                                              people: personChoices
+                                                  .where(
+                                                    (person) =>
+                                                        _selectedPersonIds
+                                                            .contains(
+                                                              person.id,
+                                                            ),
+                                                  )
+                                                  .toList(),
+                                              amounts: _split.amounts,
+                                              ratios: _split.ratios,
+                                              totalAmount: _amountValue,
+                                              currencyCode:
+                                                  _selectedCurrency ?? 'CNY',
+                                              enabled: !_savingTransaction,
+                                              onModeChanged: _setSplitMode,
+                                              onAmountChanged: (id, value) =>
+                                                  setState(() {
+                                                    _split.amounts[id] = value;
+                                                    _maybeFillTotalFromShares();
+                                                  }),
+                                              onRatioChanged: (id, value) =>
+                                                  setState(
+                                                    () => _split.ratios[id] =
+                                                        value,
+                                                  ),
+                                              errorText: _splitError,
+                                            ),
                                           TransactionFieldError(
                                             message: _peopleError,
                                           ),
-                                          if (_amountController.text
-                                              .trim()
-                                              .isNotEmpty)
+                                          if (!_isRecordOnly &&
+                                              _amountController.text
+                                                  .trim()
+                                                  .isNotEmpty)
                                             TransactionSplitSummary(
                                               showAverage: !_usesCustomSplit,
                                               ledger: selectedLedger,
@@ -1607,7 +1678,11 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
                             ListTile(
                               dense: true,
                               contentPadding: EdgeInsets.zero,
-                              title: Text(record.category),
+                              title: Text(
+                                record.isRecordOnly
+                                    ? '${record.category} · 纯记账'
+                                    : record.category,
+                              ),
                               subtitle: Text(
                                 '${_recentTransactionDateTime(record.createdAt, record.datePrecision)}${record.note.isEmpty ? '' : ' · ${record.note}'}',
                                 maxLines: 1,

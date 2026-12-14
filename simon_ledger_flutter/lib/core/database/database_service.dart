@@ -1377,6 +1377,9 @@ class DatabaseService {
       ..ledgerUuid = json['ledgerUuid']?.toString() ?? ''
       ..type = (json['type'] as num?)?.toInt() ?? 0
       ..splitMode = json['splitMode']?.toString() ?? 'EQUAL'
+      ..accountingMode = TransactionRecord.normalizeAccountingMode(
+        json['accountingMode'],
+      )
       ..personShareAmounts = _doubleMap(json['personShareAmounts'])
       ..personShareRatios = _doubleMap(json['personShareRatios'])
       ..payerPersonUuid = json['payerPersonUuid']?.toString()
@@ -1423,6 +1426,7 @@ class DatabaseService {
       'ledgerUuid': transaction.ledgerUuid,
       'type': transaction.type,
       'splitMode': transaction.splitMode,
+      'accountingMode': transaction.accountingMode,
       'personShareAmounts': transaction.personShareAmounts,
       'personShareRatios': transaction.personShareRatios,
       'payerPersonUuid': transaction.payerPersonUuid,

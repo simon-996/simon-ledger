@@ -77,23 +77,27 @@ abstract final class LedgerCsvExporter {
     final converted = rate == null
         ? '—'
         : transactionAmountInCny(transaction, ledger).toStringAsFixed(2);
+    final recordOnly = transaction.isRecordOnly;
     // A malformed split must not abort the whole export; fall back to names.
     var splitShares = const <String, int>{};
-    try {
-      splitShares = splitTransactionMinorUnits(
-        transaction,
-        transaction.amount,
-        canonicalPersonUuidOf: (uuid) =>
-            canonicalPersonUuidFor(peopleMap[uuid], uuid),
-      );
-    } on FormatException {
-      splitShares = const <String, int>{};
+    if (!recordOnly) {
+      try {
+        splitShares = splitTransactionMinorUnits(
+          transaction,
+          transaction.amount,
+          canonicalPersonUuidOf: (uuid) =>
+              canonicalPersonUuidFor(peopleMap[uuid], uuid),
+        );
+      } on FormatException {
+        splitShares = const <String, int>{};
+      }
     }
     final participants = <String>[];
     for (final uuid in transaction.personUuids) {
       final name = peopleMap[uuid]?.name ?? '未知成员';
       final share = splitShares[uuid];
-      if (share == null) {
+      // Record-only rows list who the entry belongs to, never a made-up split.
+      if (recordOnly || share == null) {
         participants.add(name);
       } else {
         participants.add('$name ${(share / 100).toStringAsFixed(2)} $currency');
@@ -102,14 +106,18 @@ abstract final class LedgerCsvExporter {
     final payer = transaction.payerPersonUuid == null
         ? null
         : peopleMap[transaction.payerPersonUuid!]?.name ?? '未知成员';
-    final paymentMethod = transaction.type == 2
+    final paymentMethod = recordOnly
+        ? '纯记账'
+        : transaction.type == 2
         ? '结清'
         : transaction.type == 1
         ? '收入'
         : payer == null
         ? '共同钱包'
         : '个人垫付';
-    final splitMode = transaction.type == 2
+    final splitMode = recordOnly
+        ? '—'
+        : transaction.type == 2
         ? '—'
         : switch (transaction.splitMode) {
             'EXACT' => '按金额',

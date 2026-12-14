@@ -14,6 +14,27 @@ class TransactionRecord {
   // Type: 0 expense, 1 income, 2 settlement.
   int type = 0;
   String splitMode = 'EQUAL';
+
+  /// Whether this row takes part in settlement. [accountingModeRecordOnly] rows
+  /// still count towards the ledger's expense/income totals and category stats,
+  /// but never move member balances, shared-wallet debt or pairwise settlements.
+  static const accountingModeSettle = 'SETTLE';
+  static const accountingModeRecordOnly = 'RECORD_ONLY';
+
+  String accountingMode = accountingModeSettle;
+
+  bool get isRecordOnly => accountingMode == accountingModeRecordOnly;
+
+  /// Legacy rows, draft files and old backups carry no mode and must keep
+  /// settling exactly as before.
+  static String normalizeAccountingMode(Object? value) {
+    final normalized = value?.toString().trim().toUpperCase();
+    if (normalized == null || normalized.isEmpty) return accountingModeSettle;
+    return normalized == accountingModeRecordOnly
+        ? accountingModeRecordOnly
+        : accountingModeSettle;
+  }
+
   Map<String, double>? personShareAmounts;
   Map<String, double>? personShareRatios;
 

@@ -342,7 +342,9 @@ class RemoteTransactionRepository implements TransactionRepository {
     final remoteLedgerUuid = await _identityResolver.resolveLedgerUuid(
       transaction.ledgerUuid,
     );
-    final remotePayerPersonUuid = transaction.payerPersonUuid == null
+    final recordOnly = transaction.isRecordOnly;
+    final remotePayerPersonUuid =
+        recordOnly || transaction.payerPersonUuid == null
         ? null
         : await _identityResolver.resolvePersonUuid(
             transaction.payerPersonUuid!,
@@ -355,24 +357,29 @@ class RemoteTransactionRepository implements TransactionRepository {
         if (i < remotePersonUuids.length)
           transaction.personUuids[i]: remotePersonUuids[i],
     };
-    final personShares = transaction.personUuids
-        .map((uuid) {
-          final remoteUuid = remoteByLocal[uuid] ?? uuid;
-          final amount = transaction.personShareAmounts?[uuid];
-          final ratio = transaction.personShareRatios?[uuid];
-          if (amount == null && ratio == null) return null;
-          return <String, dynamic>{
-            'personUuid': remoteUuid,
-            'shareAmount': amount,
-            'shareRatio': ratio,
-          };
-        })
-        .whereType<Map<String, dynamic>>()
-        .toList();
+    // Record-only rows never derive per-person amounts, so stale local shares
+    // must not be sent even if an older draft carried them.
+    final personShares = recordOnly
+        ? const <Map<String, dynamic>>[]
+        : transaction.personUuids
+              .map((uuid) {
+                final remoteUuid = remoteByLocal[uuid] ?? uuid;
+                final amount = transaction.personShareAmounts?[uuid];
+                final ratio = transaction.personShareRatios?[uuid];
+                if (amount == null && ratio == null) return null;
+                return <String, dynamic>{
+                  'personUuid': remoteUuid,
+                  'shareAmount': amount,
+                  'shareRatio': ratio,
+                };
+              })
+              .whereType<Map<String, dynamic>>()
+              .toList();
     final data = {
       'type': transaction.type,
       'payerPersonUuid': remotePayerPersonUuid,
-      'splitMode': transaction.splitMode,
+      'splitMode': recordOnly ? 'EQUAL' : transaction.splitMode,
+      'accountingMode': transaction.accountingMode,
       'personShares': personShares,
       'amount': transaction.amount,
       'currencyCode': transaction.currencyCode,
@@ -648,6 +655,7 @@ class RemoteTransactionRepository implements TransactionRepository {
           ..amount = cached.amount
           ..type = cached.type
           ..splitMode = cached.splitMode
+          ..accountingMode = cached.accountingMode
           ..personShareAmounts = Map.of(cached.personShareAmounts ?? {})
           ..personShareRatios = Map.of(cached.personShareRatios ?? {})
           ..payerPersonUuid = cached.payerPersonUuid
@@ -683,6 +691,7 @@ class RemoteTransactionRepository implements TransactionRepository {
       left.amount == right.amount &&
       left.type == right.type &&
       left.splitMode == right.splitMode &&
+      left.accountingMode == right.accountingMode &&
       _sameShares(left.personShareAmounts, right.personShareAmounts) &&
       _sameShares(left.personShareRatios, right.personShareRatios) &&
       left.payerPersonUuid == right.payerPersonUuid &&
@@ -773,6 +782,9 @@ class RemoteTransactionRepository implements TransactionRepository {
       ..ledgerUuid = map['ledgerUuid'].toString()
       ..type = (map['type'] as num?)?.toInt() ?? 0
       ..splitMode = map['splitMode']?.toString() ?? 'EQUAL'
+      ..accountingMode = TransactionRecord.normalizeAccountingMode(
+        map['accountingMode'],
+      )
       ..personShareAmounts = _shareValues(map['personShares'], 'shareAmount')
       ..personShareRatios = _shareValues(map['personShares'], 'shareRatio')
       ..payerPersonUuid = map['payerPersonUuid']?.toString()

@@ -104,6 +104,10 @@ void main() {
       codec.transactionSnapshot(transaction)['clientOperationId'],
       'operation-1',
     );
+    expect(
+      codec.transactionSnapshot(transaction)['accountingMode'],
+      TransactionRecord.accountingModeSettle,
+    );
   });
 
   test('request maps expose only the fields accepted by each update API', () {
@@ -544,6 +548,7 @@ void main() {
         10,
       );
       expect(payload['splitMode'], 'EXACT');
+      expect(payload['accountingMode'], TransactionRecord.accountingModeSettle);
       expect(payload['personShares'], [
         {'personUuid': 'person-local-1', 'shareAmount': 30.0},
         {'personUuid': 'person-local-2', 'shareAmount': 69.5},
@@ -608,6 +613,96 @@ void main() {
       expect(
         all.singleWhere((item) => item.uuid == 'transaction-local').isDeleted,
         isTrue,
+      );
+    },
+  );
+
+  test(
+    'record-only conflicts keep the mode and reject settlement payloads',
+    () async {
+      await database.savePerson(
+        Person()
+          ..uuid = 'person-local-1'
+          ..syncedRemoteUuid = 'person-remote-1'
+          ..name = '甲',
+      );
+      await database.saveTransaction(
+        TransactionRecord()
+          ..uuid = 'transaction-remote'
+          ..ledgerUuid = 'ledger-local'
+          ..clientOperationId = 'operation-2'
+          ..type = 0
+          ..accountingMode = TransactionRecord.accountingModeRecordOnly
+          ..amount = 50
+          ..currencyCode = 'CNY'
+          ..category = '餐饮'
+          ..note = ''
+          ..personUuids = ['person-local-1']
+          ..createdAt = DateTime(2026, 8, 27)
+          ..pendingSync = true,
+      );
+
+      await codec.applyRemote(
+        _record(
+          entityType: ConflictEntityType.transaction,
+          ledgerUuid: 'ledger-local',
+          localUuid: 'transaction-remote',
+          remoteUuid: 'transaction-remote',
+          remoteVersion: 3,
+          remoteSnapshot: const {
+            'uuid': 'transaction-remote',
+            'type': 0,
+            'amount': 60,
+            'currencyCode': 'CNY',
+            'category': '餐饮',
+            'accountingMode': 'RECORD_ONLY',
+            'happenedAt': '2026-08-27T00:00:00.000',
+            'personUuids': ['person-remote-1'],
+            'version': 3,
+          },
+        ),
+      );
+
+      final saved = (await database.getTransactionsForLedger(
+        'ledger-local',
+      )).single;
+      expect(saved.accountingMode, TransactionRecord.accountingModeRecordOnly);
+      expect(saved.payerPersonUuid, isNull);
+      expect(saved.personShareAmounts, isNull);
+      expect(
+        codec.requestData(
+          _record(
+            entityType: ConflictEntityType.transaction,
+            localSnapshot: codec.transactionSnapshot(saved),
+          ),
+          4,
+        )['accountingMode'],
+        TransactionRecord.accountingModeRecordOnly,
+      );
+
+      await expectLater(
+        codec.applyRemote(
+          _record(
+            entityType: ConflictEntityType.transaction,
+            ledgerUuid: 'ledger-local',
+            localUuid: 'transaction-remote',
+            remoteUuid: 'transaction-remote',
+            remoteVersion: 4,
+            remoteSnapshot: const {
+              'uuid': 'transaction-remote',
+              'type': 0,
+              'amount': 60,
+              'currencyCode': 'CNY',
+              'category': '餐饮',
+              'accountingMode': 'RECORD_ONLY',
+              'payerPersonUuid': 'person-remote-1',
+              'happenedAt': '2026-08-27T00:00:00.000',
+              'personUuids': ['person-remote-1'],
+              'version': 4,
+            },
+          ),
+        ),
+        throwsFormatException,
       );
     },
   );

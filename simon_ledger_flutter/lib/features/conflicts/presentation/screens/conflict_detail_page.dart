@@ -728,6 +728,7 @@ List<_FieldDescriptor> _descriptors(ConflictEntityType type) {
       _FieldDescriptor('payerPersonUuid', '付款人'),
       _FieldDescriptor('personUuids', '分摊对象'),
       _FieldDescriptor('splitMode', '分摊方式'),
+      _FieldDescriptor('accountingMode', '记账模式'),
       _FieldDescriptor('personShares', '分摊明细'),
       _FieldDescriptor('note', '备注'),
       _FieldDescriptor('deleted', '删除状态'),
@@ -805,6 +806,11 @@ String _displayValue(
       'EQUAL' => '均摊',
       _ => '未知方式',
     };
+  }
+  if (key == 'accountingMode') {
+    return value.toString().trim().toUpperCase() == 'RECORD_ONLY'
+        ? '纯记账（不参与结算）'
+        : '参与结算';
   }
   if (key == 'personShares' && value is List) {
     final details = <String>[];

@@ -1407,6 +1407,7 @@ class _LedgerDashboardPageState extends ConsumerState<LedgerDashboardPage> {
                                                 ),
                                             isExpense: t.type == 0,
                                             transactionType: t.type,
+                                            tag: t.isRecordOnly ? '纯记账' : null,
                                             syncStatus: _syncStatusFor(t),
                                             syncError: t.syncError,
                                             onLongPress: null,

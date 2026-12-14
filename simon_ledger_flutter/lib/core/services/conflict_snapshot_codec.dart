@@ -82,6 +82,7 @@ class ConflictSnapshotCodec {
       'type': value.type,
       'payerPersonUuid': value.payerPersonUuid,
       'splitMode': value.splitMode,
+      'accountingMode': value.accountingMode,
       if (value.splitMode != 'EQUAL')
         'personShares': [
           for (final uuid in value.personUuids)
@@ -143,6 +144,8 @@ class ConflictSnapshotCodec {
         'payerPersonUuid': snapshot['payerPersonUuid'],
         if (snapshot.containsKey('splitMode'))
           'splitMode': snapshot['splitMode'],
+        if (snapshot.containsKey('accountingMode'))
+          'accountingMode': snapshot['accountingMode'],
         if (snapshot.containsKey('personShares'))
           'personShares': snapshot['personShares'],
         'amount': snapshot['amount'],
@@ -391,6 +394,19 @@ class ConflictSnapshotCodec {
     if (mode != 'EQUAL' && mode != 'SHARES' && mode != 'EXACT') {
       throw const FormatException('无法识别云端分摊方式');
     }
+    final accountingMode = TransactionRecord.normalizeAccountingMode(
+      snapshot['accountingMode'],
+    );
+    if (accountingMode == TransactionRecord.accountingModeRecordOnly) {
+      // A record-only row can never carry settlement data; accepting it would
+      // hide the mismatch and later charge the wrong people.
+      if (mode != 'EQUAL' ||
+          remotePayerUuid != null ||
+          (snapshot['personShares'] is List &&
+              (snapshot['personShares'] as List).isNotEmpty)) {
+        throw const FormatException('云端纯记账流水包含结算数据');
+      }
+    }
     final amounts = <String, double>{};
     final ratios = <String, double>{};
     if (mode != 'EQUAL') {
@@ -441,6 +457,7 @@ class ConflictSnapshotCodec {
       ..type = _integer(snapshot['type'], transaction.type)
       ..payerPersonUuid = localPayerUuid
       ..splitMode = mode as String
+      ..accountingMode = accountingMode
       ..personShareAmounts = amounts.isEmpty ? null : amounts
       ..personShareRatios = ratios.isEmpty ? null : ratios
       ..amount = _double(snapshot['amount'], transaction.amount)
@@ -486,6 +503,7 @@ class ConflictSnapshotCodec {
       ..ledgerUuid = source.ledgerUuid
       ..type = source.type
       ..splitMode = source.splitMode
+      ..accountingMode = source.accountingMode
       ..personShareAmounts = source.personShareAmounts == null
           ? null
           : Map<String, double>.from(source.personShareAmounts!)

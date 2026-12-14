@@ -75,10 +75,13 @@ class _TransactionDetailSheetState
             (ownsTransaction || pendingOwnTransaction));
 
     final personMap = peopleByUuid(peoplePool);
+    final recordOnly = transaction.isRecordOnly;
     var shares = <String, int>{};
     String? splitError;
     try {
-      if (transaction.type == 2) {
+      if (recordOnly) {
+        shares = const {};
+      } else if (transaction.type == 2) {
         final recipient = transaction.personUuids.isEmpty
             ? null
             : transaction.personUuids.first;
@@ -285,13 +288,46 @@ class _TransactionDetailSheetState
                               ),
                               _buildDetailRow(
                                 context,
-                                payer == null
+                                recordOnly
+                                    ? Icons.receipt_long_outlined
+                                    : payer == null
                                     ? Icons.account_balance_wallet_outlined
                                     : Icons.person_outline_rounded,
                                 '支出方式',
-                                payer == null
+                                recordOnly
+                                    ? '纯记账'
+                                    : payer == null
                                     ? '共同支出'
                                     : '${payer.avatar} ${payer.name} 垫付',
+                              ),
+                            ],
+                            if (transaction.type == 1 && recordOnly) ...[
+                              const Padding(
+                                padding: EdgeInsets.symmetric(
+                                  vertical: AppSpace.compactInset,
+                                ),
+                                child: Divider(height: 1),
+                              ),
+                              _buildDetailRow(
+                                context,
+                                Icons.receipt_long_outlined,
+                                '收入方式',
+                                '纯记账',
+                              ),
+                            ],
+                            if (recordOnly) ...[
+                              const Padding(
+                                padding: EdgeInsets.symmetric(
+                                  vertical: AppSpace.compactInset,
+                                ),
+                                child: Divider(height: 1),
+                              ),
+                              _buildDetailRow(
+                                context,
+                                Icons.info_outline_rounded,
+                                '统计口径',
+                                '计入总${transaction.type == 1 ? '收入' : '支出'}与分类统计，'
+                                    '不参与成员余额与共同钱包',
                               ),
                             ],
                             if (transaction.type == 2) ...[
@@ -347,6 +383,8 @@ class _TransactionDetailSheetState
                             ? '收款方 · 共同钱包'
                             : transaction.type == 2
                             ? '收款人 (${transaction.personUuids.length}人)'
+                            : recordOnly
+                            ? '关联成员 (${transaction.personUuids.length}人)'
                             : '参与人 (${transaction.personUuids.length}人)'
                                   '${transaction.splitMode == 'EXACT'
                                       ? ' · 按金额分摊'
@@ -387,19 +425,22 @@ class _TransactionDetailSheetState
                                   ),
                                 ),
                                 const SizedBox(width: 12),
-                                Text(
-                                  formatMoney(
-                                    transaction.currencyCode,
-                                    shares[pid] == null
-                                        ? double.nan
-                                        : shares[pid]! / 100,
+                                if (!recordOnly)
+                                  Text(
+                                    formatMoney(
+                                      transaction.currencyCode,
+                                      shares[pid] == null
+                                          ? double.nan
+                                          : shares[pid]! / 100,
+                                    ),
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleSmall
+                                        ?.copyWith(
+                                          color: accent,
+                                          fontWeight: FontWeight.w600,
+                                        ),
                                   ),
-                                  style: Theme.of(context).textTheme.titleSmall
-                                      ?.copyWith(
-                                        color: accent,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                ),
                               ],
                             ),
                           ),

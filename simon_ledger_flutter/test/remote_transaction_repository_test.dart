@@ -448,37 +448,40 @@ void main() {
       },
     );
 
-    test('syncs a wallet settlement without adding a member recipient', () async {
-      SharedPreferences.setMockInitialValues({});
-      final api = _MappedTransactionApiClient();
-      final db = DatabaseService();
-      final repo = RemoteTransactionRepository(apiClient: api, database: db);
-      await db.savePerson(
-        Person()
-          ..uuid = 'local-person'
-          ..syncedRemoteUuid = _remotePersonUuid
-          ..name = '本人',
-      );
-      await db.saveTransaction(
-        _transaction()
-          ..type = 2
-          ..category = '归还共同钱包'
-          ..payerPersonUuid = 'local-person'
-          ..personUuids = []
-          ..pendingSync = true,
-      );
-      await repo.syncPendingTransactions('ledger-1');
-      expect(api.postedData?['type'], 2);
-      expect(api.postedData?['category'], '归还共同钱包');
-      expect(api.postedData?['payerPersonUuid'], _remotePersonUuid);
-      expect(api.postedData?['personUuids'], isEmpty);
-      expect(api.postedData?['personShares'], isEmpty);
-      final cached = (await db.getTransactionsForLedger('ledger-1')).single;
-      expect(cached.isWalletSettlement, isTrue);
-      expect(cached.payerPersonUuid, _remotePersonUuid);
-      expect(cached.amount, _transaction().amount);
-      expect(cached.pendingSync, isFalse);
-    });
+    test(
+      'syncs a wallet settlement without adding a member recipient',
+      () async {
+        SharedPreferences.setMockInitialValues({});
+        final api = _MappedTransactionApiClient();
+        final db = DatabaseService();
+        final repo = RemoteTransactionRepository(apiClient: api, database: db);
+        await db.savePerson(
+          Person()
+            ..uuid = 'local-person'
+            ..syncedRemoteUuid = _remotePersonUuid
+            ..name = '本人',
+        );
+        await db.saveTransaction(
+          _transaction()
+            ..type = 2
+            ..category = '归还共同钱包'
+            ..payerPersonUuid = 'local-person'
+            ..personUuids = []
+            ..pendingSync = true,
+        );
+        await repo.syncPendingTransactions('ledger-1');
+        expect(api.postedData?['type'], 2);
+        expect(api.postedData?['category'], '归还共同钱包');
+        expect(api.postedData?['payerPersonUuid'], _remotePersonUuid);
+        expect(api.postedData?['personUuids'], isEmpty);
+        expect(api.postedData?['personShares'], isEmpty);
+        final cached = (await db.getTransactionsForLedger('ledger-1')).single;
+        expect(cached.isWalletSettlement, isTrue);
+        expect(cached.payerPersonUuid, _remotePersonUuid);
+        expect(cached.amount, _transaction().amount);
+        expect(cached.pendingSync, isFalse);
+      },
+    );
 
     test('reads split mode and stored shares from the API response', () async {
       SharedPreferences.setMockInitialValues({});
@@ -528,6 +531,78 @@ void main() {
         'person-1': 6667,
         'person-2': 3333,
       });
+    });
+
+    test('reads and uploads record-only accounting mode', () async {
+      SharedPreferences.setMockInitialValues({});
+      final apiClient = _FakeApiClient([
+        {
+          'page': 1,
+          'pageSize': 100,
+          'total': 1,
+          'records': [
+            {
+              ..._transactionJson('record-only-tx'),
+              'payerPersonUuid': null,
+              'accountingMode': 'RECORD_ONLY',
+            },
+          ],
+        },
+      ]);
+      final repository = RemoteTransactionRepository(
+        apiClient: apiClient,
+        database: DatabaseService(),
+      );
+
+      final transaction = (await repository.getTransactionsForLedger(
+        'ledger-1',
+      )).single;
+
+      expect(
+        transaction.accountingMode,
+        TransactionRecord.accountingModeRecordOnly,
+      );
+      expect(transaction.isRecordOnly, isTrue);
+      expect(transaction.payerPersonUuid, isNull);
+
+      final uploadApi = _MappedTransactionApiClient();
+      final database = DatabaseService();
+      final uploader = RemoteTransactionRepository(
+        apiClient: uploadApi,
+        database: database,
+      );
+      await database.saveLedger(
+        Ledger()
+          ..uuid = 'local-ledger'
+          ..syncedRemoteUuid = _remoteLedgerUuid
+          ..name = '离线账本'
+          ..baseCurrencyCode = 'CNY',
+      );
+      await database.savePerson(
+        Person()
+          ..uuid = 'local-person'
+          ..syncedRemoteUuid = _remotePersonUuid
+          ..name = '本人',
+      );
+      await database.saveTransaction(
+        _transaction()
+          ..uuid = 'local-record-only'
+          ..ledgerUuid = 'local-ledger'
+          ..payerPersonUuid = null
+          ..accountingMode = TransactionRecord.accountingModeRecordOnly
+          ..personUuids = ['local-person']
+          ..pendingSync = true,
+      );
+
+      await uploader.syncPendingTransactions('local-ledger');
+
+      expect(
+        uploadApi.postedData?['accountingMode'],
+        TransactionRecord.accountingModeRecordOnly,
+      );
+      expect(uploadApi.postedData?['payerPersonUuid'], isNull);
+      expect(uploadApi.postedData?['splitMode'], 'EQUAL');
+      expect(uploadApi.postedData?['personShares'], isEmpty);
     });
 
     test(

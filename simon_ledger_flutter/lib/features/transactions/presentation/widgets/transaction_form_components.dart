@@ -157,48 +157,61 @@ class _TransactionTypeButton extends StatelessWidget {
   }
 }
 
+/// How the bookkeeping form treats a row: spending from the shared pool, paid
+/// by one member, or kept in the ledger totals without touching settlement.
+enum TransactionPaymentMode { shared, advance, recordOnly }
+
 class PaymentModePanel extends StatelessWidget {
   const PaymentModePanel({
     super.key,
-    required this.paidByPerson,
+    required this.mode,
+    this.isIncome = false,
     required this.description,
     required this.onChanged,
   });
 
-  final bool paidByPerson;
+  final TransactionPaymentMode mode;
+  final bool isIncome;
   final String description;
-  final ValueChanged<bool> onChanged;
+  final ValueChanged<TransactionPaymentMode> onChanged;
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final options = <Widget>[
+      _PaymentModeOption(
+        selected: mode == TransactionPaymentMode.shared,
+        icon: Icons.account_balance_wallet_outlined,
+        label: isIncome ? '共同收入' : '共同支出',
+        dense: !isIncome,
+        onTap: () => onChanged(TransactionPaymentMode.shared),
+      ),
+      if (!isIncome)
+        _PaymentModeOption(
+          selected: mode == TransactionPaymentMode.advance,
+          icon: Icons.person_outline_rounded,
+          label: '个人垫付',
+          dense: true,
+          onTap: () => onChanged(TransactionPaymentMode.advance),
+        ),
+      _PaymentModeOption(
+        selected: mode == TransactionPaymentMode.recordOnly,
+        icon: Icons.receipt_long_outlined,
+        label: '纯记账',
+        dense: !isIncome,
+        onTap: () => onChanged(TransactionPaymentMode.recordOnly),
+      ),
+    ];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Row(
           children: [
-            Expanded(
-              child: _PaymentModeOption(
-                selected: !paidByPerson,
-                icon: Icons.account_balance_wallet_outlined,
-                label: '共同支出',
-                onTap: () {
-                  if (paidByPerson) onChanged(false);
-                },
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: _PaymentModeOption(
-                selected: paidByPerson,
-                icon: Icons.person_outline_rounded,
-                label: '个人垫付',
-                onTap: () {
-                  if (!paidByPerson) onChanged(true);
-                },
-              ),
-            ),
+            for (var index = 0; index < options.length; index++) ...[
+              if (index > 0) const SizedBox(width: 6),
+              Expanded(child: options[index]),
+            ],
           ],
         ),
         const SizedBox(height: 10),
@@ -223,12 +236,14 @@ class _PaymentModeOption extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.onTap,
+    this.dense = false,
   });
 
   final bool selected;
   final IconData icon;
   final String label;
   final VoidCallback onTap;
+  final bool dense;
 
   @override
   Widget build(BuildContext context) {
@@ -273,23 +288,31 @@ class _PaymentModeOption extends StatelessWidget {
           borderRadius: AppBorderRadius.sm,
           clipBehavior: Clip.antiAlias,
           child: InkWell(
-            onTap: onTap,
+            onTap: selected ? null : onTap,
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(icon, size: 18, color: selected ? accent : mutedColor),
-                const SizedBox(width: 7),
+                Icon(
+                  icon,
+                  size: dense ? 17 : 18,
+                  color: selected ? accent : mutedColor,
+                ),
+                SizedBox(width: dense ? AppSpace.xs : 7),
                 Flexible(
                   child: Text(
                     label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                      color: selected ? accent : mutedColor,
-                      fontWeight: selected
-                          ? AppTheme.emphasisWeight
-                          : FontWeight.w500,
-                    ),
+                    style:
+                        (dense
+                                ? Theme.of(context).textTheme.labelMedium
+                                : Theme.of(context).textTheme.labelLarge)
+                            ?.copyWith(
+                              color: selected ? accent : mutedColor,
+                              fontWeight: selected
+                                  ? AppTheme.emphasisWeight
+                                  : FontWeight.w500,
+                            ),
                   ),
                 ),
               ],

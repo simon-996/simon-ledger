@@ -1643,6 +1643,7 @@ class AppTransactionTile extends StatelessWidget {
     this.syncStatus,
     this.syncError,
     this.compactSyncStatus = false,
+    this.tag,
     this.onTap,
     this.onLongPress,
   });
@@ -1662,6 +1663,9 @@ class AppTransactionTile extends StatelessWidget {
   final TransactionSyncStatus? syncStatus;
   final String? syncError;
   final bool compactSyncStatus;
+
+  /// Short neutral marker rendered next to the category, e.g. 「纯记账」.
+  final String? tag;
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
 
@@ -1685,6 +1689,26 @@ class AppTransactionTile extends StatelessWidget {
                 style: Theme.of(context).textTheme.titleSmall,
               ),
             ),
+            if (tag != null && tag!.isNotEmpty) ...[
+              const SizedBox(width: 6),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpace.xs,
+                  vertical: AppSpace.xxs,
+                ),
+                decoration: BoxDecoration(
+                  color: colorScheme.secondaryContainer,
+                  borderRadius: AppBorderRadius.xs,
+                ),
+                child: Text(
+                  tag!,
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: colorScheme.onSecondaryContainer,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
             if (people.isNotEmpty) ...[
               const SizedBox(width: 8),
               Flexible(

@@ -139,4 +139,65 @@ void main() {
     expect(find.textContaining('筛选：本月'), findsOneWidget);
     expect(find.textContaining('1 USD = 7.20 CNY'), findsOneWidget);
   });
+
+  testWidgets('record-only rows keep totals but skip settlement', (
+    tester,
+  ) async {
+    final ledger = Ledger()
+      ..uuid = 'ledger-record-only'
+      ..name = '只记一笔'
+      ..baseCurrencyCode = 'CNY'
+      ..personUuids = ['person-a', 'person-b'];
+    final people = [
+      Person()
+        ..uuid = 'person-a'
+        ..name = '阿甲'
+        ..avatar = '🙂',
+      Person()
+        ..uuid = 'person-b'
+        ..name = '阿乙'
+        ..avatar = '😎',
+    ];
+    final transaction = TransactionRecord()
+      ..uuid = 'tx-record-only'
+      ..ledgerUuid = ledger.uuid
+      ..type = 0
+      ..accountingMode = TransactionRecord.accountingModeRecordOnly
+      ..amount = 66
+      ..currencyCode = 'CNY'
+      ..category = '房租'
+      ..note = ''
+      ..personUuids = ['person-a', 'person-b']
+      ..createdAt = DateTime(2026, 6, 4, 10);
+
+    await tester.binding.setSurfaceSize(const Size(420, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: Center(
+              child: SizedBox(
+                width: 400,
+                child: ShareLedgerImageWidget(
+                  ledger: ledger,
+                  transactions: [transaction],
+                  peoplePool: people,
+                  pageIndex: 1,
+                  totalPages: 1,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('纯记账'), findsOneWidget);
+    expect(find.text('66.00'), findsWidgets);
+    expect(find.textContaining('代付结算'), findsNothing);
+  });
 }

@@ -88,6 +88,63 @@ void main() {
     expect(transaction.amount, 12.34);
   });
 
+  testWidgets(
+    'record-only edit hides payer and custom split but keeps people',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final database = DatabaseService();
+      final ledger = await _saveLedgerFixture(database);
+      final transaction = _transactionFixture(ledger)
+        ..payerPersonUuid = 'person-1';
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            databaseProvider.overrideWithValue(database),
+            authTokenProvider.overrideWith((ref) async => null),
+          ],
+          child: MaterialApp(
+            home: Scaffold(
+              body: EditTransactionSheet(
+                transaction: transaction,
+                ledger: ledger,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('谁付款'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('payment-mode-option-纯记账')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('谁付款'), findsNothing);
+      expect(find.text('均摊'), findsNothing);
+      expect(find.text('按金额'), findsNothing);
+      expect(find.text('按份数'), findsNothing);
+      expect(find.text('关联成员'), findsOneWidget);
+      expect(find.text('计入总支出与分类统计，不参与成员余额、共同钱包与结清计算'), findsOneWidget);
+
+      await tester.ensureVisible(find.text('保存修改'));
+      await tester.tap(find.text('保存修改'));
+      await tester.pumpAndSettle();
+
+      expect(
+        transaction.accountingMode,
+        TransactionRecord.accountingModeRecordOnly,
+      );
+      expect(transaction.payerPersonUuid, isNull);
+      expect(transaction.splitMode, 'EQUAL');
+      expect(transaction.personShareAmounts, isNull);
+      expect(transaction.personShareRatios, isNull);
+      expect(transaction.personUuids, ['person-1']);
+    },
+  );
+
   testWidgets('edit transaction bottom sheet keeps height while type changes', (
     tester,
   ) async {

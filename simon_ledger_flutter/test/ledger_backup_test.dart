@@ -181,6 +181,61 @@ void main() {
   );
 
   test(
+    'record-only rows round trip and reject hidden settlement data',
+    () async {
+      for (final id in ['a', 'b']) {
+        await db.savePerson(
+          Person()
+            ..uuid = id
+            ..name = id,
+        );
+      }
+      final row = TransactionRecord()
+        ..uuid = 'record-only'
+        ..ledgerUuid = 'book'
+        ..type = 0
+        ..accountingMode = TransactionRecord.accountingModeRecordOnly
+        ..amount = 100
+        ..currencyCode = 'USD'
+        ..personUuids = ['a', 'b']
+        ..category = '餐饮'
+        ..note = '只记账'
+        ..createdAt = DateTime(2026, 7, 1);
+      await db.saveTransaction(row);
+      final backup = LedgerBackup(db);
+      final data = await backup.exportBytes();
+      expect(utf8.decode(data), contains('RECORD_ONLY'));
+
+      await backup.restore(backup.preview(data));
+      final books = await db.getAllLedgers();
+      final copy = books.singleWhere((b) => b.uuid != 'book');
+      final restored = (await db.getTransactionsForLedger(copy.uuid)).single;
+      expect(
+        restored.accountingMode,
+        TransactionRecord.accountingModeRecordOnly,
+      );
+      expect(restored.payerPersonUuid, isNull);
+      expect(restored.personShareAmounts, isNull);
+
+      await db.saveTransaction(
+        TransactionRecord()
+          ..uuid = 'bad-record-only'
+          ..ledgerUuid = 'book'
+          ..type = 0
+          ..accountingMode = TransactionRecord.accountingModeRecordOnly
+          ..payerPersonUuid = 'a'
+          ..amount = 10
+          ..currencyCode = 'USD'
+          ..personUuids = ['a']
+          ..category = '餐饮'
+          ..note = ''
+          ..createdAt = DateTime(2026, 7, 2),
+      );
+      await expectLater(backup.exportBytes(), throwsFormatException);
+    },
+  );
+
+  test(
     'bad checksum, oversized and malformed files cannot modify ledgers',
     () async {
       final backup = LedgerBackup(db);

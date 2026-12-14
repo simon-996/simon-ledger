@@ -40,6 +40,7 @@ class _EditTransactionSheetState extends ConsumerState<EditTransactionSheet> {
   late String _selectedCategory;
   late String _selectedCurrency;
   String? _payerPersonUuid;
+  late String _accountingMode;
   final _split = TransactionSplitDraft();
   final Set<String> _selectedPersonIds = {};
   bool _saving = false;
@@ -56,9 +57,31 @@ class _EditTransactionSheetState extends ConsumerState<EditTransactionSheet> {
     return _validationActive ? transactionAmountError(amount) : null;
   }
 
+  bool get _isRecordOnly =>
+      _accountingMode == TransactionRecord.accountingModeRecordOnly;
+
+  TransactionPaymentMode get _paymentMode {
+    if (_isRecordOnly) return TransactionPaymentMode.recordOnly;
+    if (_transactionType == 0 && _payerPersonUuid != null) {
+      return TransactionPaymentMode.advance;
+    }
+    return TransactionPaymentMode.shared;
+  }
+
+  String get _paymentModeDescription {
+    if (_isRecordOnly) {
+      return '计入${_transactionType == 1 ? '总收入' : '总支出'}与分类统计，'
+          '不参与成员余额、共同钱包与结清计算';
+    }
+    if (_transactionType == 1) return '计入总收入与共同钱包，参与成员结算';
+    return _payerPersonUuid == null ? '谁付款 · 共同支出' : '谁付款 · 选择垫付成员';
+  }
+
   String? get _peopleError {
     if (!_validationActive) return null;
-    if (_selectedPersonIds.isEmpty) return '请至少选择一个参与人员';
+    if (_selectedPersonIds.isEmpty) {
+      return _isRecordOnly ? '请至少选择一个关联人员' : '请至少选择一个参与人员';
+    }
     final people = ref
         .read(
           personProvider(includeDeleted: true, ledgerUuid: widget.ledger.uuid),
@@ -78,7 +101,9 @@ class _EditTransactionSheetState extends ConsumerState<EditTransactionSheet> {
       _validationActive && _selectedCategory.trim().isEmpty ? '请选择分类' : null;
 
   bool get _usesCustomSplit =>
-      _split.mode != 'EQUAL' && _selectedPersonIds.length >= 2;
+      !_isRecordOnly &&
+      _split.mode != 'EQUAL' &&
+      _selectedPersonIds.length >= 2;
 
   String? get _splitError => _usesCustomSplit
       ? _split.error(
@@ -133,6 +158,7 @@ class _EditTransactionSheetState extends ConsumerState<EditTransactionSheet> {
     _transactionType = widget.transaction.type == 1 ? 1 : 0;
     _selectedCurrency = widget.transaction.currencyCode.trim().toUpperCase();
     _payerPersonUuid = widget.transaction.payerPersonUuid;
+    _accountingMode = widget.transaction.accountingMode;
     _selectedCategory = _categoryOrDefault(widget.transaction.category);
     _selectedPersonIds.addAll(widget.transaction.personUuids);
     _split.restore(widget.transaction);
@@ -197,10 +223,39 @@ class _EditTransactionSheetState extends ConsumerState<EditTransactionSheet> {
     if (_transactionType == type) return;
     setState(() {
       _transactionType = type;
-      if (_transactionType == 1) {
+      if (type == 2) {
+        _accountingMode = TransactionRecord.accountingModeSettle;
+        _split.reset();
+      }
+      if (_transactionType == 1 || _isRecordOnly) {
         _payerPersonUuid = null;
       }
       _selectedCategory = _currentCategories.first;
+    });
+  }
+
+  void _selectPaymentMode(
+    TransactionPaymentMode mode,
+    List<String> visiblePersonIds,
+  ) {
+    final leavingRecordOnly =
+        _isRecordOnly && mode != TransactionPaymentMode.recordOnly;
+    setState(() {
+      switch (mode) {
+        case TransactionPaymentMode.recordOnly:
+          _accountingMode = TransactionRecord.accountingModeRecordOnly;
+          _payerPersonUuid = null;
+          _split.reset();
+        case TransactionPaymentMode.shared:
+          _accountingMode = TransactionRecord.accountingModeSettle;
+          _payerPersonUuid = null;
+          if (leavingRecordOnly) _split.reset();
+        case TransactionPaymentMode.advance:
+          _accountingMode = TransactionRecord.accountingModeSettle;
+          _payerPersonUuid ??=
+              _selectedPersonIds.firstOrNull ?? visiblePersonIds.firstOrNull;
+          if (leavingRecordOnly) _split.reset();
+      }
     });
   }
 
@@ -247,6 +302,7 @@ class _EditTransactionSheetState extends ConsumerState<EditTransactionSheet> {
     final oldCurrencyCode = widget.transaction.currencyCode;
     final oldType = widget.transaction.type;
     final oldPayerPersonUuid = widget.transaction.payerPersonUuid;
+    final oldAccountingMode = widget.transaction.accountingMode;
     final oldCategory = widget.transaction.category;
     final oldNote = widget.transaction.note;
     final oldPersonUuids = List<String>.from(widget.transaction.personUuids);
@@ -262,13 +318,23 @@ class _EditTransactionSheetState extends ConsumerState<EditTransactionSheet> {
     widget.transaction.amount = amount!;
     widget.transaction.currencyCode = _selectedCurrency;
     widget.transaction.type = _transactionType;
-    widget.transaction.payerPersonUuid = _transactionType == 0
+    widget.transaction.accountingMode = _isRecordOnly
+        ? TransactionRecord.accountingModeRecordOnly
+        : TransactionRecord.accountingModeSettle;
+    widget.transaction.payerPersonUuid = !_isRecordOnly && _transactionType == 0
         ? _payerPersonUuid
         : null;
     widget.transaction.category = _selectedCategory;
     widget.transaction.note = _noteController.text.trim();
     widget.transaction.personUuids = _selectedPersonIds.toList();
-    _split.apply(widget.transaction);
+    if (_isRecordOnly) {
+      widget.transaction
+        ..splitMode = 'EQUAL'
+        ..personShareAmounts = null
+        ..personShareRatios = null;
+    } else {
+      _split.apply(widget.transaction);
+    }
 
     setState(() => _saving = true);
     try {
@@ -282,6 +348,7 @@ class _EditTransactionSheetState extends ConsumerState<EditTransactionSheet> {
       widget.transaction.amount = oldAmount;
       widget.transaction.currencyCode = oldCurrencyCode;
       widget.transaction.type = oldType;
+      widget.transaction.accountingMode = oldAccountingMode;
       widget.transaction.payerPersonUuid = oldPayerPersonUuid;
       widget.transaction.category = oldCategory;
       widget.transaction.note = oldNote;
@@ -512,7 +579,7 @@ class _EditTransactionSheetState extends ConsumerState<EditTransactionSheet> {
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
                                   TransactionAnimatedVisibility(
-                                    visible: _transactionType == 0,
+                                    visible: _transactionType != 2,
                                     visibleKey: 'edit-payment-mode-panel',
                                     hiddenKey: 'edit-payment-mode-empty',
                                     child: Padding(
@@ -520,27 +587,20 @@ class _EditTransactionSheetState extends ConsumerState<EditTransactionSheet> {
                                         bottom: AppSpace.compactInset,
                                       ),
                                       child: PaymentModePanel(
-                                        paidByPerson: _payerPersonUuid != null,
-                                        description: _payerPersonUuid == null
-                                            ? '谁付款 · 共同支出'
-                                            : '谁付款 · 选择垫付成员',
-                                        onChanged: (paidByPerson) {
-                                          setState(() {
-                                            if (paidByPerson) {
-                                              _payerPersonUuid ??=
-                                                  _selectedPersonIds.isNotEmpty
-                                                  ? _selectedPersonIds.first
-                                                  : visiblePersonIds.first;
-                                            } else {
-                                              _payerPersonUuid = null;
-                                            }
-                                          });
-                                        },
+                                        mode: _paymentMode,
+                                        isIncome: _transactionType == 1,
+                                        description: _paymentModeDescription,
+                                        onChanged: (mode) => _selectPaymentMode(
+                                          mode,
+                                          visiblePersonIds,
+                                        ),
                                       ),
                                     ),
                                   ),
                                   AppSectionHeader(
-                                    title: _transactionType == 0
+                                    title: _isRecordOnly
+                                        ? '关联成员'
+                                        : _transactionType == 0
                                         ? '谁分摊'
                                         : '谁收款',
                                     trailing: TextButton(
@@ -580,50 +640,55 @@ class _EditTransactionSheetState extends ConsumerState<EditTransactionSheet> {
                                       });
                                     },
                                   ),
-                                  TransactionSplitEditor(
-                                    selectionOrder: _selectedPersonIds.toList(),
-                                    splitMode: _split.mode,
-                                    people: personChoices
-                                        .where(
-                                          (person) => _selectedPersonIds
-                                              .contains(person.id),
-                                        )
-                                        .toList(),
-                                    amounts: _split.amounts,
-                                    ratios: _split.ratios,
-                                    totalAmount: double.tryParse(
-                                      _amountController.text,
+                                  if (!_isRecordOnly)
+                                    TransactionSplitEditor(
+                                      selectionOrder: _selectedPersonIds
+                                          .toList(),
+                                      splitMode: _split.mode,
+                                      people: personChoices
+                                          .where(
+                                            (person) => _selectedPersonIds
+                                                .contains(person.id),
+                                          )
+                                          .toList(),
+                                      amounts: _split.amounts,
+                                      ratios: _split.ratios,
+                                      totalAmount: double.tryParse(
+                                        _amountController.text,
+                                      ),
+                                      currencyCode: _selectedCurrency,
+                                      enabled: !_saving,
+                                      onModeChanged: _setSplitMode,
+                                      onAmountChanged: (id, value) =>
+                                          setState(() {
+                                            _split.amounts[id] = value;
+                                            _maybeFillTotalFromShares();
+                                          }),
+                                      onRatioChanged: (id, value) => setState(
+                                        () => _split.ratios[id] = value,
+                                      ),
+                                      errorText: _splitError,
                                     ),
-                                    currencyCode: _selectedCurrency,
-                                    enabled: !_saving,
-                                    onModeChanged: _setSplitMode,
-                                    onAmountChanged: (id, value) =>
-                                        setState(() {
-                                          _split.amounts[id] = value;
-                                          _maybeFillTotalFromShares();
-                                        }),
-                                    onRatioChanged: (id, value) => setState(
-                                      () => _split.ratios[id] = value,
-                                    ),
-                                    errorText: _splitError,
-                                  ),
                                   TransactionFieldError(message: _peopleError),
-                                  TransactionSplitSummary(
-                                    showAverage: !_usesCustomSplit,
-                                    ledger: widget.ledger,
-                                    type: _transactionType,
-                                    amount: double.tryParse(
-                                      _amountController.text,
+                                  if (!_isRecordOnly)
+                                    TransactionSplitSummary(
+                                      showAverage: !_usesCustomSplit,
+                                      ledger: widget.ledger,
+                                      type: _transactionType,
+                                      amount: double.tryParse(
+                                        _amountController.text,
+                                      ),
+                                      currency: _selectedCurrency,
+                                      participantCount:
+                                          _selectedPersonIds.length,
+                                      payerName: _payerPersonUuid == null
+                                          ? null
+                                          : personMap[_payerPersonUuid]?.name,
                                     ),
-                                    currency: _selectedCurrency,
-                                    participantCount: _selectedPersonIds.length,
-                                    payerName: _payerPersonUuid == null
-                                        ? null
-                                        : personMap[_payerPersonUuid]?.name,
-                                  ),
                                   TransactionAnimatedVisibility(
                                     visible:
                                         _transactionType == 0 &&
+                                        !_isRecordOnly &&
                                         _payerPersonUuid != null,
                                     visibleKey: 'edit-payer-person-panel',
                                     hiddenKey: 'edit-payer-person-empty',

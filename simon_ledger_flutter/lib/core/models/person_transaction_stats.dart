@@ -324,6 +324,9 @@ PersonTransactionStats calculatePersonTransactionStats(
   }
 
   for (final transaction in transactions) {
+    // Record-only rows feed the ledger totals and category stats only; they
+    // never move member balances, wallet debt or pairwise settlements.
+    if (transaction.isRecordOnly) continue;
     if (transaction.personUuids.isEmpty) {
       final payer = transaction.payerPersonUuid;
       if (transaction.isWalletSettlement && payer != null && payer.isNotEmpty) {

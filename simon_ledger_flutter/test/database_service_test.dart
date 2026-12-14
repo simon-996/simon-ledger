@@ -308,6 +308,47 @@ void main() {
     });
 
     test(
+      'round-trips accounting mode and defaults legacy rows to settle',
+      () async {
+        await database.saveTransaction(
+          TransactionRecord()
+            ..uuid = 'tx-record-only'
+            ..ledgerUuid = 'ledger-1'
+            ..accountingMode = TransactionRecord.accountingModeRecordOnly
+            ..amount = 12
+            ..currencyCode = 'CNY'
+            ..category = '餐饮'
+            ..note = ''
+            ..personUuids = ['person-1']
+            ..createdAt = DateTime(2026, 12, 2),
+        );
+        await database.saveTransaction(
+          TransactionRecord()
+            ..uuid = 'tx-legacy'
+            ..ledgerUuid = 'ledger-1'
+            ..amount = 8
+            ..currencyCode = 'CNY'
+            ..category = '交通'
+            ..note = ''
+            ..personUuids = ['person-1']
+            ..createdAt = DateTime(2026, 12, 3),
+        );
+
+        final rows = await database.getTransactionsForLedger('ledger-1');
+        expect(
+          rows
+              .singleWhere((row) => row.uuid == 'tx-record-only')
+              .accountingMode,
+          TransactionRecord.accountingModeRecordOnly,
+        );
+        expect(
+          rows.singleWhere((row) => row.uuid == 'tx-legacy').accountingMode,
+          TransactionRecord.accountingModeSettle,
+        );
+      },
+    );
+
+    test(
       'recovers a corrupted transaction list from the previous backup',
       () async {
         Future<void> save(String uuid, int day) => database.saveTransaction(

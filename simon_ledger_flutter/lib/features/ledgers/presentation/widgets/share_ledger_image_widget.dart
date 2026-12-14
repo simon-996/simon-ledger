@@ -542,6 +542,19 @@ class _ShareTransactionsCard extends StatelessWidget {
                                     ),
                                   ),
                                 ),
+                                if (t.isRecordOnly) ...[
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    '纯记账',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w700,
+                                      color: colorScheme.onSecondaryContainer,
+                                      backgroundColor:
+                                          colorScheme.secondaryContainer,
+                                    ),
+                                  ),
+                                ],
                                 if (peopleAvatars.isNotEmpty) ...[
                                   const SizedBox(width: 8),
                                   Expanded(

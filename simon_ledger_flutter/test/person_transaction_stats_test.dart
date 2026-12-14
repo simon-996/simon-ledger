@@ -25,6 +25,43 @@ void main() {
       expect(stats.walletDebts, {'a': 5.01, 'b': 10});
     });
 
+    test('record-only expenses leave every settlement output empty', () {
+      final stats = calculatePersonTransactionStats([
+        _transaction(amount: 100, people: ['a', 'b'])
+          ..accountingMode = TransactionRecord.accountingModeRecordOnly,
+        _transaction(amount: 40, people: ['a'], payer: 'b')
+          ..accountingMode = TransactionRecord.accountingModeRecordOnly,
+      ]);
+
+      expect(stats.personBalances, isEmpty);
+      expect(stats.walletDebts, isEmpty);
+      expect(stats.settlements, isEmpty);
+      expect(stats.minimumSettlements, isEmpty);
+    });
+
+    test('record-only income never credits or debits a member', () {
+      final stats = calculatePersonTransactionStats([
+        _transaction(amount: 80, people: ['a', 'b'], type: 1)
+          ..accountingMode = TransactionRecord.accountingModeRecordOnly,
+      ]);
+
+      expect(stats.personBalances, isEmpty);
+      expect(stats.walletDebts, isEmpty);
+      expect(stats.settlements, isEmpty);
+    });
+
+    test('mixed ledgers settle only the settling rows', () {
+      final stats = calculatePersonTransactionStats([
+        _transaction(amount: 50, people: ['a', 'b'], payer: 'a'),
+        _transaction(amount: 30, people: ['a', 'b'])
+          ..accountingMode = TransactionRecord.accountingModeRecordOnly,
+      ]);
+
+      expect(stats.personBalances, {'a': 25, 'b': -25});
+      expect(stats.settlements.single.amount, 25);
+      expect(stats.walletDebts, isEmpty);
+    });
+
     test('only explicit wallet settlements can omit the recipient', () {
       final stats = calculatePersonTransactionStats([
         _transaction(amount: 5, people: [], payer: 'a', type: 2),

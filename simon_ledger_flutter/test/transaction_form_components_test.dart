@@ -285,7 +285,7 @@ void main() {
               child: Column(
                 children: [
                   PaymentModePanel(
-                    paidByPerson: false,
+                    mode: TransactionPaymentMode.shared,
                     description: '共同承担',
                     onChanged: (_) => paymentTaps++,
                   ),
@@ -652,7 +652,7 @@ void main() {
             child: Column(
               children: [
                 PaymentModePanel(
-                  paidByPerson: false,
+                  mode: TransactionPaymentMode.shared,
                   description: '共同承担',
                   onChanged: (_) {},
                 ),
@@ -718,7 +718,7 @@ void main() {
                   onChanged: (_) => typeTaps++,
                 ),
                 PaymentModePanel(
-                  paidByPerson: false,
+                  mode: TransactionPaymentMode.shared,
                   description: '共同承担',
                   onChanged: (_) => paymentTaps++,
                 ),
@@ -767,5 +767,50 @@ void main() {
     expect(currencyTaps, 1);
     expect(categoryTaps, 1);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('expense offers three modes and income only two', (tester) async {
+    var mode = TransactionPaymentMode.shared;
+    var income = false;
+    late StateSetter update;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: Scaffold(
+          body: StatefulBuilder(
+            builder: (context, setState) {
+              update = setState;
+              return PaymentModePanel(
+                mode: mode,
+                isIncome: income,
+                description: income ? '计入总收入与分类统计' : '计入总支出与分类统计',
+                onChanged: (next) => setState(() => mode = next),
+              );
+            },
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('共同支出'), findsOneWidget);
+    expect(find.text('个人垫付'), findsOneWidget);
+    expect(find.text('纯记账'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('payment-mode-option-纯记账')));
+    await tester.pumpAndSettle();
+    expect(mode, TransactionPaymentMode.recordOnly);
+
+    await tester.tap(find.byKey(const ValueKey('payment-mode-option-个人垫付')));
+    await tester.pumpAndSettle();
+    expect(mode, TransactionPaymentMode.advance);
+
+    update(() => income = true);
+    await tester.pumpAndSettle();
+    expect(find.text('共同收入'), findsOneWidget);
+    expect(find.text('共同支出'), findsNothing);
+    expect(find.text('个人垫付'), findsNothing);
+    expect(find.text('纯记账'), findsOneWidget);
+    expect(find.text('计入总收入与分类统计'), findsOneWidget);
   });
 }

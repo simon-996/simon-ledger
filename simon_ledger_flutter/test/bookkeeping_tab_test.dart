@@ -490,6 +490,128 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  testWidgets('record-only expense saves without payer or custom split', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.binding.setSurfaceSize(const Size(390, 1600));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final database = DatabaseService();
+    final ledger = await _saveLedgerFixture(database);
+    await _pumpBookkeepingTab(tester, database, ledger);
+
+    await tester.ensureVisible(find.text('朋友'));
+    await tester.tap(find.text('朋友'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('个人垫付'));
+    await tester.pumpAndSettle();
+    expect(find.text('谁付款'), findsOneWidget);
+    expect(find.text('均摊'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('纯记账'));
+    await tester.tap(find.text('纯记账'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('谁付款'), findsNothing);
+    expect(find.text('均摊'), findsNothing);
+    expect(find.text('按金额'), findsNothing);
+    expect(find.text('按份数'), findsNothing);
+    expect(find.text('关联成员'), findsOneWidget);
+
+    await tester.enterText(
+      find.byKey(const ValueKey('bookkeeping-amount-input')),
+      '30',
+    );
+    await tester.ensureVisible(find.text('保存记账'));
+    await tester.tap(find.text('保存记账'));
+    await tester.pumpAndSettle();
+
+    final saved = (await database.getTransactionsForLedger(ledger.uuid)).single;
+    expect(saved.accountingMode, TransactionRecord.accountingModeRecordOnly);
+    expect(saved.payerPersonUuid, isNull);
+    expect(saved.splitMode, 'EQUAL');
+    expect(saved.personShareAmounts, isNull);
+    expect(saved.personShareRatios, isNull);
+    expect(saved.personUuids, isNotEmpty);
+    expect(saved.isRecordOnly, isTrue);
+  });
+
+  testWidgets('record-only income keeps two modes and records the income', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final database = DatabaseService();
+    final ledger = await _saveLedgerFixture(database);
+    await _pumpBookkeepingTab(tester, database, ledger);
+
+    await tester.tap(find.text('收入'));
+    await tester.pumpAndSettle();
+    expect(find.text('共同收入'), findsOneWidget);
+    expect(find.text('共同支出'), findsNothing);
+    expect(find.text('个人垫付'), findsNothing);
+    expect(find.text('纯记账'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('纯记账'));
+    await tester.tap(find.text('纯记账'));
+    await tester.pumpAndSettle();
+    expect(find.text('计入总收入与分类统计，不参与成员余额、共同钱包与结清计算'), findsOneWidget);
+
+    await tester.enterText(
+      find.byKey(const ValueKey('bookkeeping-amount-input')),
+      '88',
+    );
+    await tester.ensureVisible(find.text('保存记账'));
+    await tester.tap(find.text('保存记账'));
+    await tester.pumpAndSettle();
+
+    final saved = (await database.getTransactionsForLedger(ledger.uuid)).single;
+    expect(saved.type, 1);
+    expect(saved.accountingMode, TransactionRecord.accountingModeRecordOnly);
+    expect(saved.payerPersonUuid, isNull);
+  });
+
+  testWidgets('switching back from record-only restores payer and split', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.binding.setSurfaceSize(const Size(390, 1600));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final database = DatabaseService();
+    final ledger = await _saveLedgerFixture(database);
+    await _pumpBookkeepingTab(tester, database, ledger);
+
+    await tester.ensureVisible(find.text('朋友'));
+    await tester.tap(find.text('朋友'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('纯记账'));
+    await tester.tap(find.text('纯记账'));
+    await tester.pumpAndSettle();
+    expect(find.text('关联成员'), findsOneWidget);
+
+    await tester.tap(find.text('个人垫付'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('谁付款'), findsOneWidget);
+    expect(find.text('均摊'), findsOneWidget);
+
+    await tester.enterText(
+      find.byKey(const ValueKey('bookkeeping-amount-input')),
+      '18',
+    );
+    await tester.ensureVisible(find.text('保存记账'));
+    await tester.tap(find.text('保存记账'));
+    await tester.pumpAndSettle();
+
+    final saved = (await database.getTransactionsForLedger(ledger.uuid)).single;
+    expect(saved.accountingMode, TransactionRecord.accountingModeSettle);
+    expect(saved.payerPersonUuid, isNotNull);
+    expect(saved.splitMode, 'EQUAL');
+  });
+
   testWidgets('invalid amount stays beside amount and keeps input', (
     tester,
   ) async {

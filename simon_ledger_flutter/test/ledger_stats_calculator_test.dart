@@ -25,6 +25,23 @@ void main() {
       expect(stats['ledger-b']?['balance'], 12);
     });
 
+    test('record-only rows still count towards totals and balance', () {
+      final stats = calculateLedgerStats(
+        ledgerUuids: ['ledger-a'],
+        ledgersByUuid: _ledgersByUuid(['ledger-a']),
+        transactions: [
+          _transaction(ledgerUuid: 'ledger-a', type: 0, amount: 20)
+            ..accountingMode = TransactionRecord.accountingModeRecordOnly,
+          _transaction(ledgerUuid: 'ledger-a', type: 1, amount: 50)
+            ..accountingMode = TransactionRecord.accountingModeRecordOnly,
+        ],
+      );
+
+      expect(stats['ledger-a']?['expense'], 20);
+      expect(stats['ledger-a']?['income'], 50);
+      expect(stats['ledger-a']?['balance'], 30);
+    });
+
     test('keeps empty ledgers in the result', () {
       final stats = calculateLedgerStats(
         ledgerUuids: ['empty-ledger'],

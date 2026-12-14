@@ -41,7 +41,9 @@ class LedgerBackup {
   LedgerBackup(this._db);
   final DatabaseService _db;
   static const maxBytes = 20 * 1024 * 1024;
-  static const _format = 'simon-ledger/1';
+  static const _format = 'simon-ledger/2';
+  // v1 files predate accountingMode; their rows settle exactly as before.
+  static const _legacyFormat = 'simon-ledger/1';
 
   Future<Uint8List> exportBytes() => CacheSession.run(
     () => _db.exclusive(() async {
@@ -99,6 +101,7 @@ class LedgerBackup {
                   ? null
                   : person(t.payerPersonUuid!),
               'mode': t.splitMode,
+              'accounting': t.accountingMode,
               'people': t.personUuids.map(person).toList(),
               'amounts': _shares(t.personShareAmounts, person),
               'ratios': _shares(t.personShareRatios, person),
@@ -137,7 +140,10 @@ class LedgerBackup {
         throw const FormatException('备份校验失败，文件可能已损坏');
       }
       final data = jsonDecode(encoded) as _Row;
-      if (data['format'] != _format) throw const FormatException('不支持该备份版本');
+      final format = data['format'];
+      if (format != _format && format != _legacyFormat) {
+        throw const FormatException('不支持该备份版本');
+      }
       return _parse(data);
     } on FormatException {
       rethrow;
@@ -210,12 +216,22 @@ class LedgerBackup {
         ..payerPersonUuid = row['payer'] == null ? null : person(row['payer'])
         ..personUuids = members(row)
         ..splitMode = text(row['mode'])
+        ..accountingMode = TransactionRecord.normalizeAccountingMode(
+          row['accounting'],
+        )
         ..personShareAmounts = shares(row['amounts'])
         ..personShareRatios = shares(row['ratios']);
       if (transactionAmountError(t.amount) != null ||
           !const [0, 1, 2].contains(t.type) ||
           !const ['EQUAL', 'EXACT', 'SHARES'].contains(t.splitMode) ||
           !const ['DAY', 'TIME'].contains(t.datePrecision) ||
+          (t.isRecordOnly &&
+              (t.type == 2 ||
+                  t.payerPersonUuid != null ||
+                  t.splitMode != 'EQUAL' ||
+                  (t.personShareAmounts?.isNotEmpty ?? false) ||
+                  (t.personShareRatios?.isNotEmpty ?? false) ||
+                  t.personUuids.isEmpty)) ||
           t.personUuids.toSet().length != t.personUuids.length ||
           (t.type == 2 &&
               (t.payerPersonUuid == null ||

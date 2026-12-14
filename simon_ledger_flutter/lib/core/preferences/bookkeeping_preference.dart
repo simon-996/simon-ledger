@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../models/transaction_record.dart';
 import 'preference_scope.dart';
 
 class BookkeepingDraftPreference {
@@ -40,6 +41,7 @@ class BookkeepingDraft {
     required this.currencyCode,
     required this.personUuids,
     this.payerPersonUuid,
+    this.accountingMode = TransactionRecord.accountingModeSettle,
   });
 
   final String ledgerUuid;
@@ -48,8 +50,12 @@ class BookkeepingDraft {
   final String currencyCode;
   final List<String> personUuids;
   final String? payerPersonUuid;
+  final String accountingMode;
 
   factory BookkeepingDraft.fromJson(Map<String, dynamic> json) {
+    final accountingMode = TransactionRecord.normalizeAccountingMode(
+      json['accountingMode'],
+    );
     return BookkeepingDraft(
       ledgerUuid: json['ledgerUuid']?.toString() ?? '',
       transactionType: (json['transactionType'] as num?)?.toInt() ?? 0,
@@ -58,7 +64,13 @@ class BookkeepingDraft {
       personUuids: (json['personUuids'] as List<dynamic>? ?? [])
           .map((value) => value.toString())
           .toList(),
-      payerPersonUuid: json['payerPersonUuid']?.toString(),
+      // Old drafts never record a mode, so they keep their stored payer and
+      // settle exactly as before.
+      payerPersonUuid:
+          accountingMode == TransactionRecord.accountingModeRecordOnly
+          ? null
+          : json['payerPersonUuid']?.toString(),
+      accountingMode: accountingMode,
     );
   }
 
@@ -70,6 +82,7 @@ class BookkeepingDraft {
       'currencyCode': currencyCode,
       'personUuids': personUuids,
       'payerPersonUuid': payerPersonUuid,
+      'accountingMode': accountingMode,
     };
   }
 }
