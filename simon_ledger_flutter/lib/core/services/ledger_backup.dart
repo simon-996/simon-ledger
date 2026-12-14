@@ -219,8 +219,12 @@ class LedgerBackup {
           t.personUuids.toSet().length != t.personUuids.length ||
           (t.type == 2 &&
               (t.payerPersonUuid == null ||
-                  t.personUuids.length != 1 ||
-                  t.personUuids.single == t.payerPersonUuid ||
+                  (t.category == TransactionRecord.walletSettlementCategory
+                      ? !t.isWalletSettlement ||
+                            (t.personShareAmounts?.isNotEmpty ?? false) ||
+                            (t.personShareRatios?.isNotEmpty ?? false)
+                      : t.personUuids.length != 1 ||
+                            t.personUuids.single == t.payerPersonUuid) ||
                   t.splitMode != 'EQUAL'))) {
         throw const FormatException('备份流水数据无效');
       }

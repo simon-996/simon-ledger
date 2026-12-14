@@ -6,7 +6,12 @@ class TransactionRecord {
 
   late String ledgerUuid;
 
-  // Type: 0 for expense (支出), 1 for income (收入)
+  // A wallet repayment is a settlement with an explicit target and no member recipient.
+  static const walletSettlementCategory = '归还共同钱包';
+  bool get isWalletSettlement =>
+      type == 2 && personUuids.isEmpty && category == walletSettlementCategory;
+
+  // Type: 0 expense, 1 income, 2 settlement.
   int type = 0;
   String splitMode = 'EQUAL';
   Map<String, double>? personShareAmounts;

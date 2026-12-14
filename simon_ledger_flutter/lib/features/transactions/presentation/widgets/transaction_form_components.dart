@@ -395,31 +395,49 @@ class CategorySelector extends StatelessWidget {
   final ValueChanged<String> onChanged;
   final VoidCallback? onAddCategory;
 
+  /// Chips pack four to a row at equal width so long custom lists stay compact
+  /// instead of pushing the rest of the form down.
+  static const int columns = 4;
+  static const double _spacing = 8;
+
   @override
   Widget build(BuildContext context) {
     final showAddAction = onAddCategory != null;
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: Wrap(
-        spacing: 8,
-        runSpacing: 8,
-        children: [
-          for (final category in categories)
-            _CategoryQuickItem(
-              category: category,
-              icon: _iconFor(category),
-              selected: category == selectedCategory,
-              isIncome: isIncome,
-              onTap: () {
-                if (category != selectedCategory) {
-                  onChanged(category);
-                }
-              },
-            ),
-          if (showAddAction)
-            _AddCategoryQuickItem(isIncome: isIncome, onTap: onAddCategory!),
-        ],
-      ),
+    final items = <Widget>[
+      for (final category in categories)
+        _CategoryQuickItem(
+          category: category,
+          icon: _iconFor(category),
+          selected: category == selectedCategory,
+          isIncome: isIncome,
+          onTap: () {
+            if (category != selectedCategory) {
+              onChanged(category);
+            }
+          },
+        ),
+      if (showAddAction)
+        _AddCategoryQuickItem(isIncome: isIncome, onTap: onAddCategory!),
+    ];
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final available = constraints.maxWidth.isFinite
+            ? constraints.maxWidth
+            : MediaQuery.sizeOf(context).width - AppSpace.page * 2;
+        final cellWidth = available <= 0
+            ? 0.0
+            : ((available - _spacing * (columns - 1)) / columns)
+                  .floorToDouble();
+        return Wrap(
+          alignment: WrapAlignment.center,
+          spacing: _spacing,
+          runSpacing: _spacing,
+          children: [
+            for (final item in items) SizedBox(width: cellWidth, child: item),
+          ],
+        );
+      },
     );
   }
 
@@ -487,17 +505,21 @@ class _AddCategoryQuickItem extends StatelessWidget {
             onTap: onTap,
             child: Padding(
               padding: const EdgeInsets.symmetric(
-                horizontal: AppSpace.md,
-                vertical: AppSpace.sm,
+                horizontal: AppSpace.xs,
+                vertical: AppSpace.sm - AppSpace.xxs,
               ),
-              child: Row(
+              child: Column(
                 mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Icon(Icons.add_rounded, size: 18, color: accent),
-                  const SizedBox(width: 6),
+                  const SizedBox(height: AppSpace.xs),
                   Text(
                     '自定义',
-                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                    maxLines: 1,
+                    textAlign: TextAlign.center,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
                       color: accent,
                       fontWeight: AppTheme.emphasisWeight,
                     ),
@@ -682,19 +704,21 @@ class _CategoryQuickItem extends StatelessWidget {
             onTap: onTap,
             child: Padding(
               padding: const EdgeInsets.symmetric(
-                horizontal: AppSpace.md,
-                vertical: AppSpace.sm,
+                horizontal: AppSpace.xs,
+                vertical: AppSpace.sm - AppSpace.xxs,
               ),
-              child: Row(
+              child: Column(
                 mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Icon(icon, size: 18, color: selected ? accent : mutedColor),
-                  const SizedBox(width: 6),
+                  const SizedBox(height: AppSpace.xs),
                   Text(
                     category,
                     maxLines: 1,
+                    textAlign: TextAlign.center,
                     overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
                       color: selected ? accent : mutedColor,
                       fontWeight: selected
                           ? AppTheme.emphasisWeight
@@ -733,9 +757,6 @@ class TransactionSaveButton extends StatelessWidget {
       loadingLabel: loadingLabel,
       loading: loading,
       icon: Icons.check_rounded,
-      // The save bar swaps this button through an AnimatedSwitcher whose loose
-      // constraints would otherwise collapse the button into a short pill in
-      // the "needs ledger" and loading states, then jump when it expands.
       expand: true,
     );
   }

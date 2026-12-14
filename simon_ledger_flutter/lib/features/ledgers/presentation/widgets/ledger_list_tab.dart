@@ -275,7 +275,7 @@ class _LedgerListTabState extends ConsumerState<LedgerListTab> {
               gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: 2,
                 crossAxisSpacing: 12,
-                mainAxisExtent: 260,
+                mainAxisExtent: 284,
               ),
               itemCount: visibleLedgers.length,
               itemBuilder: (context, index) =>
@@ -842,65 +842,14 @@ class _LedgerCard extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                            crossAxisAlignment: CrossAxisAlignment.center,
                             children: [
                               Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      ledger.name,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: Theme.of(
-                                        context,
-                                      ).textTheme.titleLarge,
-                                    ),
-                                    const SizedBox(height: 7),
-                                    Wrap(
-                                      spacing: 8,
-                                      runSpacing: 6,
-                                      children: [
-                                        _MetaChip(
-                                          text: ledger.baseCurrencyCode,
-                                        ),
-                                        if (hasPendingSync)
-                                          _SyncMetaChip(
-                                            status: syncStatusValue!,
-                                          )
-                                        else if (isLocalUnsynced ||
-                                            ledger.isLocalOnly)
-                                          _MetaChip(
-                                            text: ledger.shouldUploadToCloud
-                                                ? '待同步'
-                                                : '本机账本',
-                                            emphasized:
-                                                ledger.shouldUploadToCloud,
-                                          ),
-                                        if (ledger.isShared)
-                                          _MetaChip(
-                                            text: '${ledger.memberCount} 人共享',
-                                          ),
-                                        if (hasRate)
-                                          _MetaChip(
-                                            text:
-                                                '汇率 ${ledger.exchangeRateToCNY.toStringAsFixed(4)}',
-                                            tooltip:
-                                                '1 ${ledger.baseCurrencyCode} = ${ledger.exchangeRateToCNY.toStringAsFixed(4)} CNY',
-                                          ),
-                                        if (needsRates)
-                                          const _MetaChip(text: '统计待处理'),
-                                        if (isCloudSynced)
-                                          const _MetaChip(
-                                            text: '已同步',
-                                            tooltip: '账本数据已同步至多端',
-                                          ),
-                                        LedgerConflictChip(
-                                          count: conflictCount,
-                                        ),
-                                      ],
-                                    ),
-                                  ],
+                                child: Text(
+                                  ledger.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: Theme.of(context).textTheme.titleLarge,
                                 ),
                               ),
                               if (canSync &&
@@ -1048,6 +997,45 @@ class _LedgerCard extends StatelessWidget {
                                     ),
                                   ),
                                 ),
+                            ],
+                          ),
+                          const SizedBox(height: AppSpace.sm),
+                          // Meta chips live outside the title row so the rate
+                          // chip can use the full card width and keep company
+                          // with the sync chip on one line.
+                          Wrap(
+                            key: ValueKey(
+                              'ledger-meta-chips-${ledger.uuid}',
+                            ),
+                            spacing: 8,
+                            runSpacing: 6,
+                            children: [
+                              _MetaChip(text: ledger.baseCurrencyCode),
+                              if (hasPendingSync)
+                                _SyncMetaChip(status: syncStatusValue!)
+                              else if (isLocalUnsynced || ledger.isLocalOnly)
+                                _MetaChip(
+                                  text: ledger.shouldUploadToCloud
+                                      ? '待同步'
+                                      : '本机账本',
+                                  emphasized: ledger.shouldUploadToCloud,
+                                ),
+                              if (ledger.isShared)
+                                _MetaChip(text: '${ledger.memberCount} 人共享'),
+                              if (hasRate)
+                                _MetaChip(
+                                  text:
+                                      '汇率 ${ledger.exchangeRateToCNY.toStringAsFixed(4)}',
+                                  tooltip:
+                                      '1 ${ledger.baseCurrencyCode} = ${ledger.exchangeRateToCNY.toStringAsFixed(4)} CNY',
+                                ),
+                              if (needsRates) const _MetaChip(text: '统计待处理'),
+                              if (isCloudSynced)
+                                const _MetaChip(
+                                  text: '已同步',
+                                  tooltip: '账本数据已同步至多端',
+                                ),
+                              LedgerConflictChip(count: conflictCount),
                             ],
                           ),
                           const SizedBox(height: 16),

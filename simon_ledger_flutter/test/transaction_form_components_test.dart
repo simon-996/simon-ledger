@@ -521,6 +521,79 @@ void main() {
     expect(spinner.color, scheme.onSurfaceVariant);
   });
 
+  testWidgets('category chips pack four per row and centre the last row', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    const longName = '这是一个非常非常长的自定义分类名称';
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: Scaffold(
+          body: Padding(
+            padding: const EdgeInsets.all(AppSpace.page),
+            child: CategorySelector(
+              categories: const ['交通', '餐饮', '购物', '娱乐', '居住', longName],
+              selectedCategory: '交通',
+              isIncome: false,
+              onChanged: (_) {},
+              onAddCategory: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final wrap = tester.getRect(
+      find.descendant(
+        of: find.byType(CategorySelector),
+        matching: find.byType(Wrap),
+      ),
+    );
+    final cells = [
+      for (final key in [
+        'category-option-交通',
+        'category-option-餐饮',
+        'category-option-购物',
+        'category-option-娱乐',
+        'category-option-居住',
+        'category-option-$longName',
+        'category-option-add',
+      ])
+        tester.getRect(find.byKey(ValueKey(key))),
+    ];
+
+    final firstRow = cells.sublist(0, 4);
+    for (final rect in cells) {
+      expect(rect.width, closeTo(firstRow.first.width, 0.01));
+    }
+    for (final rect in firstRow) {
+      expect(rect.top, firstRow.first.top);
+    }
+    expect(firstRow.first.left, closeTo(wrap.left, 0.5));
+    expect(firstRow.last.right, closeTo(wrap.right, 0.5));
+
+    final lastRow = cells.sublist(4);
+    expect(lastRow.first.top, greaterThan(firstRow.first.bottom));
+    expect(
+      (lastRow.first.left + lastRow.last.right) / 2,
+      closeTo(wrap.center.dx, 0.5),
+    );
+
+    // A long label is clipped inside its own cell instead of widening the row.
+    final longLabel = tester.widget<Text>(
+      find.descendant(
+        of: find.byKey(const ValueKey('category-option-$longName')),
+        matching: find.text(longName),
+      ),
+    );
+    expect(longLabel.maxLines, 1);
+    expect(longLabel.overflow, TextOverflow.ellipsis);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('category selector exposes a custom category action', (
     tester,
   ) async {

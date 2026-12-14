@@ -193,7 +193,8 @@ public class TransactionServiceImpl extends ServiceImpl<LedgerTransactionMapper,
         requireNotFuture(happenedAt);
         Map<Long, UserAccount> lockedUsers = lockUsers(Stream.of(userId));
         LockedPeople lockedPeople = lockRequestedPeople(
-                ledger.getId(), req.getType(), req.getPayerPersonUuid(), req.getPersonUuids(), null);
+                ledger.getId(), req.getType(), req.getCategory(),
+                req.getPayerPersonUuid(), req.getPersonUuids(), null);
         List<LedgerPerson> people = lockedPeople.people();
         LedgerPerson payer = lockedPeople.payer();
         SplitRules.SplitPlan splitPlan = SplitRules.resolve(
@@ -208,9 +209,7 @@ public class TransactionServiceImpl extends ServiceImpl<LedgerTransactionMapper,
         transaction.setSplitMode(splitPlan.mode());
         transaction.setAmount(req.getAmount());
         transaction.setCurrencyCode(currencyCode);
-        transaction.setCategory(Objects.equals(SettlementRules.TYPE_SETTLEMENT, req.getType())
-                ? SettlementRules.CATEGORY
-                : req.getCategory().trim());
+        transaction.setCategory(SettlementRules.storedCategory(req.getType(), req.getCategory()));
         transaction.setNote(normalize(req.getNote()));
         transaction.setDatePrecision(datePrecision);
         transaction.setCreatedByUserId(userId);
@@ -258,7 +257,8 @@ public class TransactionServiceImpl extends ServiceImpl<LedgerTransactionMapper,
         com.simon.ledger.common.InputValues.amount(req.getAmount());
         Map<Long, UserAccount> lockedUsers = lockMutationUsers(transaction, userId);
         LockedPeople lockedPeople = lockRequestedPeople(
-                ledger.getId(), req.getType(), req.getPayerPersonUuid(), req.getPersonUuids(), transaction);
+                ledger.getId(), req.getType(), req.getCategory(),
+                req.getPayerPersonUuid(), req.getPersonUuids(), transaction);
         List<LedgerPerson> people = lockedPeople.people();
         LedgerPerson payer = lockedPeople.payer();
 
@@ -268,9 +268,7 @@ public class TransactionServiceImpl extends ServiceImpl<LedgerTransactionMapper,
                 ? TransactionDatePrecisions.normalize(transaction.getDatePrecision())
                 : TransactionDatePrecisions.normalize(req.getDatePrecision());
         LocalDateTime happenedAt = updateHappenedAt(transaction, req.getHappenedAt(), datePrecision);
-        String category = Objects.equals(SettlementRules.TYPE_SETTLEMENT, req.getType())
-                ? SettlementRules.CATEGORY
-                : req.getCategory().trim();
+        String category = SettlementRules.storedCategory(req.getType(), req.getCategory());
         String note = normalize(req.getNote());
         LocalDateTime updatedAt = LocalDateTime.now();
         int nextVersion = req.getVersion() + 1;
@@ -357,7 +355,8 @@ public class TransactionServiceImpl extends ServiceImpl<LedgerTransactionMapper,
         com.simon.ledger.common.InputValues.amount(req.getAmount());
         Map<Long, UserAccount> lockedUsers = lockMutationUsers(transaction, userId);
         LockedPeople lockedPeople = lockRequestedPeople(
-                ledger.getId(), req.getType(), req.getPayerPersonUuid(), req.getPersonUuids(), transaction);
+                ledger.getId(), req.getType(), req.getCategory(),
+                req.getPayerPersonUuid(), req.getPersonUuids(), transaction);
         List<LedgerPerson> people = lockedPeople.people();
         LedgerPerson payer = lockedPeople.payer();
 
@@ -367,9 +366,7 @@ public class TransactionServiceImpl extends ServiceImpl<LedgerTransactionMapper,
                 ? TransactionDatePrecisions.normalize(transaction.getDatePrecision())
                 : TransactionDatePrecisions.normalize(req.getDatePrecision());
         LocalDateTime happenedAt = updateHappenedAt(transaction, req.getHappenedAt(), datePrecision);
-        String category = Objects.equals(SettlementRules.TYPE_SETTLEMENT, req.getType())
-                ? SettlementRules.CATEGORY
-                : req.getCategory().trim();
+        String category = SettlementRules.storedCategory(req.getType(), req.getCategory());
         String note = normalize(req.getNote());
         LocalDateTime updatedAt = LocalDateTime.now();
         int nextVersion = req.getVersion() + 1;
@@ -525,15 +522,17 @@ public class TransactionServiceImpl extends ServiceImpl<LedgerTransactionMapper,
     private LockedPeople lockRequestedPeople(
             Long ledgerId,
             Integer type,
+            String category,
             String payerPersonUuid,
             List<String> personUuids,
             LedgerTransaction historicalSource
     ) {
+        SettlementRules.validate(type, category, payerPersonUuid, personUuids);
+        boolean walletRepayment = SettlementRules.isWalletRepayment(type, category);
         List<String> participantUuids = normalizedPersonUuids(personUuids);
-        if (participantUuids.isEmpty()) {
+        if (participantUuids.isEmpty() && !walletRepayment) {
             throw new BusinessException(ErrorCode.BAD_REQUEST, "参与人不能为空");
         }
-        SettlementRules.validate(type, payerPersonUuid, participantUuids);
         String normalizedPayerUuid =
                 (Objects.equals(TYPE_EXPENSE, type) || Objects.equals(SettlementRules.TYPE_SETTLEMENT, type))
                         && StringUtils.hasText(payerPersonUuid)
@@ -634,6 +633,9 @@ public class TransactionServiceImpl extends ServiceImpl<LedgerTransactionMapper,
     }
 
     private List<String> normalizedPersonUuids(List<String> personUuids) {
+        if (personUuids == null) {
+            return List.of();
+        }
         return personUuids.stream()
                 .filter(StringUtils::hasText)
                 .map(String::trim)

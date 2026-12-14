@@ -5,22 +5,31 @@ class _SettlementPeopleSection extends StatelessWidget {
     required this.choices,
     required this.payerUuid,
     required this.recipientUuid,
+    required this.walletSelected,
     required this.onPayerChanged,
     required this.onRecipientChanged,
+    required this.onWalletSelected,
   });
 
   final List<AppPersonChoiceItem> choices;
   final String? payerUuid;
   final String? recipientUuid;
+  final bool walletSelected;
   final ValueChanged<String> onPayerChanged;
   final ValueChanged<String> onRecipientChanged;
+  final VoidCallback onWalletSelected;
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final recipients = choices
-        .where((choice) => choice.id != payerUuid)
-        .toList();
+    final recipients = [
+      ...choices.where((choice) => choice.id != payerUuid),
+      const AppPersonChoiceItem(
+        id: _sharedWalletRecipientId,
+        name: '共同钱包',
+        avatar: '👛',
+      ),
+    ];
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpace.sm),
       child: Column(
@@ -47,20 +56,20 @@ class _SettlementPeopleSection extends StatelessWidget {
           const SizedBox(height: 14),
           Text('还给谁', style: Theme.of(context).textTheme.titleSmall),
           const SizedBox(height: 8),
-          if (recipients.isEmpty)
-            Text(
-              '至少需要两位参与人才能结清',
-              style: Theme.of(
-                context,
-              ).textTheme.bodySmall?.copyWith(color: colorScheme.error),
-            )
-          else
-            AppPersonChoiceGrid(
-              key: const ValueKey('settlement-recipient-grid'),
-              items: recipients,
-              selectedId: recipientUuid,
-              onSelect: onRecipientChanged,
-            ),
+          AppPersonChoiceGrid(
+            key: const ValueKey('settlement-recipient-grid'),
+            items: recipients,
+            selectedId: walletSelected
+                ? _sharedWalletRecipientId
+                : recipientUuid,
+            onSelect: (id) {
+              if (id == _sharedWalletRecipientId) {
+                onWalletSelected();
+              } else {
+                onRecipientChanged(id);
+              }
+            },
+          ),
           const SizedBox(height: 8),
           Text(
             '结清只冲抵欠款，不计入旅行总支出和分类统计。',
@@ -87,6 +96,7 @@ class _BookkeepingAmountPanel extends StatefulWidget {
     required this.currencies,
     required this.onCurrencyChanged,
     required this.onAmountChanged,
+    required this.tapRegionGroup,
   });
 
   final String? errorText;
@@ -99,6 +109,7 @@ class _BookkeepingAmountPanel extends StatefulWidget {
   final List<String> currencies;
   final ValueChanged<String> onCurrencyChanged;
   final ValueChanged<String> onAmountChanged;
+  final Object tapRegionGroup;
 
   @override
   State<_BookkeepingAmountPanel> createState() =>
@@ -138,59 +149,63 @@ class _BookkeepingAmountPanelState extends State<_BookkeepingAmountPanel> {
             const SizedBox(height: 16),
             Builder(
               builder: (context) {
-                final amountField = SizedBox(
-                  height: widget.errorText == null
-                      ? transactionAmountControlHeight
-                      : 118,
-                  child: TextField(
-                    key: const ValueKey('bookkeeping-amount-input'),
-                    enabled: widget.enabled,
-                    controller: widget.amountController,
-                    focusNode: widget.amountFocusNode,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                    ),
-                    style:
-                        (widget.currencies.length <= 1
-                                ? context.text.amountInputLarge
-                                : context.text.amountInputCompact)
-                            .copyWith(height: 1.05),
-                    decoration: InputDecoration(
-                      labelText: '金额',
-                      errorText: widget.errorText,
-                      errorMaxLines: 3,
-                      hintText: '0.00',
-                      hintStyle: Theme.of(context).textTheme.titleMedium
-                          ?.copyWith(
-                            color: colorScheme.onSurfaceVariant.withValues(
-                              alpha: 0.58,
-                            ),
-                            fontWeight: FontWeight.w700,
-                          ),
-                      prefixText: widget.currencies.length <= 1
-                          ? null
-                          : '${widget.selectedCurrency} ',
-                      prefixStyle: Theme.of(context).textTheme.labelLarge
-                          ?.copyWith(
-                            color: colorScheme.onSurfaceVariant,
-                            fontWeight: AppTheme.emphasisWeight,
-                          ),
-                      suffixIcon: IconButton(
-                        key: const ValueKey('bookkeeping-keypad-toggle'),
-                        tooltip: _keypadVisible ? '收起计算器' : '打开计算器',
-                        icon: Icon(
-                          _keypadVisible
-                              ? Icons.keyboard_hide_outlined
-                              : Icons.calculate_outlined,
-                        ),
-                        onPressed: widget.enabled
-                            ? () => setState(
-                                () => _keypadVisible = !_keypadVisible,
-                              )
-                            : null,
+                final amountField = TapRegion(
+                  groupId: widget.tapRegionGroup,
+                  onTapOutside: (_) => FocusScope.of(context).unfocus(),
+                  child: SizedBox(
+                    height: widget.errorText == null
+                        ? transactionAmountControlHeight
+                        : 118,
+                    child: TextField(
+                      key: const ValueKey('bookkeeping-amount-input'),
+                      enabled: widget.enabled,
+                      controller: widget.amountController,
+                      focusNode: widget.amountFocusNode,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
                       ),
+                      style:
+                          (widget.currencies.length <= 1
+                                  ? context.text.amountInputLarge
+                                  : context.text.amountInputCompact)
+                              .copyWith(height: 1.05),
+                      decoration: InputDecoration(
+                        labelText: '金额',
+                        errorText: widget.errorText,
+                        errorMaxLines: 3,
+                        hintText: '0.00',
+                        hintStyle: Theme.of(context).textTheme.titleMedium
+                            ?.copyWith(
+                              color: colorScheme.onSurfaceVariant.withValues(
+                                alpha: 0.58,
+                              ),
+                              fontWeight: FontWeight.w700,
+                            ),
+                        prefixText: widget.currencies.length <= 1
+                            ? null
+                            : '${widget.selectedCurrency} ',
+                        prefixStyle: Theme.of(context).textTheme.labelLarge
+                            ?.copyWith(
+                              color: colorScheme.onSurfaceVariant,
+                              fontWeight: AppTheme.emphasisWeight,
+                            ),
+                        suffixIcon: IconButton(
+                          key: const ValueKey('bookkeeping-keypad-toggle'),
+                          tooltip: _keypadVisible ? '收起计算器' : '打开计算器',
+                          icon: Icon(
+                            _keypadVisible
+                                ? Icons.keyboard_hide_outlined
+                                : Icons.calculate_outlined,
+                          ),
+                          onPressed: widget.enabled
+                              ? () => setState(
+                                  () => _keypadVisible = !_keypadVisible,
+                                )
+                              : null,
+                        ),
+                      ),
+                      onChanged: widget.onAmountChanged,
                     ),
-                    onChanged: widget.onAmountChanged,
                   ),
                 );
                 if (widget.currencies.length <= 1) return amountField;
@@ -225,11 +240,14 @@ class _BookkeepingAmountPanelState extends State<_BookkeepingAmountPanel> {
             ),
             if (_keypadVisible) ...[
               const SizedBox(height: 12),
-              BookkeepingAmountKeypad(
-                controller: widget.amountController,
-                focusNode: widget.amountFocusNode,
-                enabled: widget.enabled,
-                showPreview: false,
+              TapRegion(
+                groupId: widget.tapRegionGroup,
+                child: BookkeepingAmountKeypad(
+                  controller: widget.amountController,
+                  focusNode: widget.amountFocusNode,
+                  enabled: widget.enabled,
+                  showPreview: false,
+                ),
               ),
             ],
           ],

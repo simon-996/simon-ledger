@@ -13,6 +13,12 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 class SplitRulesTests {
 
     @Test
+    void walletRepaymentCannotCarryMemberShares() {
+        assertThrows(BusinessException.class, () -> SplitRules.resolve(
+                2, "EQUAL", BigDecimal.ONE, List.of(), List.of(share("a", "1.00"))));
+    }
+
+    @Test
     void exactRejectsSumThatDoesNotEqualTotal() {
         BusinessException error = assertThrows(BusinessException.class,
                 () -> SplitRules.resolve(0, "EXACT", new BigDecimal("100.00"),

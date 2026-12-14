@@ -4,6 +4,7 @@ import cn.dev33.satoken.stp.StpUtil;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.simon.ledger.common.ErrorCode;
 import com.simon.ledger.common.CurrencyRates;
+import com.simon.ledger.common.SettlementRules;
 import com.simon.ledger.common.exception.BusinessException;
 import com.simon.ledger.dto.resp.CategoryStatsResp;
 import com.simon.ledger.dto.resp.PeopleBalanceResp;
@@ -109,15 +110,10 @@ public class StatsServiceImpl implements StatsService {
                     .distinct()
                     .sorted(Comparator.comparing(id -> personMap.get(id).getUuid()))
                     .toList();
-            if (personIds.isEmpty()) {
+            if (personIds.isEmpty() && !SettlementRules.isWalletRepayment(transaction.getType(), transaction.getCategory())) {
                 continue;
             }
             BigDecimal amount = CurrencyRates.toCny(ledger, transaction.getCurrencyCode(), transaction.getAmount());
-            var cents = amount.movePointRight(2).toBigIntegerExact().divideAndRemainder(java.math.BigInteger.valueOf(personIds.size()));
-            Map<Long, BigDecimal> shares = new LinkedHashMap<>();
-            for (int i = 0; i < personIds.size(); i++) {
-                shares.put(personIds.get(i), new BigDecimal(cents[0].add(i < cents[1].intValueExact() ? java.math.BigInteger.ONE : java.math.BigInteger.ZERO), 2));
-            }
             if (Objects.equals(transaction.getType(), TYPE_SETTLEMENT)) {
                 if (transaction.getPayerPersonId() == null) {
                     continue;
@@ -125,10 +121,20 @@ public class StatsServiceImpl implements StatsService {
                 MutableBalance payer = balanceMap.computeIfAbsent(
                         transaction.getPayerPersonId(), ignored -> new MutableBalance());
                 payer.settlement = payer.settlement.add(amount);
-                MutableBalance recipient = balanceMap.computeIfAbsent(
-                        personIds.get(0), ignored -> new MutableBalance());
-                recipient.settlement = recipient.settlement.subtract(amount);
+                // A normal settlement names exactly one recipient. An explicit
+                // shared-wallet repayment has no recipient at all and only clears
+                // the payer's wallet debt.
+                if (!personIds.isEmpty()) {
+                    MutableBalance recipient = balanceMap.computeIfAbsent(
+                            personIds.get(0), ignored -> new MutableBalance());
+                    recipient.settlement = recipient.settlement.subtract(amount);
+                }
                 continue;
+            }
+            var cents = amount.movePointRight(2).toBigIntegerExact().divideAndRemainder(java.math.BigInteger.valueOf(personIds.size()));
+            Map<Long, BigDecimal> shares = new LinkedHashMap<>();
+            for (int i = 0; i < personIds.size(); i++) {
+                shares.put(personIds.get(i), new BigDecimal(cents[0].add(i < cents[1].intValueExact() ? java.math.BigInteger.ONE : java.math.BigInteger.ZERO), 2));
             }
             if (Objects.equals(transaction.getType(), TYPE_EXPENSE) && transaction.getPayerPersonId() != null) {
                 MutableBalance payerBalance = balanceMap.computeIfAbsent(transaction.getPayerPersonId(), ignored -> new MutableBalance());

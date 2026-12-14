@@ -38,6 +38,41 @@ void main() {
     await db.init();
   });
 
+  test(
+    'wallet repayment round trip keeps payer without a fake recipient',
+    () async {
+      for (final id in ['a', 'b']) {
+        await db.savePerson(
+          Person()
+            ..uuid = id
+            ..name = id,
+        );
+      }
+      final row = TransactionRecord()
+        ..uuid = 'return'
+        ..ledgerUuid = 'book'
+        ..type = 2
+        ..amount = 7.5
+        ..currencyCode = 'USD'
+        ..payerPersonUuid = 'a'
+        ..category = '结清'
+        ..note = ''
+        ..createdAt = DateTime(2026);
+      await db.saveTransaction(row);
+      final backup = LedgerBackup(db);
+      await expectLater(backup.exportBytes(), throwsFormatException);
+      await db.saveTransaction(row..category = '归还共同钱包');
+      await backup.restore(backup.preview(await backup.exportBytes()));
+      final copy = (await db.getAllLedgers()).singleWhere(
+        (b) => b.uuid != 'book',
+      );
+      final restored = (await db.getTransactionsForLedger(copy.uuid)).single;
+      expect(restored.payerPersonUuid, copy.personUuids.first);
+      expect(restored.personUuids, isEmpty);
+      expect(restored.category, '归还共同钱包');
+    },
+  );
+
   test('imports legacy data once, even after deleting the last row', () async {
     expect((await db.getAllLedgers()).single.name, '出行');
     await store.replace(guestKey, []);

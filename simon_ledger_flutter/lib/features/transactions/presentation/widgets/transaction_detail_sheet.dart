@@ -108,7 +108,9 @@ class _TransactionDetailSheetState
       child: Container(
         decoration: BoxDecoration(
           color: colorScheme.surface,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(AppRadius.card)),
+          borderRadius: const BorderRadius.vertical(
+            top: Radius.circular(AppRadius.card),
+          ),
         ),
         padding: const EdgeInsets.fromLTRB(
           AppSpace.lg,
@@ -303,7 +305,11 @@ class _TransactionDetailSheetState
                                 context,
                                 Icons.handshake_outlined,
                                 '结清方向',
-                                '${payer?.name ?? '成员'} 还给 ${transaction.personUuids.isEmpty ? '成员' : personOrFallback(personMap, transaction.personUuids.first).name}',
+                                '${payer?.name ?? '成员'} 还给 ${transaction.isWalletSettlement
+                                    ? '共同钱包'
+                                    : transaction.personUuids.isEmpty
+                                    ? '成员'
+                                    : personOrFallback(personMap, transaction.personUuids.first).name}',
                               ),
                               const Padding(
                                 padding: EdgeInsets.symmetric(
@@ -337,7 +343,9 @@ class _TransactionDetailSheetState
                       ),
                       const SizedBox(height: 16),
                       AppSectionHeader(
-                        title: transaction.type == 2
+                        title: transaction.isWalletSettlement
+                            ? '收款方 · 共同钱包'
+                            : transaction.type == 2
                             ? '收款人 (${transaction.personUuids.length}人)'
                             : '参与人 (${transaction.personUuids.length}人)'
                                   '${transaction.splitMode == 'EXACT'

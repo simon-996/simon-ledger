@@ -448,6 +448,38 @@ void main() {
       },
     );
 
+    test('syncs a wallet settlement without adding a member recipient', () async {
+      SharedPreferences.setMockInitialValues({});
+      final api = _MappedTransactionApiClient();
+      final db = DatabaseService();
+      final repo = RemoteTransactionRepository(apiClient: api, database: db);
+      await db.savePerson(
+        Person()
+          ..uuid = 'local-person'
+          ..syncedRemoteUuid = _remotePersonUuid
+          ..name = '本人',
+      );
+      await db.saveTransaction(
+        _transaction()
+          ..type = 2
+          ..category = '归还共同钱包'
+          ..payerPersonUuid = 'local-person'
+          ..personUuids = []
+          ..pendingSync = true,
+      );
+      await repo.syncPendingTransactions('ledger-1');
+      expect(api.postedData?['type'], 2);
+      expect(api.postedData?['category'], '归还共同钱包');
+      expect(api.postedData?['payerPersonUuid'], _remotePersonUuid);
+      expect(api.postedData?['personUuids'], isEmpty);
+      expect(api.postedData?['personShares'], isEmpty);
+      final cached = (await db.getTransactionsForLedger('ledger-1')).single;
+      expect(cached.isWalletSettlement, isTrue);
+      expect(cached.payerPersonUuid, _remotePersonUuid);
+      expect(cached.amount, _transaction().amount);
+      expect(cached.pendingSync, isFalse);
+    });
+
     test('reads split mode and stored shares from the API response', () async {
       SharedPreferences.setMockInitialValues({});
       final apiClient = _FakeApiClient([
@@ -937,6 +969,14 @@ class _MappedTransactionApiClient extends ApiClient {
   }) async {
     postPaths.add(path);
     postedData = data! as Map<String, dynamic>;
+    if (postedData!['type'] == 2) {
+      return fromJson!({
+        ...postedData!,
+        'uuid': _remoteTransactionUuid,
+        'ledgerUuid': 'ledger-1',
+        'version': 1,
+      });
+    }
     return fromJson!({
       'uuid': _remoteTransactionUuid,
       'ledgerUuid': _remoteLedgerUuid,

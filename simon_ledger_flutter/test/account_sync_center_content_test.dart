@@ -172,12 +172,68 @@ void main() {
       ),
     );
 
-    expect(find.text('待核对 2'), findsOneWidget);
+    expect(find.text('待核对 2 条'), findsOneWidget);
     expect(find.text('处理'), findsOneWidget);
     expect(find.text('已同步'), findsOneWidget);
 
     await tester.tap(find.text('处理'));
     expect(openCalls, 1);
+  });
+
+  testWidgets('sync center hides the conflict entry when nothing awaits review', (
+    tester,
+  ) async {
+    const clear = SyncOverview(
+      ledgerPendingCount: 1,
+      personPendingCount: 0,
+      transactionPendingCount: 0,
+      failedCount: 0,
+      localOnlyLedgerCount: 0,
+    );
+    const reviewable = SyncOverview(
+      ledgerPendingCount: 1,
+      personPendingCount: 0,
+      transactionPendingCount: 0,
+      failedCount: 0,
+      localOnlyLedgerCount: 0,
+      conflictCount: 1,
+    );
+
+    Future<double> panelHeight(SyncOverview overview) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: AccountSyncCenterContent(
+              overview: overview,
+              syncing: false,
+              onRefresh: () {},
+              onSync: () {},
+              onOpenConflicts: () {},
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      return tester
+          .getRect(find.byKey(const ValueKey('sync-center-status-panel')))
+          .height;
+    }
+
+    final clearHeight = await panelHeight(clear);
+    expect(
+      find.byKey(const ValueKey('sync-center-conflict-entry')),
+      findsNothing,
+    );
+    expect(find.textContaining('待核对'), findsNothing);
+
+    final reviewableHeight = await panelHeight(reviewable);
+    expect(
+      find.byKey(const ValueKey('sync-center-conflict-entry')),
+      findsOneWidget,
+    );
+    expect(find.text('待核对 1 条'), findsOneWidget);
+    // Entry plus the gap above it: nothing is left behind when it is hidden.
+    expect(reviewableHeight - clearHeight, greaterThan(30));
   });
 
   testWidgets('sync center shows friendly failure details', (tester) async {

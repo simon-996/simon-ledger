@@ -4,11 +4,15 @@ import 'money.dart';
 class PersonTransactionStats {
   PersonTransactionStats({
     required this.personBalances,
+    this.walletDebts = const {},
     required this.settlements,
     required this.minimumSettlements,
   });
 
   final Map<String, double> personBalances;
+
+  /// Positive amounts are owed to the shared wallet, separate from personal advances.
+  final Map<String, double> walletDebts;
 
   /// Pairwise debts derived from original payments ("按代付明细").
   final List<PersonSettlement> settlements;
@@ -309,9 +313,24 @@ PersonTransactionStats calculatePersonTransactionStats(
 
   final personBalances = <String, int>{};
   final netSettlementMap = <String, int>{};
+  final walletDebts = <String, int>{};
+
+  void applyWalletShare(String person, int cents) {
+    walletDebts[person] = (walletDebts[person] ?? 0) + cents;
+    personBalances[person] = (personBalances[person] ?? 0) - cents;
+  }
 
   for (final transaction in transactions) {
-    if (transaction.personUuids.isEmpty) continue;
+    if (transaction.personUuids.isEmpty) {
+      final payer = transaction.payerPersonUuid;
+      if (transaction.isWalletSettlement && payer != null && payer.isNotEmpty) {
+        applyWalletShare(
+          canonical(payer),
+          -moneyMinorUnits(amountOf?.call(transaction) ?? transaction.amount),
+        );
+      }
+      continue;
+    }
 
     final amount = amountOf?.call(transaction) ?? transaction.amount;
     final cents = moneyMinorUnits(amount);
@@ -350,8 +369,7 @@ PersonTransactionStats calculatePersonTransactionStats(
 
     if (transaction.type == 1) {
       for (final personUuid in people) {
-        personBalances[personUuid] =
-            (personBalances[personUuid] ?? 0) + shares[personUuid]!;
+        applyWalletShare(personUuid, -shares[personUuid]!);
       }
       continue;
     }
@@ -363,8 +381,7 @@ PersonTransactionStats calculatePersonTransactionStats(
         : canonical(rawPayerPersonUuid);
     if (payerPersonUuid == null) {
       for (final personUuid in people) {
-        personBalances[personUuid] =
-            (personBalances[personUuid] ?? 0) - shares[personUuid]!;
+        applyWalletShare(personUuid, shares[personUuid]!);
       }
       continue;
     }
@@ -398,6 +415,7 @@ PersonTransactionStats calculatePersonTransactionStats(
     personBalances: personBalances.map(
       (key, value) => MapEntry(key, value / 100),
     ),
+    walletDebts: walletDebts.map((key, value) => MapEntry(key, value / 100)),
     settlements: settlements,
     minimumSettlements: minimumSettlementsFromBalances(
       personBalances.map((key, value) => MapEntry(key, value / 100)),

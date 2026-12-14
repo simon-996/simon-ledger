@@ -545,11 +545,14 @@ class AccountSyncCenterContent extends StatelessWidget {
                     ),
                   ],
                 ),
-                const SizedBox(height: 10),
-                _ConflictCenterAction(
-                  count: overview.conflictCount,
-                  onTap: syncing ? null : onOpenConflicts,
-                ),
+                if (overview.conflictCount > 0) ...[
+                  const SizedBox(height: 10),
+                  _ConflictCenterAction(
+                    key: const ValueKey('sync-center-conflict-entry'),
+                    count: overview.conflictCount,
+                    onTap: syncing ? null : onOpenConflicts,
+                  ),
+                ],
                 if (overview.failures.isNotEmpty) ...[
                   const SizedBox(height: 8),
                   Align(
@@ -640,7 +643,11 @@ class AccountSyncCenterContent extends StatelessWidget {
 }
 
 class _ConflictCenterAction extends StatelessWidget {
-  const _ConflictCenterAction({required this.count, required this.onTap});
+  const _ConflictCenterAction({
+    super.key,
+    required this.count,
+    required this.onTap,
+  });
 
   final int count;
   final VoidCallback? onTap;
@@ -671,7 +678,7 @@ class _ConflictCenterAction extends StatelessWidget {
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  count > 0 ? '待核对 $count' : '待核对记录',
+                  '待核对 $count 条',
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: colorScheme.onTertiaryContainer,
                     fontWeight: FontWeight.w600,
@@ -679,7 +686,7 @@ class _ConflictCenterAction extends StatelessWidget {
                 ),
               ),
               Text(
-                count > 0 ? '处理' : '查看',
+                '处理',
                 style: Theme.of(context).textTheme.labelMedium?.copyWith(
                   color: colorScheme.onTertiaryContainer,
                   fontWeight: FontWeight.w600,

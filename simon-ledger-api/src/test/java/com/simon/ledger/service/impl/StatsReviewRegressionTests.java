@@ -79,6 +79,58 @@ class StatsReviewRegressionTests {
             assertEquals(new BigDecimal("0.01"), balances.stream().filter(v -> v.getPersonUuid().equals("a")).findFirst().orElseThrow().getExpense());
         });
     }
+
+    @Test void walletSettlementOnlyIncreasesPayerSettlementAndStaysOutOfIncomeExpense() {
+        LedgerTransaction wallet = new LedgerTransaction();
+        wallet.setId(1L); wallet.setType(2); wallet.setAmount(new BigDecimal("30.00"));
+        wallet.setCurrencyCode("CNY"); wallet.setCategory("归还共同钱包"); wallet.setPayerPersonId(2L);
+        when(transactions.selectList(any())).thenReturn(List.of(wallet));
+        when(links.selectList(any())).thenReturn(List.of());
+        when(people.selectList(any())).thenReturn(List.of(person(2L,"b")));
+        withLogin(() -> {
+            var balances = service.peopleBalances("ledger");
+            assertEquals(1, balances.size());
+            var payer = balances.getFirst();
+            assertEquals("b", payer.getPersonUuid());
+            assertEquals(new BigDecimal("30.00"), payer.getSettlement());
+            assertEquals(new BigDecimal("0.00"), payer.getIncome());
+            assertEquals(new BigDecimal("0.00"), payer.getExpense());
+            assertEquals(new BigDecimal("30.00"), payer.getBalance());
+            var summary = service.summary("ledger");
+            assertEquals(new BigDecimal("0.00"), summary.getExpense());
+            assertEquals(new BigDecimal("0.00"), summary.getIncome());
+            assertTrue(service.categories("ledger").isEmpty());
+        });
+    }
+
+    @Test void missingMemberIsNotTreatedAsAWalletRepayment() {
+        LedgerTransaction normal = tx(1L, "CNY", "40");
+        normal.setType(2);
+        normal.setCategory("结清");
+        normal.setPayerPersonId(2L);
+        when(transactions.selectList(any())).thenReturn(List.of(normal));
+        when(links.selectList(any())).thenReturn(List.of());
+        when(people.selectList(any())).thenReturn(List.of(person(2L, "b")));
+        withLogin(() -> assertTrue(service.peopleBalances("ledger").isEmpty()));
+    }
+
+    @Test void normalSettlementStillMovesAmountFromRecipientToPayer() {
+        LedgerTransaction normal = new LedgerTransaction();
+        normal.setId(1L); normal.setType(2); normal.setAmount(new BigDecimal("40.00"));
+        normal.setCurrencyCode("CNY"); normal.setCategory("结清"); normal.setPayerPersonId(2L);
+        when(transactions.selectList(any())).thenReturn(List.of(normal));
+        when(links.selectList(any())).thenReturn(List.of(link(1L)));
+        when(people.selectList(any())).thenReturn(List.of(person(1L,"a"), person(2L,"b")));
+        withLogin(() -> {
+            var balances = service.peopleBalances("ledger");
+            var recipient = balances.stream().filter(v -> v.getPersonUuid().equals("a")).findFirst().orElseThrow();
+            var payer = balances.stream().filter(v -> v.getPersonUuid().equals("b")).findFirst().orElseThrow();
+            assertEquals(new BigDecimal("-40.00"), recipient.getSettlement());
+            assertEquals(new BigDecimal("40.00"), payer.getSettlement());
+            assertEquals(new BigDecimal("0.00"), recipient.getIncome());
+            assertEquals(new BigDecimal("0.00"), payer.getExpense());
+        });
+    }
     private LedgerTransaction tx(long id, String currency, String amount) { var t = new LedgerTransaction(); t.setId(id); t.setType(0); t.setAmount(new BigDecimal(amount)); t.setCurrencyCode(currency); t.setCategory("food"); return t; }
     private LedgerTransactionPerson link(long personId) { var l = new LedgerTransactionPerson(); l.setTransactionId(1L); l.setPersonId(personId); return l; }
     private LedgerPerson person(long id, String uuid) { var p = new LedgerPerson(); p.setId(id); p.setUuid(uuid); p.setName(uuid); return p; }

@@ -16,6 +16,7 @@ import 'package:simon_ledger_flutter/core/repositories/ai_bookkeeping_repository
 import 'package:simon_ledger_flutter/core/theme/app_theme.dart';
 import 'package:simon_ledger_flutter/core/widgets/app_components.dart';
 import 'package:simon_ledger_flutter/features/people_pool/presentation/providers/person_provider.dart';
+import 'package:simon_ledger_flutter/features/transactions/presentation/providers/transaction_provider.dart';
 import 'package:simon_ledger_flutter/features/transactions/presentation/widgets/bookkeeping_tab.dart';
 
 void main() {
@@ -173,7 +174,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final save = find.byKey(const ValueKey('save-needs-ledger'));
+    final save = find.byKey(const ValueKey('save-enabled'));
     expect(save, findsOneWidget);
     expect(
       tester.getSize(save).width,
@@ -182,7 +183,9 @@ void main() {
     );
   });
 
-  testWidgets('save bar keeps its width from loading to ready', (tester) async {
+  testWidgets('save action keeps one stable button from cold start', (
+    tester,
+  ) async {
     SharedPreferences.setMockInitialValues({});
     await tester.binding.setSurfaceSize(const Size(390, 844));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -214,24 +217,23 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
-    final loading = find.byKey(const ValueKey('save-loading'));
-    expect(loading, findsOneWidget);
-    final loadingWidth = tester.getSize(loading).width;
-    expect(loadingWidth, 390 - AppTheme.pagePadding * 2);
+    final save = find.byKey(const ValueKey('save-enabled'));
+    expect(save, findsOneWidget);
+    expect(find.text('保存记账'), findsOneWidget);
+    expect(find.text('准备中'), findsNothing);
+    final coldStartRect = tester.getRect(save);
+    expect(coldStartRect.width, 390 - AppTheme.pagePadding * 2);
+    expect(find.byKey(const ValueKey('save-and-next')), findsNothing);
 
     people.complete(const <Person>[]);
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
 
-    final enabled = find.byKey(const ValueKey('save-enabled'));
-    expect(enabled, findsOneWidget);
-    final next = find.byKey(const ValueKey('save-and-next'));
-    expect(next, findsOneWidget);
-    expect(
-      tester.getSize(enabled).width + 8 + tester.getSize(next).width,
-      loadingWidth,
-      reason: 'ready state splits the same bar width with the second action',
-    );
+    expect(find.byKey(const ValueKey('save-enabled')), findsOneWidget);
+    expect(tester.getRect(save), coldStartRect);
+    expect(find.text('保存记账'), findsOneWidget);
+    expect(find.byKey(const ValueKey('save-and-next')), findsNothing);
+    expect(find.text('再记一笔'), findsNothing);
   });
 
   testWidgets('bookkeeping page accent follows transaction type', (
@@ -425,7 +427,7 @@ void main() {
     },
   );
 
-  testWidgets('saving transaction keeps keyboard dismissed and exposes undo', (
+  testWidgets('saving transaction clears and refocuses the amount for undo', (
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({});
@@ -467,10 +469,13 @@ void main() {
     await tester.pump(const Duration(milliseconds: 700));
 
     expect(find.textContaining('支出已记下'), findsOneWidget);
-    expect(tester.testTextInput.isVisible, isFalse);
-    expect(tester.widget<TextField>(amountInput).autofocus, isFalse);
+    expect(tester.testTextInput.isVisible, isTrue);
+    expect(tester.widget<TextField>(amountInput).focusNode?.hasFocus, isTrue);
+    expect(tester.widget<TextField>(amountInput).controller?.text, isEmpty);
 
     expect(find.text('撤销'), findsOneWidget);
+    await tester.ensureVisible(find.text('收入'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('收入'));
     await tester.pumpAndSettle();
     expect(_saveButtonScheme(tester).primary, AppColors.light.income);
@@ -547,47 +552,60 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets(
-    'save and next keeps the bookkeeping page ready for another entry',
-    (tester) async {
-      SharedPreferences.setMockInitialValues({});
-      final database = DatabaseService();
-      final ledger = await _saveLedgerFixture(database);
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            databaseProvider.overrideWithValue(database),
-            authTokenProvider.overrideWith((ref) async => null),
-          ],
-          child: MaterialApp(
-            home: Scaffold(body: BookkeepingTab(ledgers: [ledger])),
+  testWidgets('saving clears and reveals the amount for the next entry', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final database = DatabaseService();
+    final ledger = await _saveLedgerFixture(database);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          databaseProvider.overrideWithValue(database),
+          authTokenProvider.overrideWith((ref) async => null),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: Scaffold(
+            resizeToAvoidBottomInset: false,
+            body: BookkeepingTab(ledgers: [ledger]),
           ),
         ),
-      );
-      await tester.pumpAndSettle();
-      await tester.enterText(
-        find.byKey(const ValueKey('bookkeeping-amount-input')),
-        '38+15+12',
-      );
-      await tester.tap(find.byKey(const ValueKey('save-and-next')));
-      await tester.pumpAndSettle();
-      final saved = await database.getTransactionsForLedger(ledger.uuid);
-      expect(saved, hasLength(1));
-      expect(saved.single.amount, 65.00);
-      expect(find.text('保存记账'), findsOneWidget);
-      expect(
-        tester
-            .widget<TextField>(
-              find.byKey(const ValueKey('bookkeeping-amount-input')),
-            )
-            .controller
-            ?.text,
-        isEmpty,
-      );
-      await tester.pump(const Duration(milliseconds: 1600));
-      await tester.pumpAndSettle();
-    },
-  );
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final amountInput = find.byKey(const ValueKey('bookkeeping-amount-input'));
+    await tester.enterText(amountInput, '38+15+12');
+    await tester.drag(
+      find
+          .descendant(
+            of: find.byType(BookkeepingTab),
+            matching: find.byType(SingleChildScrollView),
+          )
+          .first,
+      const Offset(0, -2000),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('保存记账'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 700));
+
+    final saved = await database.getTransactionsForLedger(ledger.uuid);
+    expect(saved, hasLength(1));
+    expect(saved.single.amount, 65.00);
+    expect(tester.widget<TextField>(amountInput).controller?.text, isEmpty);
+    expect(tester.widget<TextField>(amountInput).focusNode?.hasFocus, isTrue);
+    expect(tester.getRect(amountInput).top, greaterThanOrEqualTo(0));
+    expect(tester.getRect(amountInput).bottom, lessThanOrEqualTo(844));
+
+    await tester.pump(const Duration(milliseconds: 1600));
+    await tester.pumpAndSettle();
+  });
 
   testWidgets(
     'locally saved transaction still shows success after post-save failure',
@@ -763,6 +781,348 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets(
+    'tapping outside inputs dismisses the keyboard and keeps the tap',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final database = DatabaseService();
+      final ledger = await _saveLedgerFixture(database);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            databaseProvider.overrideWithValue(database),
+            authTokenProvider.overrideWith((ref) async => null),
+          ],
+          child: MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: Scaffold(body: BookkeepingTab(ledgers: [ledger])),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        find.byKey(const ValueKey('bookkeeping-amount-input')),
+        '12',
+      );
+      expect(tester.testTextInput.isVisible, isTrue);
+
+      await tester.tap(find.text('收入'));
+      await tester.pumpAndSettle();
+
+      expect(_saveButtonScheme(tester).primary, AppColors.light.income);
+      expect(tester.testTextInput.isVisible, isFalse);
+    },
+  );
+
+  testWidgets('settlement defaults use pairwise debts and the shared wallet', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.binding.setSurfaceSize(const Size(390, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final database = DatabaseService();
+    final ledger = await _saveCnyLedgerFixture(database);
+    await database.saveTransaction(
+      _settlementTransaction(
+        uuid: 'tx-pairwise',
+        ledgerUuid: ledger.uuid,
+        amount: 100,
+        payerPersonUuid: 'person-2',
+        personUuids: const ['user-1', 'person-2'],
+      ),
+    );
+    await database.saveTransaction(
+      _settlementTransaction(
+        uuid: 'tx-wallet',
+        ledgerUuid: ledger.uuid,
+        amount: 30,
+        personUuids: const ['person-1', 'person-2'],
+      ),
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          databaseProvider.overrideWithValue(database),
+          authTokenProvider.overrideWith((ref) async => null),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: Scaffold(body: BookkeepingTab(ledgers: [ledger])),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final amountInput = find.byKey(const ValueKey('bookkeeping-amount-input'));
+    String amountText() =>
+        tester.widget<TextField>(amountInput).controller?.text ?? '';
+
+    await tester.tap(find.text('结清'));
+    await tester.pumpAndSettle();
+    expect(amountText(), '50.00');
+
+    await tester.tap(find.text('共同钱包'));
+    await tester.pumpAndSettle();
+    expect(amountText(), '15.00');
+
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const ValueKey('settlement-recipient-grid')),
+        matching: find.text('朋友'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(amountText(), '50.00');
+
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const ValueKey('settlement-payer-grid')),
+        matching: find.text('朋友'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(amountText(), isEmpty);
+
+    await tester.pump(const Duration(milliseconds: 1500));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('settlement autofill never overwrites a typed amount', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.binding.setSurfaceSize(const Size(390, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final database = DatabaseService();
+    final ledger = await _saveCnyLedgerFixture(database);
+    final transactions = Completer<List<TransactionRecord>>();
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          databaseProvider.overrideWithValue(database),
+          authTokenProvider.overrideWith((ref) async => null),
+          transactionProvider(ledger.uuid).overrideWith(
+            () => _PendingTransactionsNotifier(transactions.future),
+          ),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: Scaffold(body: BookkeepingTab(ledgers: [ledger])),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('结清'));
+    await tester.pumpAndSettle();
+
+    final amountInput = find.byKey(const ValueKey('bookkeeping-amount-input'));
+    expect(tester.widget<TextField>(amountInput).controller?.text, isEmpty);
+
+    await tester.enterText(amountInput, '200');
+    transactions.complete([
+      _settlementTransaction(
+        uuid: 'tx-pairwise',
+        ledgerUuid: ledger.uuid,
+        amount: 100,
+        payerPersonUuid: 'person-2',
+        personUuids: const ['user-1', 'person-2'],
+      ),
+    ]);
+    await tester.pump();
+    await tester.pumpAndSettle();
+
+    expect(tester.widget<TextField>(amountInput).controller?.text, '200');
+  });
+
+  testWidgets('settlement autofill lands after transactions finish loading', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.binding.setSurfaceSize(const Size(390, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final database = DatabaseService();
+    final ledger = await _saveCnyLedgerFixture(database);
+    final transactions = Completer<List<TransactionRecord>>();
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          databaseProvider.overrideWithValue(database),
+          authTokenProvider.overrideWith((ref) async => null),
+          transactionProvider(ledger.uuid).overrideWith(
+            () => _PendingTransactionsNotifier(transactions.future),
+          ),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: Scaffold(body: BookkeepingTab(ledgers: [ledger])),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('结清'));
+    await tester.pumpAndSettle();
+
+    final amountInput = find.byKey(const ValueKey('bookkeeping-amount-input'));
+    expect(tester.widget<TextField>(amountInput).controller?.text, isEmpty);
+
+    transactions.complete([
+      _settlementTransaction(
+        uuid: 'tx-pairwise',
+        ledgerUuid: ledger.uuid,
+        amount: 100,
+        payerPersonUuid: 'person-2',
+        personUuids: const ['user-1', 'person-2'],
+      ),
+    ]);
+    await tester.pump();
+    await tester.pumpAndSettle();
+
+    expect(tester.widget<TextField>(amountInput).controller?.text, '50.00');
+  });
+
+  testWidgets('a single-member ledger can repay the shared wallet', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.binding.setSurfaceSize(const Size(390, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final database = DatabaseService();
+    final ledger = await _saveCnyLedgerFixture(
+      database,
+      personUuids: const ['person-1'],
+      people: [
+        Person()
+          ..uuid = 'person-1'
+          ..name = 'Simon'
+          ..avatar = '😎',
+      ],
+    );
+    await database.saveTransaction(
+      _settlementTransaction(
+        uuid: 'tx-wallet',
+        ledgerUuid: ledger.uuid,
+        amount: 20,
+        personUuids: const ['person-1'],
+      ),
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          databaseProvider.overrideWithValue(database),
+          authTokenProvider.overrideWith((ref) async => null),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: Scaffold(body: BookkeepingTab(ledgers: [ledger])),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('结清'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('共同钱包'), findsOneWidget);
+    expect(
+      tester
+          .widget<TextField>(
+            find.byKey(const ValueKey('bookkeeping-amount-input')),
+          )
+          .controller
+          ?.text,
+      '20.00',
+    );
+
+    await tester.tap(find.text('保存记账'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 700));
+
+    final saved = (await database.getTransactionsForLedger(
+      ledger.uuid,
+    )).where((transaction) => transaction.type == 2).toList();
+    expect(saved, hasLength(1));
+    expect(saved.single.category, '归还共同钱包');
+    expect(saved.single.payerPersonUuid, 'person-1');
+    expect(saved.single.personUuids, isEmpty);
+
+    await tester.pump(const Duration(milliseconds: 1500));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('category manager changes persist before the sheet is closed', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.binding.setSurfaceSize(const Size(390, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final database = DatabaseService();
+    final ledger = await _saveLedgerFixture(database);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          databaseProvider.overrideWithValue(database),
+          authTokenProvider.overrideWith((ref) async => null),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: Scaffold(body: BookkeepingTab(ledgers: [ledger])),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('category-manage')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('category-manager-add')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('category-manager-name-input')),
+      '咖啡',
+    );
+    await tester.tap(
+      find.byKey(const ValueKey('category-manager-name-confirm')),
+    );
+    await tester.pumpAndSettle();
+
+    final stored = (await database.getAllLedgers()).firstWhere(
+      (item) => item.uuid == ledger.uuid,
+    );
+    expect(stored.customCategoriesFor(0), contains('咖啡'));
+
+    // Dismissing without "完成" must not roll the write back.
+    await tester.tapAt(const Offset(195, 60));
+    await tester.pumpAndSettle();
+    expect(find.text('支出自定义分类'), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('category-manage')));
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('category-manager-item-咖啡')),
+      findsOneWidget,
+    );
+
+    await tester.tapAt(const Offset(195, 60));
+    await tester.pumpAndSettle();
+    expect(find.text('支出自定义分类'), findsNothing);
+  });
+
   testWidgets('viewer ledgers are hidden from bookkeeping flow', (
     tester,
   ) async {
@@ -824,6 +1184,55 @@ Future<Ledger> _saveLedgerFixture(DatabaseService database) async {
   return ledger;
 }
 
+Future<Ledger> _saveCnyLedgerFixture(
+  DatabaseService database, {
+  List<String> personUuids = const ['person-1', 'person-2'],
+  List<Person>? people,
+}) async {
+  final ledger = Ledger()
+    ..uuid = 'ledger-cny'
+    ..name = '结算账本'
+    ..baseCurrencyCode = 'CNY'
+    ..personUuids = personUuids;
+  await database.saveLedger(ledger);
+  for (final person
+      in people ??
+          [
+            Person()
+              ..uuid = 'person-1'
+              ..name = 'Simon'
+              ..avatar = '😎'
+              ..linkedUserUuid = 'user-1',
+            Person()
+              ..uuid = 'person-2'
+              ..name = '朋友'
+              ..avatar = '🙂',
+          ]) {
+    await database.savePerson(person);
+  }
+  return ledger;
+}
+
+TransactionRecord _settlementTransaction({
+  required String uuid,
+  required String ledgerUuid,
+  required double amount,
+  required List<String> personUuids,
+  String? payerPersonUuid,
+}) {
+  return TransactionRecord()
+    ..uuid = uuid
+    ..ledgerUuid = ledgerUuid
+    ..type = 0
+    ..payerPersonUuid = payerPersonUuid
+    ..amount = amount
+    ..currencyCode = 'CNY'
+    ..category = '餐饮'
+    ..personUuids = personUuids
+    ..note = ''
+    ..createdAt = DateTime(2026, 12, 1);
+}
+
 ColorScheme _saveButtonScheme(WidgetTester tester) {
   final saveButtonContext = tester.element(find.text('保存记账'));
   return Theme.of(saveButtonContext).colorScheme;
@@ -840,6 +1249,17 @@ class _PendingPeopleNotifier extends PersonNotifier {
     String? ledgerUuid,
   }) {
     return _people;
+  }
+}
+
+class _PendingTransactionsNotifier extends TransactionNotifier {
+  _PendingTransactionsNotifier(this._transactions);
+
+  final Future<List<TransactionRecord>> _transactions;
+
+  @override
+  Future<List<TransactionRecord>> build(String ledgerUuid) {
+    return _transactions;
   }
 }
 

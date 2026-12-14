@@ -8,6 +8,35 @@ import 'package:simon_ledger_flutter/core/models/transaction_record.dart';
 
 void main() {
   group('calculatePersonTransactionStats', () {
+    test('wallet repayment reduces only wallet debt, even across aliases', () {
+      final rows = [
+        _transaction(amount: 20.01, people: ['a', 'b']),
+        _transaction(amount: 2, people: ['a'], type: 1),
+        _transaction(amount: 4, people: ['a'], payer: 'b'),
+        _transaction(amount: 3, people: [], payer: 'alias', type: 2)
+          ..category = '归还共同钱包',
+      ];
+      final stats = calculatePersonTransactionStats(
+        rows,
+        canonicalPersonUuidOf: (id) => id == 'alias' ? 'a' : id,
+      );
+      expect(stats.personBalances, {'a': -9.01, 'b': -6});
+      expect(stats.settlements.single.amount, 4);
+      expect(stats.walletDebts, {'a': 5.01, 'b': 10});
+    });
+
+    test('only explicit wallet settlements can omit the recipient', () {
+      final stats = calculatePersonTransactionStats([
+        _transaction(amount: 5, people: [], payer: 'a', type: 2),
+        _transaction(amount: 4, people: ['a']),
+        _transaction(amount: 4, people: [], payer: 'a', type: 2)
+          ..category = '归还共同钱包',
+      ], amountOf: (row) => row.amount * 7);
+      expect(stats.personBalances['a'], 0);
+      expect(stats.walletDebts['a'], 0);
+      expect(stats.settlements, isEmpty);
+    });
+
     test(
       'three local copies of one linked account produce one balance key',
       () {

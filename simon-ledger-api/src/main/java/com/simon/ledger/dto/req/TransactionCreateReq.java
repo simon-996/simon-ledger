@@ -3,7 +3,6 @@ package com.simon.ledger.dto.req;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
@@ -51,6 +50,11 @@ public class TransactionCreateReq {
     @Size(max = 128, message = "clientOperationId 不能超过 128 个字符")
     private String clientOperationId;
 
-    @NotEmpty(message = "参与人不能为空")
+    /**
+     * Must be present. Expense/income rows need participants; a settlement needs
+     * exactly one recipient unless it is an explicit shared-wallet repayment,
+     * which must send an empty list.
+     */
+    @NotNull(message = "参与人不能为空")
     private List<String> personUuids;
 }

@@ -244,6 +244,7 @@ void main() {
                       customCategories: const ['门票', '伴手礼', '滑雪'],
                       isIncome: false,
                       ledgerName: '东京 5 日游',
+                      onChanged: (_) async {},
                     ),
                     child: const Text('打开分类管理'),
                   ),

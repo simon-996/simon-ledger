@@ -1081,4 +1081,145 @@ void main() {
     expect(find.text('先建一个账本，记下第一笔开销。'), findsNothing);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('rate chip shares a full-width row with the sync chip', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final database = DatabaseService();
+    final ledger = Ledger()
+      ..uuid = 'thai-ledger'
+      ..syncedRemoteUuid = 'fedcba9876543210fedcba9876543210'
+      ..name = '泰国旅行'
+      ..baseCurrencyCode = 'THB'
+      ..exchangeRateToCNY = 0.2
+      ..cloudPolicy = LedgerCloudPolicy.cloudManaged
+      ..role = 'owner';
+    await database.saveLedger(ledger);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          databaseProvider.overrideWithValue(database),
+          authTokenProvider.overrideWith(
+            (ref) async => const AuthToken(name: 'satoken', value: 'token'),
+          ),
+        ],
+        child: MaterialApp(
+          home: Scaffold(
+            body: LedgerListTab(
+              ledgers: [ledger],
+              ledgerStats: const {},
+              onTap: (_) {},
+              onEdit: (_) {},
+              onShare: (_) async {},
+              onDelete: (_) async {},
+              onCreate: () {},
+              onSync: (_) async {},
+              autoSyncEnabled: false,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(find.text('THB'), findsOneWidget);
+    expect(find.text('汇率 0.2000'), findsOneWidget);
+    expect(find.text('已同步'), findsOneWidget);
+
+    // The three chips used to be squeezed by the title row buttons; on a phone
+    // width they only fit on one line when the row owns the full card width.
+    final chipTop = tester.getTopLeft(find.text('汇率 0.2000')).dy;
+    expect(tester.getTopLeft(find.text('THB')).dy, chipTop);
+    expect(tester.getTopLeft(find.text('已同步')).dy, chipTop);
+    expect(chipTop, greaterThan(tester.getBottomLeft(find.text('泰国旅行')).dy));
+
+    final card = tester.getRect(
+      find.byKey(const ValueKey('ledger-card-surface-thai-ledger')),
+    );
+    final chips = tester.getRect(
+      find.byKey(const ValueKey('ledger-meta-chips-thai-ledger')),
+    );
+    // The meta row starts where the title starts and stays inside the card.
+    expect(chips.left, closeTo(tester.getTopLeft(find.text('泰国旅行')).dx, 0.01));
+    expect(chips.right, lessThanOrEqualTo(card.right));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('meta chips wrap on a narrow card and fit the wide grid', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(304, 844);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    final database = DatabaseService();
+    final ledger = Ledger()
+      ..uuid = 'thai-ledger'
+      ..syncedRemoteUuid = 'fedcba9876543210fedcba9876543210'
+      ..name = '泰国旅行'
+      ..baseCurrencyCode = 'THB'
+      ..exchangeRateToCNY = 0.2
+      ..cloudPolicy = LedgerCloudPolicy.cloudManaged
+      ..role = 'editor'
+      ..memberCount = 3;
+    await database.saveLedger(ledger);
+
+    Widget host() => ProviderScope(
+      overrides: [
+        databaseProvider.overrideWithValue(database),
+        authTokenProvider.overrideWith(
+          (ref) async => const AuthToken(name: 'satoken', value: 'token'),
+        ),
+      ],
+      child: MaterialApp(
+        home: Scaffold(
+          body: LedgerListTab(
+            ledgers: [ledger],
+            ledgerStats: const {},
+            onTap: (_) {},
+            onEdit: (_) {},
+            onShare: (_) async {},
+            onDelete: (_) async {},
+            onCreate: () {},
+            onSync: (_) async {},
+            autoSyncEnabled: false,
+          ),
+        ),
+      ),
+    );
+
+    await tester.pumpWidget(host());
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    final card = tester.getRect(
+      find.byKey(const ValueKey('ledger-card-surface-thai-ledger')),
+    );
+    for (final label in ['THB', '汇率 0.2000', '3 人共享', '已同步']) {
+      final rect = tester.getRect(find.text(label));
+      expect(rect.left, greaterThanOrEqualTo(card.left), reason: label);
+      expect(rect.right, lessThanOrEqualTo(card.right), reason: label);
+    }
+    // A 304 dp card cannot keep four chips on one line: the row wraps instead
+    // of spilling past the card edge.
+    expect(
+      tester.getTopLeft(find.text('已同步')).dy,
+      greaterThan(tester.getTopLeft(find.text('THB')).dy),
+    );
+    expect(tester.takeException(), isNull);
+
+    tester.view.physicalSize = const Size(1024, 768);
+    await tester.pumpWidget(host());
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(find.byKey(const ValueKey('ledger-wide-grid')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }

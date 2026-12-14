@@ -33,7 +33,7 @@ public final class SplitRules {
             throw new BusinessException(ErrorCode.BAD_REQUEST, "分摊模式不正确");
         }
         if (SettlementRules.TYPE_SETTLEMENT == type) {
-            if (!EQUAL.equals(mode)) {
+            if (!EQUAL.equals(mode) || (personUuids.isEmpty() && requestedShares != null && !requestedShares.isEmpty())) {
                 throw new BusinessException(ErrorCode.BAD_REQUEST, "结清流水不支持自定义分摊");
             }
             return new SplitPlan(EQUAL, Map.of());

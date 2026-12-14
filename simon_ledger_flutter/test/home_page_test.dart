@@ -249,7 +249,6 @@ void main() {
     await pumpSwipeHome(tester, size: const Size(390, 700));
 
     final saveButton = find.byKey(const ValueKey('save-enabled'));
-    final saveAndNext = find.byKey(const ValueKey('save-and-next'));
     final tabBar = find.byKey(const ValueKey('home-navigation-bar'));
     final scrollable = find
         .descendant(
@@ -271,12 +270,7 @@ void main() {
     final hiddenBottom = tester.getBottomLeft(saveButton).dy;
     expect(hiddenBottom, greaterThan(visibleBottom));
     expect(hiddenBottom, lessThanOrEqualTo(700 - systemInset));
-    expect(
-      tester.getBottomLeft(saveAndNext).dy,
-      lessThanOrEqualTo(700 - systemInset),
-    );
     expect(saveButton.hitTestable(), findsOneWidget);
-    expect(saveAndNext.hitTestable(), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -379,7 +373,6 @@ void main() {
       ).bottom;
       expect(safeInset, greaterThan(0));
       final saveButton = find.byKey(const ValueKey('save-enabled'));
-      final saveAndNext = find.byKey(const ValueKey('save-and-next'));
       final tabBar = find.byKey(const ValueKey('home-navigation-bar'));
       final scrollable = find
           .descendant(
@@ -436,7 +429,6 @@ void main() {
         closeTo(height - safeInset - AppSpace.md, 0.5),
       );
       expect(saveButton.hitTestable(), findsOneWidget);
-      expect(saveAndNext.hitTestable(), findsOneWidget);
 
       // Same close with the bar back on screen: no overlap with the tab bar.
       await tester.drag(scrollable, const Offset(0, 160));
