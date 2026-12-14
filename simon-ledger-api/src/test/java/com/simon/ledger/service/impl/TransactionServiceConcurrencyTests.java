@@ -148,8 +148,9 @@ class TransactionServiceConcurrencyTests {
         ArgumentCaptor<LambdaUpdateWrapper<LedgerTransaction>> update = transactionUpdateCaptor();
         verify(transactionMapper).update(isNull(), update.capture());
         assertAtomicWrapper(update.getValue(), "deleted_at IS NULL", 4, 5);
-        assertSetColumns(update.getValue(), "type", "payer_person_id", "amount", "currency_code",
-                "category", "note", "happened_at", "last_modified_by_user_id", "updated_at", "version");
+        assertSetColumns(update.getValue(), "type", "payer_person_id", "split_mode", "accounting_mode",
+                "amount", "currency_code", "category", "note", "happened_at",
+                "last_modified_by_user_id", "updated_at", "version");
         assertOperatorReadLockedAndScoped();
         ArgumentCaptor<Wrapper<LedgerPerson>> peopleRead = personWrapperCaptor();
         verify(personMapper).selectList(peopleRead.capture());
@@ -709,8 +710,9 @@ class TransactionServiceConcurrencyTests {
         ArgumentCaptor<LambdaUpdateWrapper<LedgerTransaction>> update = transactionUpdateCaptor();
         verify(transactionMapper).update(isNull(), update.capture());
         assertAtomicWrapper(update.getValue(), "deleted_at IS NOT NULL", 4, 5);
-        assertSetColumns(update.getValue(), "type", "payer_person_id", "amount", "currency_code",
-                "category", "note", "happened_at", "last_modified_by_user_id", "deleted_at", "updated_at", "version");
+        assertSetColumns(update.getValue(), "type", "payer_person_id", "split_mode", "accounting_mode",
+                "amount", "currency_code", "category", "note", "happened_at",
+                "last_modified_by_user_id", "deleted_at", "updated_at", "version");
         InOrder order = inOrder(transactionMapper, relationMapper, changeLogService);
         order.verify(transactionMapper).update(isNull(), any());
         order.verify(relationMapper).delete(any());
@@ -882,7 +884,8 @@ class TransactionServiceConcurrencyTests {
         assertEquals("transaction-uuid", snapshot.getUuid());
         assertEquals("ledger-uuid", snapshot.getLedgerUuid());
         assertEquals(remote, snapshot.getVersion());
-        assertEquals(Set.of("uuid", "ledgerUuid", "type", "splitMode", "payerPersonUuid", "amount", "currencyCode",
+        assertEquals(Set.of("uuid", "ledgerUuid", "type", "splitMode", "accountingMode", "payerPersonUuid",
+                        "amount", "currencyCode",
                         "category", "note", "datePrecision", "createdByUserUuid", "createdByNickname", "createdByAvatar",
                         "lastModifiedByUserUuid", "lastModifiedByNickname", "lastModifiedByAvatar",
                         "clientOperationId", "version", "happenedAt", "createdAt", "updatedAt", "personUuids",

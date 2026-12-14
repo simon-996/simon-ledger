@@ -7,6 +7,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.simon.ledger.common.AccountingModes;
 import com.simon.ledger.common.CurrencyRates;
 import com.simon.ledger.common.ErrorCode;
 import com.simon.ledger.common.LedgerRoles;
@@ -174,6 +175,9 @@ public class TransactionServiceImpl extends ServiceImpl<LedgerTransactionMapper,
         }
         validateType(req.getType());
         com.simon.ledger.common.InputValues.amount(req.getAmount());
+        String accountingMode = AccountingModes.normalize(req.getAccountingMode());
+        AccountingModes.validate(
+                req.getType(), accountingMode, req.getPayerPersonUuid(), req.getPersonUuids());
         LedgerTransaction exists = findByClientOperationId(ledger.getId(), userId, req.getClientOperationId());
         if (exists != null) {
             Map<Long, UserAccount> lockedUsers = lockResponseUsers(exists);
@@ -198,7 +202,7 @@ public class TransactionServiceImpl extends ServiceImpl<LedgerTransactionMapper,
         List<LedgerPerson> people = lockedPeople.people();
         LedgerPerson payer = lockedPeople.payer();
         SplitRules.SplitPlan splitPlan = SplitRules.resolve(
-                req.getType(), req.getSplitMode(), req.getAmount(),
+                req.getType(), accountingMode, req.getSplitMode(), req.getAmount(),
                 people.stream().map(LedgerPerson::getUuid).toList(), req.getPersonShares());
 
         LedgerTransaction transaction = new LedgerTransaction();
@@ -207,6 +211,7 @@ public class TransactionServiceImpl extends ServiceImpl<LedgerTransactionMapper,
         transaction.setType(req.getType());
         transaction.setPayerPersonId(payer == null ? null : payer.getId());
         transaction.setSplitMode(splitPlan.mode());
+        transaction.setAccountingMode(accountingMode);
         transaction.setAmount(req.getAmount());
         transaction.setCurrencyCode(currencyCode);
         transaction.setCategory(SettlementRules.storedCategory(req.getType(), req.getCategory()));
@@ -255,6 +260,10 @@ public class TransactionServiceImpl extends ServiceImpl<LedgerTransactionMapper,
         }
         validateType(req.getType());
         com.simon.ledger.common.InputValues.amount(req.getAmount());
+        String accountingMode = AccountingModes.normalizeForUpdate(
+                req.getAccountingMode(), transaction.getAccountingMode());
+        AccountingModes.validate(
+                req.getType(), accountingMode, req.getPayerPersonUuid(), req.getPersonUuids());
         Map<Long, UserAccount> lockedUsers = lockMutationUsers(transaction, userId);
         LockedPeople lockedPeople = lockRequestedPeople(
                 ledger.getId(), req.getType(), req.getCategory(),
@@ -273,7 +282,7 @@ public class TransactionServiceImpl extends ServiceImpl<LedgerTransactionMapper,
         LocalDateTime updatedAt = LocalDateTime.now();
         int nextVersion = req.getVersion() + 1;
         SplitRules.SplitPlan splitPlan = SplitRules.resolve(
-                req.getType(), req.getSplitMode(), req.getAmount(),
+                req.getType(), accountingMode, req.getSplitMode(), req.getAmount(),
                 people.stream().map(LedgerPerson::getUuid).toList(), req.getPersonShares());
         int affected = baseMapper.update(null, Wrappers.<LedgerTransaction>lambdaUpdate()
                 .eq(LedgerTransaction::getId, transaction.getId())
@@ -282,6 +291,7 @@ public class TransactionServiceImpl extends ServiceImpl<LedgerTransactionMapper,
                 .set(LedgerTransaction::getType, req.getType())
                 .set(LedgerTransaction::getPayerPersonId, payerPersonId)
                 .set(LedgerTransaction::getSplitMode, splitPlan.mode())
+                .set(LedgerTransaction::getAccountingMode, accountingMode)
                 .set(LedgerTransaction::getAmount, req.getAmount())
                 .set(LedgerTransaction::getCurrencyCode, currencyCode)
                 .set(LedgerTransaction::getCategory, category)
@@ -298,7 +308,7 @@ public class TransactionServiceImpl extends ServiceImpl<LedgerTransactionMapper,
             throw transactionConflict(ledger, latest, req.getVersion(), lockedUsers);
         }
         applyUpdate(transaction, req, payerPersonId, userId, currencyCode, category, note,
-                datePrecision, happenedAt, updatedAt, nextVersion, splitPlan.mode());
+                datePrecision, happenedAt, updatedAt, nextVersion, splitPlan.mode(), accountingMode);
 
         replacePeople(transaction.getId(), people, splitPlan);
         changeLogService.record(ledger.getId(), "transaction", transaction.getUuid(), "update", userId);
@@ -353,6 +363,10 @@ public class TransactionServiceImpl extends ServiceImpl<LedgerTransactionMapper,
         }
         validateType(req.getType());
         com.simon.ledger.common.InputValues.amount(req.getAmount());
+        String accountingMode = AccountingModes.normalizeForUpdate(
+                req.getAccountingMode(), transaction.getAccountingMode());
+        AccountingModes.validate(
+                req.getType(), accountingMode, req.getPayerPersonUuid(), req.getPersonUuids());
         Map<Long, UserAccount> lockedUsers = lockMutationUsers(transaction, userId);
         LockedPeople lockedPeople = lockRequestedPeople(
                 ledger.getId(), req.getType(), req.getCategory(),
@@ -371,7 +385,7 @@ public class TransactionServiceImpl extends ServiceImpl<LedgerTransactionMapper,
         LocalDateTime updatedAt = LocalDateTime.now();
         int nextVersion = req.getVersion() + 1;
         SplitRules.SplitPlan splitPlan = SplitRules.resolve(
-                req.getType(), req.getSplitMode(), req.getAmount(),
+                req.getType(), accountingMode, req.getSplitMode(), req.getAmount(),
                 people.stream().map(LedgerPerson::getUuid).toList(), req.getPersonShares());
         int affected;
         try {
@@ -382,6 +396,7 @@ public class TransactionServiceImpl extends ServiceImpl<LedgerTransactionMapper,
                     .set(LedgerTransaction::getType, req.getType())
                     .set(LedgerTransaction::getPayerPersonId, payerPersonId)
                     .set(LedgerTransaction::getSplitMode, splitPlan.mode())
+                    .set(LedgerTransaction::getAccountingMode, accountingMode)
                     .set(LedgerTransaction::getAmount, req.getAmount())
                     .set(LedgerTransaction::getCurrencyCode, currencyCode)
                     .set(LedgerTransaction::getCategory, category)
@@ -407,7 +422,7 @@ public class TransactionServiceImpl extends ServiceImpl<LedgerTransactionMapper,
             throw transactionConflict(ledger, latest, req.getVersion(), lockedUsers);
         }
         applyUpdate(transaction, req, payerPersonId, userId, currencyCode, category, note,
-                datePrecision, happenedAt, updatedAt, nextVersion, splitPlan.mode());
+                datePrecision, happenedAt, updatedAt, nextVersion, splitPlan.mode(), accountingMode);
         transaction.setDeletedAt(null);
         replacePeople(transaction.getId(), people, splitPlan);
         changeLogService.record(ledger.getId(), "transaction", transaction.getUuid(), "update", userId);
@@ -772,6 +787,7 @@ public class TransactionServiceImpl extends ServiceImpl<LedgerTransactionMapper,
         resp.setType(transaction.getType());
         resp.setPayerPersonUuid(payerPersonUuid(transaction, payerPersonUuidMap));
         resp.setSplitMode(transaction.getSplitMode() == null ? SplitRules.EQUAL : transaction.getSplitMode());
+        resp.setAccountingMode(AccountingModes.normalize(transaction.getAccountingMode()));
         resp.setAmount(transaction.getAmount());
         resp.setCurrencyCode(transaction.getCurrencyCode());
         resp.setCategory(transaction.getCategory());
@@ -925,11 +941,13 @@ public class TransactionServiceImpl extends ServiceImpl<LedgerTransactionMapper,
             LocalDateTime happenedAt,
             LocalDateTime updatedAt,
             int nextVersion,
-            String splitMode
+            String splitMode,
+            String accountingMode
     ) {
         transaction.setType(req.getType());
         transaction.setPayerPersonId(payerPersonId);
         transaction.setSplitMode(splitMode);
+        transaction.setAccountingMode(accountingMode);
         transaction.setAmount(req.getAmount());
         transaction.setCurrencyCode(currencyCode);
         transaction.setCategory(category);

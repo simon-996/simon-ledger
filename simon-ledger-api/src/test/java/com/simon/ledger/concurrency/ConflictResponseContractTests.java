@@ -272,7 +272,8 @@ class ConflictResponseContractTests {
         JsonNode root = conflictJson("transaction", "transaction-uuid", 3, 4, false, snapshot);
 
         JsonNode remote = assertCommonContract(root, "transaction", "transaction-uuid", 3, 4, false);
-        assertExactFields(remote, "uuid", "ledgerUuid", "type", "splitMode", "payerPersonUuid", "amount", "currencyCode",
+        assertExactFields(remote, "uuid", "ledgerUuid", "type", "splitMode", "accountingMode",
+                "payerPersonUuid", "amount", "currencyCode",
                 "category", "note", "datePrecision", "createdByUserUuid", "createdByNickname", "createdByAvatar",
                 "lastModifiedByUserUuid", "lastModifiedByNickname", "lastModifiedByAvatar", "clientOperationId",
                 "version", "happenedAt", "createdAt", "updatedAt", "personUuids", "personShares");

@@ -26,11 +26,34 @@ public final class SplitRules {
             List<String> personUuids,
             List<TransactionPersonShareReq> requestedShares
     ) {
+        return resolve(type, AccountingModes.SETTLE, requestedMode, total, personUuids, requestedShares);
+    }
+
+    public static SplitPlan resolve(
+            Integer type,
+            String accountingMode,
+            String requestedMode,
+            BigDecimal total,
+            List<String> personUuids,
+            List<TransactionPersonShareReq> requestedShares
+    ) {
         String mode = requestedMode == null || requestedMode.isBlank()
                 ? EQUAL
                 : requestedMode.trim().toUpperCase(java.util.Locale.ROOT);
         if (!EQUAL.equals(mode) && !EXACT.equals(mode) && !SHARES.equals(mode)) {
             throw new BusinessException(ErrorCode.BAD_REQUEST, "分摊模式不正确");
+        }
+        if (AccountingModes.isRecordOnly(accountingMode)) {
+            if (SettlementRules.TYPE_SETTLEMENT == type) {
+                throw new BusinessException(ErrorCode.BAD_REQUEST, "结清流水不支持纯记账");
+            }
+            // Record-only rows never derive per-person amounts: they stay in the
+            // ledger totals only, so a custom split would be misleading.
+            if (!EQUAL.equals(mode)
+                    || (requestedShares != null && !requestedShares.isEmpty())) {
+                throw new BusinessException(ErrorCode.BAD_REQUEST, "纯记账流水不支持自定义分摊");
+            }
+            return new SplitPlan(EQUAL, Map.of());
         }
         if (SettlementRules.TYPE_SETTLEMENT == type) {
             if (!EQUAL.equals(mode) || (personUuids.isEmpty() && requestedShares != null && !requestedShares.isEmpty())) {

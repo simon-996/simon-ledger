@@ -9,6 +9,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class SplitRulesTests {
 
@@ -105,6 +106,44 @@ class SplitRulesTests {
         BusinessException error = assertThrows(BusinessException.class,
                 () -> SplitRules.resolve(2, "EXACT", BigDecimal.TEN, List.of("a"), List.of()));
         assertEquals("结清流水不支持自定义分摊", error.getMessage());
+    }
+
+    @Test
+    void recordOnlyKeepsEqualSplitOnly() {
+        SplitRules.SplitPlan plan = SplitRules.resolve(
+                0, AccountingModes.RECORD_ONLY, "EQUAL", new BigDecimal("100.00"),
+                List.of("a", "b"), List.of());
+        assertEquals("EQUAL", plan.mode());
+        assertTrue(plan.shares().isEmpty());
+    }
+
+    @Test
+    void recordOnlyRejectsExactAndShares() {
+        BusinessException exact = assertThrows(BusinessException.class,
+                () -> SplitRules.resolve(0, AccountingModes.RECORD_ONLY, "EXACT",
+                        new BigDecimal("100.00"), List.of("a"), List.of(share("a", "100.00"))));
+        assertEquals("纯记账流水不支持自定义分摊", exact.getMessage());
+
+        BusinessException shares = assertThrows(BusinessException.class,
+                () -> SplitRules.resolve(1, AccountingModes.RECORD_ONLY, "SHARES",
+                        new BigDecimal("100.00"), List.of("a"), List.of(ratio("a", "1"))));
+        assertEquals("纯记账流水不支持自定义分摊", shares.getMessage());
+    }
+
+    @Test
+    void recordOnlyRejectsStaleSharesEvenWithEqualMode() {
+        BusinessException error = assertThrows(BusinessException.class,
+                () -> SplitRules.resolve(0, AccountingModes.RECORD_ONLY, "EQUAL",
+                        new BigDecimal("100.00"), List.of("a"), List.of(share("a", "100.00"))));
+        assertEquals("纯记账流水不支持自定义分摊", error.getMessage());
+    }
+
+    @Test
+    void recordOnlyCannotBeASettlement() {
+        BusinessException error = assertThrows(BusinessException.class,
+                () -> SplitRules.resolve(2, AccountingModes.RECORD_ONLY, "EQUAL",
+                        BigDecimal.TEN, List.of("a"), List.of()));
+        assertEquals("结清流水不支持纯记账", error.getMessage());
     }
 
     private TransactionPersonShareReq share(String uuid, String amount) {

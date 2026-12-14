@@ -27,6 +27,13 @@ public class TransactionUpdateReq {
     @Size(max = 16, message = "分摊模式不能超过 16 个字符")
     private String splitMode;
 
+    /**
+     * SETTLE or RECORD_ONLY. Blank keeps the stored mode so a legacy client
+     * editing another field cannot change how the row settles.
+     */
+    @Size(max = 16, message = "记账模式不能超过 16 个字符")
+    private String accountingMode;
+
     private List<TransactionPersonShareReq> personShares;
 
     @NotNull(message = "金额不能为空")

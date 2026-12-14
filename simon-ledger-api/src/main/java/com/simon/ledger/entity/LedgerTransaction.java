@@ -27,6 +27,8 @@ public class LedgerTransaction {
 
     private String splitMode = "EQUAL";
 
+    private String accountingMode = "SETTLE";
+
     private BigDecimal amount;
 
     private String currencyCode;

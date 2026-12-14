@@ -19,6 +19,8 @@ public class TransactionResp {
 
     private String splitMode;
 
+    private String accountingMode;
+
     private List<TransactionShareResp> personShares;
 
     private BigDecimal amount;

@@ -2,6 +2,7 @@ package com.simon.ledger.service.impl;
 
 import cn.dev33.satoken.stp.StpUtil;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.simon.ledger.common.AccountingModes;
 import com.simon.ledger.common.ErrorCode;
 import com.simon.ledger.common.CurrencyRates;
 import com.simon.ledger.common.SettlementRules;
@@ -105,6 +106,12 @@ public class StatsServiceImpl implements StatsService {
         Map<Long, MutableBalance> balanceMap = new LinkedHashMap<>();
 
         for (LedgerTransaction transaction : transactions) {
+            // Record-only rows feed the ledger's expense/income totals and
+            // category stats only; they never move member balances, wallet debt
+            // or pairwise settlements.
+            if (AccountingModes.isRecordOnly(transaction.getAccountingMode())) {
+                continue;
+            }
             List<Long> personIds = transactionPersonIds.getOrDefault(transaction.getId(), List.of()).stream()
                     .filter(personMap::containsKey)
                     .distinct()
