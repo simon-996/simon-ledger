@@ -53,10 +53,23 @@ String _recentTransactionDateTime(DateTime dateTime, String datePrecision) {
   return '${local.month}月${local.day}日 $hour:$minute';
 }
 
-/// Synthetic recipient used only by the settlement picker. A wallet repayment
-/// is stored with an empty `personUuids` list, so the UI needs a distinct
-/// selection id to tell "common wallet" apart from "no recipient chosen".
 const String _sharedWalletRecipientId = '__shared_wallet__';
+
+typedef _Repayment = ({
+  String ledger,
+  String payer,
+  String recipient,
+  String currency,
+  int cents,
+});
+
+class _Debts {
+  const _Debts(this.rows) : message = null;
+  const _Debts.unavailable(this.message) : rows = const {};
+
+  final Map<String, _Repayment> rows;
+  final String? message;
+}
 
 class BookkeepingTab extends ConsumerStatefulWidget {
   const BookkeepingTab({
@@ -106,10 +119,10 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
   final _peopleAnchor = GlobalKey();
   final Object _entryTapRegionGroup = Object();
   bool _initializingEntry = true;
-  bool _settlementToWallet = false;
-  bool _settlementDefaultPending = false;
+  _Repayment? _repayment;
 
   String? get _amountError {
+    if (_transactionType == 2) return null;
     if (bookkeepingAmountHasOperator(_amountController.text)) {
       final value = tryEvaluateBookkeepingAmount(_amountController.text);
       if (value == null) return _validationActive ? '算式有误，请检查' : null;
@@ -124,16 +137,7 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
 
   String? get _peopleError {
     if (!_validationActive) return null;
-    if (_transactionType == 2) {
-      if (_payerPersonUuid == null) return '请选择还款人';
-      if (_settlementToWallet) return null;
-      if (_selectedPersonIds.isEmpty) return '请选择收款人';
-      if (_selectedPersonIds.length != 1) return '结清只能选择一位收款人';
-      if (_selectedPersonIds.contains(_payerPersonUuid)) {
-        return '还款人和收款人不能是同一人';
-      }
-      return null;
-    }
+    if (_transactionType == 2) return null;
     return _selectedPersonIds.isEmpty ? '请至少选择一个参与人员' : null;
   }
 
@@ -189,7 +193,6 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _amountController.addListener(_handleAmountControllerChanged);
     _initDefaults();
   }
 
@@ -221,22 +224,9 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
       return;
     }
 
-    final previous = _settlementSelection;
     _sanitizeCurrentSelection(currentLedger);
     _persistDraft();
-    if (_transactionType == 2 && previous != _settlementSelection) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _resetSettlementAmountForSelection();
-      });
-    }
   }
-
-  (String?, String?, bool, String?) get _settlementSelection => (
-    _payerPersonUuid,
-    _selectedPersonIds.firstOrNull,
-    _settlementToWallet,
-    _selectedCurrency,
-  );
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
@@ -317,7 +307,6 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
     if (ledgers.isEmpty) return;
     _refreshAiCapability();
     _persistDraft();
-    _resetSettlementAmountForSelection();
   }
 
   void _updateSelectedLedger(String ledgerUuid, {bool persist = true}) {
@@ -366,13 +355,12 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
 
   void _clearEntry() {
     _split.reset();
-    _setAmountText('');
+    _amountController.clear();
     _noteController.clear();
     _date = null;
     _datePrecision = TransactionDatePrecision.time;
     _validationActive = false;
-    _settlementToWallet = false;
-    _settlementDefaultPending = false;
+    _repayment = null;
   }
 
   Future<void> _switchSelectedLedger(String ledgerUuid) async {
@@ -403,7 +391,6 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
       if (hadLedger) _clearEntry();
       _updateSelectedLedger(ledgerUuid);
     });
-    _resetSettlementAmountForSelection();
   }
 
   List<String> get _currentCategories => _categoriesFor(_transactionType);
@@ -557,25 +544,8 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
       _payerPersonUuid = null;
     }
     _selectedPersonIds.retainWhere(ledger.personUuids.contains);
-    if (_transactionType != 2) _settlementToWallet = false;
     if (_transactionType == 2) {
-      _payerPersonUuid ??= ledger.personUuids.isNotEmpty
-          ? ledger.personUuids.first
-          : null;
-      final otherPeople = ledger.personUuids
-          .where((uuid) => uuid != _payerPersonUuid)
-          .toList();
-      if (_settlementToWallet) {
-        _selectedPersonIds.clear();
-      } else if (_selectedPersonIds.length != 1 ||
-          _selectedPersonIds.contains(_payerPersonUuid)) {
-        _selectedPersonIds
-          ..clear()
-          ..addAll(otherPeople.take(1));
-        if (_selectedPersonIds.isEmpty && otherPeople.isEmpty) {
-          _settlementToWallet = true;
-        }
-      }
+      _payerPersonUuid ??= ledger.personUuids.firstOrNull;
     } else if (_selectedPersonIds.isEmpty && ledger.personUuids.isNotEmpty) {
       _selectedPersonIds.add(ledger.personUuids.first);
     }
@@ -625,7 +595,6 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _amountController.removeListener(_handleAmountControllerChanged);
     _amountFocusNode.dispose();
     _noteFocusNode.dispose();
     _amountController.dispose();
@@ -640,7 +609,9 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
     _transactionType = record.type;
     _selectedCategory = record.category;
     _selectedCurrency = record.currencyCode;
-    _setAmountText(record.amount.toStringAsFixed(2));
+    _amountController.text = record.type == 2
+        ? ''
+        : record.amount.toStringAsFixed(2);
     _noteController.text = record.note;
     _selectedPersonIds
       ..clear()
@@ -649,8 +620,7 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
     _payerPersonUuid = record.type == 0 || record.type == 2
         ? record.payerPersonUuid
         : null;
-    _settlementToWallet = record.isWalletSettlement;
-    _settlementDefaultPending = false;
+    _repayment = null;
     _date = record.createdAt;
     _datePrecision = record.datePrecision;
     _singlePersonSplitExpanded = false;
@@ -697,12 +667,13 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
     );
   }
 
-  void _saveTransaction() async {
+  void _saveTransaction(_Repayment? payment) async {
     if (_savingTransaction) return;
 
     setState(() => _validationActive = true);
-    final amount = _amountValue;
-    if (amount != null) {
+    if (_transactionType == 2 && payment == null) return;
+    final amount = payment == null ? _amountValue : payment.cents / 100;
+    if (payment == null && amount != null) {
       final evaluated = amount.toStringAsFixed(2);
       if (bookkeepingAmountHasOperator(_amountController.text)) {
         _amountController.value = TextEditingValue(
@@ -732,10 +703,9 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
       return;
     }
 
+    final wallet = payment?.recipient == _sharedWalletRecipientId;
     final category = _transactionType == 2
-        ? (_settlementToWallet
-              ? TransactionRecord.walletSettlementCategory
-              : '结清')
+        ? (wallet ? TransactionRecord.walletSettlementCategory : '结清')
         : (_selectedCategory ?? '默认');
     final currency = _selectedCurrency ?? 'CNY';
     final ledgerId = _selectedLedgerUuid;
@@ -759,9 +729,9 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
       ..amount = amount!
       ..currencyCode = currency
       ..category = category
-      ..personUuids = transactionType == 2 && _settlementToWallet
-          ? const <String>[]
-          : _selectedPersonIds.toList()
+      ..personUuids = payment == null
+          ? _selectedPersonIds.toList()
+          : [if (!wallet) payment.recipient]
       ..note = _noteController.text.trim()
       ..datePrecision = _datePrecision
       ..createdAt = TransactionDatePrecision.apply(
@@ -783,6 +753,13 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
             currentUser?.nickname ?? profile.normalizedNickname
         ..createdByAvatar = currentUser?.avatar ?? profile.personAvatar;
 
+      if (payment != null &&
+          (_repayment != payment ||
+              _currentDebts().rows[payment.recipient] != payment)) {
+        setState(() => _repayment = null);
+        AppNotice.info(context, '欠款已变化，请重新选择收款方');
+        return;
+      }
       await notifier.addTransaction(savedRecord);
       await _rememberCategory(transactionType, category);
     } catch (e) {
@@ -811,18 +788,18 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
       return;
     }
     _showSavedNotice(savedRecord);
-    _setAmountText('');
+    _amountController.clear();
     _noteController.clear();
     setState(() {
       _date = null;
       _datePrecision = TransactionDatePrecision.time;
       _validationActive = false;
       _split.reset();
-      _settlementDefaultPending = false;
+      _repayment = null;
     });
     // Keep the next entry one keystroke away: reopen the amount field and make
     // sure it is not left under the keyboard or off-screen.
-    if (widget.isActive) {
+    if (widget.isActive && transactionType != 2) {
       revealTransactionField(_amountAnchor, focus: _amountFocusNode);
     }
   }
@@ -1071,6 +1048,19 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
                     .where((record) => !record.isDeleted)
                     .toList()
           ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    final settling = _transactionType == 2;
+    if (settling && selectedLedger != null && peopleAsyncValue.hasValue) {
+      final available = peopleByUuid(peopleAsyncValue.value!);
+      final active = selectedLedger.personUuids.where(available.containsKey);
+      if (!active.contains(_payerPersonUuid)) {
+        _payerPersonUuid = active.firstOrNull;
+      }
+    }
+    final debts = settling ? _currentDebts() : const _Debts({});
+    if (_repayment != null && debts.rows[_repayment!.recipient] != _repayment) {
+      _repayment = null;
+    }
+    final payment = _repayment;
     final syncStatus = selectedLedger == null
         ? null
         : ref.watch(ledgerSyncStatusProvider(selectedLedger.uuid)).value;
@@ -1080,7 +1070,6 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
       data: _bookkeepingAccentTheme(context),
       child: Builder(
         builder: (context) {
-          _scheduleSettlementDefaultSync();
           final colorScheme = Theme.of(context).colorScheme;
           final navigationReserve = widget.bottomNavigationReserve;
           final keyboardBottom = MediaQuery.viewInsetsOf(context).bottom;
@@ -1157,64 +1146,42 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
                           enabled: !_savingTransaction,
                           selectedType: _transactionType,
                           onTypeChanged: (type) {
+                            if (type == _transactionType ||
+                                _savingTransaction) {
+                              return;
+                            }
+                            FocusScope.of(context).unfocus();
                             _setAndPersist(() {
+                              final leavingSettlement = _transactionType == 2;
                               _transactionType = type;
-                              if (type != 2) _settlementToWallet = false;
-                              if (type == 1) {
-                                _payerPersonUuid = null;
-                              } else if (type == 2) {
+                              _repayment = null;
+                              _validationActive = false;
+                              final ledger = _selectedLedger;
+                              if (type == 2) {
                                 _split.reset();
-                                _selectedCategory = '结清';
-                                final people =
-                                    _selectedLedger?.personUuids ??
-                                    const <String>[];
-                                _payerPersonUuid ??= people.isNotEmpty
-                                    ? people.first
-                                    : null;
-                                if (_settlementToWallet) {
-                                  _selectedPersonIds.clear();
-                                } else {
-                                  _selectedPersonIds.remove(_payerPersonUuid);
-                                  if (_selectedPersonIds.length > 1) {
-                                    final first = _selectedPersonIds.first;
-                                    _selectedPersonIds
-                                      ..clear()
-                                      ..add(first);
-                                  }
-                                  if (_selectedPersonIds.isEmpty) {
-                                    final others = people
-                                        .where(
-                                          (uuid) => uuid != _payerPersonUuid,
-                                        )
-                                        .toList();
-                                    if (others.isNotEmpty) {
-                                      _selectedPersonIds.add(others.first);
-                                    } else if (_payerPersonUuid != null) {
-                                      _settlementToWallet = true;
-                                    }
-                                  }
-                                }
-                              } else {
-                                _selectedCategory = _currentCategories.first;
-                                if (_selectedPersonIds.isEmpty) {
-                                  final people =
-                                      _selectedLedger?.personUuids ??
-                                      const <String>[];
-                                  if (people.isNotEmpty) {
-                                    _selectedPersonIds.add(people.first);
-                                  }
-                                }
+                                _amountController.clear();
+                                _payerPersonUuid =
+                                    ledger?.personUuids.firstOrNull;
+                                _selectedPersonIds.clear();
+                              } else if (type == 1 || leavingSettlement) {
+                                _payerPersonUuid = null;
+                              }
+                              _selectedCategory = _currentCategories.first;
+                              if (ledger != null) {
+                                _sanitizeCurrentSelection(ledger);
                               }
                             });
-                            _resetSettlementAmountForSelection();
                           },
                           amountController: _amountController,
                           amountFocusNode: _amountFocusNode,
                           selectedCurrency: _selectedCurrency ?? 'CNY',
                           currencies: currencyOptions,
                           onCurrencyChanged: (currency) {
-                            _setAndPersist(() => _selectedCurrency = currency);
-                            _resetSettlementAmountForSelection();
+                            if (_savingTransaction) return;
+                            _setAndPersist(() {
+                              _selectedCurrency = currency;
+                              _repayment = null;
+                            });
                           },
                           onAmountChanged: (value) {
                             _limitAmountPrecision(value);
@@ -1324,50 +1291,22 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
                                         _SettlementPeopleSection(
                                           choices: personChoices,
                                           payerUuid: _payerPersonUuid,
-                                          recipientUuid:
-                                              _selectedPersonIds.length == 1
-                                              ? _selectedPersonIds.first
-                                              : null,
-                                          walletSelected: _settlementToWallet,
+                                          options: debts,
+                                          selected: payment,
                                           onPayerChanged: (pid) {
+                                            if (_savingTransaction ||
+                                                pid == _payerPersonUuid) {
+                                              return;
+                                            }
                                             _setAndPersist(() {
                                               _payerPersonUuid = pid;
-                                              if (_settlementToWallet) {
-                                                _selectedPersonIds.clear();
-                                              } else if (_selectedPersonIds
-                                                  .contains(pid)) {
-                                                final others = activePersonIds
-                                                    .where(
-                                                      (uuid) => uuid != pid,
-                                                    )
-                                                    .toList();
-                                                _selectedPersonIds.clear();
-                                                if (others.isEmpty) {
-                                                  _settlementToWallet = true;
-                                                } else {
-                                                  _selectedPersonIds.add(
-                                                    others.first,
-                                                  );
-                                                }
-                                              }
+                                              _repayment = null;
                                             });
-                                            _resetSettlementAmountForSelection();
                                           },
-                                          onRecipientChanged: (pid) {
-                                            _setAndPersist(() {
-                                              _settlementToWallet = false;
-                                              _selectedPersonIds
-                                                ..clear()
-                                                ..add(pid);
-                                            });
-                                            _resetSettlementAmountForSelection();
-                                          },
-                                          onWalletSelected: () {
-                                            _setAndPersist(() {
-                                              _settlementToWallet = true;
-                                              _selectedPersonIds.clear();
-                                            });
-                                            _resetSettlementAmountForSelection();
+                                          onRecipientChanged: (row) {
+                                            if (!_savingTransaction) {
+                                              setState(() => _repayment = row);
+                                            }
                                           },
                                         )
                                       else ...[
@@ -1712,12 +1651,17 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
                     message: '填好金额和分类，就能记下这一笔。',
                     placement: AppFeatureTipPlacement.above,
                     enabled:
+                        !settling &&
                         widget.isActive &&
                         selectedLedger != null &&
                         recentTransactions.isEmpty,
                     child: TransactionSaveButton(
                       key: const ValueKey('save-enabled'),
-                      onPressed: _savingTransaction
+                      onPressed:
+                          _savingTransaction ||
+                              (settling &&
+                                  payment == null &&
+                                  selectedLedger != null)
                           ? null
                           : () {
                               if (_initializingEntry ||
@@ -1727,11 +1671,11 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
                               } else if (selectedLedger == null) {
                                 _requestLedgerSelectionAttention();
                               } else {
-                                _saveTransaction();
+                                _saveTransaction(payment);
                               }
                             },
                       loading: _savingTransaction,
-                      readyLabel: '保存记账',
+                      readyLabel: settling ? '确认结清' : '保存记账',
                       loadingLabel: '保存中',
                     ),
                   ),
@@ -1813,74 +1757,63 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
     );
   }
 
-  void _handleAmountControllerChanged() {
-    // Keyboard and calculator edits both use this controller.
-    if (_amountController.text.isNotEmpty) _settlementDefaultPending = false;
-  }
-
-  void _setAmountText(String text) {
-    _amountController.value = TextEditingValue(
-      text: text,
-      selection: TextSelection.collapsed(offset: text.length),
-    );
-  }
-
-  void _resetSettlementAmountForSelection() {
-    if (_transactionType != 2) return;
-    final amount = _suggestedSettlement();
-    _settlementDefaultPending = amount == null;
-    _setAmountText(amount ?? '');
-  }
-
-  void _scheduleSettlementDefaultSync() {
-    if (!_settlementDefaultPending || _transactionType != 2) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !_settlementDefaultPending || _transactionType != 2) {
-        return;
-      }
-      _resetSettlementAmountForSelection();
-      if (_validationActive && !_settlementDefaultPending) setState(() {});
-    });
-  }
-
-  // null means the providers are still loading. No debt leaves the field blank.
-  String? _suggestedSettlement() {
+  _Debts _currentDebts() {
     final ledger = _selectedLedger;
+    if (ledger == null) return const _Debts.unavailable('请先选择账本');
+    final records = ref.read(transactionProvider(ledger.uuid));
+    final members = ref.read(
+      personProvider(includeDeleted: false, ledgerUuid: ledger.uuid),
+    );
+    if (records.hasError || members.hasError) {
+      return const _Debts.unavailable('无法读取欠款，请刷新后重试');
+    }
+    if (records.isLoading ||
+        members.isLoading ||
+        records.value == null ||
+        members.value == null) {
+      return const _Debts.unavailable('正在核对欠款…');
+    }
+    final lookup = peopleByUuid(members.value!);
     final payer = _payerPersonUuid;
-    if (ledger == null || payer == null) return '';
-    final transactions = ref.read(transactionProvider(ledger.uuid)).value;
-    final people = ref
-        .read(personProvider(includeDeleted: false, ledgerUuid: ledger.uuid))
-        .value;
-    if (transactions == null || people == null) return null;
-    final lookup = peopleByUuid(people);
+    if (payer == null || !lookup.containsKey(payer)) {
+      return const _Debts.unavailable('请选择还款人');
+    }
     String canonical(String id) => canonicalPersonUuidFor(lookup[id], id);
+    final currency = _selectedCurrency ?? 'CNY';
     try {
       final stats = calculatePersonTransactionStats(
-        transactions.where((row) => !row.isDeleted),
-        amountOf: (row) => transactionAmountForDisplay(
-          row,
-          ledger,
-          _selectedCurrency ?? 'CNY',
-        ),
+        records.value!.where((row) => !row.isDeleted),
+        amountOf: (row) => transactionAmountForDisplay(row, ledger, currency),
         canonicalPersonUuidOf: canonical,
       );
       final from = canonical(payer);
-      final recipient = _selectedPersonIds.firstOrNull;
-      final to = recipient == null ? null : canonical(recipient);
-      final amount = _settlementToWallet
-          ? stats.walletDebts[from]
-          : stats.settlements
-                .where(
-                  (debt) =>
-                      debt.fromPersonUuid == from && debt.toPersonUuid == to,
-                )
-                .firstOrNull
-                ?.amount;
-      return amount != null && amount > 0 ? amount.toStringAsFixed(2) : '';
-    } on FormatException {
-      // Never suggest an amount when currency conversion or split data is incomplete.
-      return '';
+      final amounts = {
+        for (final debt in stats.settlements)
+          if (debt.fromPersonUuid == from && debt.toPersonUuid != from)
+            debt.toPersonUuid: debt.amount,
+      };
+      final rows = <String, _Repayment>{};
+      void add(String id, double? amount) {
+        if (amount == null || amount <= 0) return;
+        rows[id] = (
+          ledger: ledger.uuid,
+          payer: payer,
+          recipient: id,
+          currency: currency,
+          cents: moneyMinorUnits(amount),
+        );
+      }
+
+      for (final id in ledger.personUuids.where(lookup.containsKey)) {
+        add(id, amounts.remove(canonical(id)));
+      }
+      add(_sharedWalletRecipientId, stats.walletDebts[from]);
+      if (rows.isEmpty && amounts.isNotEmpty) {
+        return const _Debts.unavailable('收款人已不在账本中，请先核对成员');
+      }
+      return _Debts(rows);
+    } on FormatException catch (error) {
+      return _Debts.unavailable(error.message);
     }
   }
 

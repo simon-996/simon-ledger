@@ -106,7 +106,6 @@ class _SignedInPanel extends ConsumerWidget {
         const _SyncCenterCard(),
         const SizedBox(height: 16),
         const _JoinInviteCard(),
-        const SizedBox(height: 16),
         const _CloudImportCard(),
         const SizedBox(height: 16),
         const _AccountSecurityCard(),
@@ -1300,21 +1299,20 @@ class _CloudImportCardState extends ConsumerState<_CloudImportCard> {
 
   @override
   Widget build(BuildContext context) {
-    return AppSectionCard(
-      child: FutureBuilder<List<LocalLedgerImportCandidate>>(
-        future: _scanFuture,
-        builder: (context, snapshot) {
-          final candidates = snapshot.data ?? const [];
-          final pendingCount = candidates
-              .where((item) => !item.imported)
-              .length;
-          if (snapshot.connectionState != ConnectionState.waiting &&
-              !snapshot.hasError &&
-              pendingCount == 0) {
-            return const SizedBox.shrink();
-          }
+    return FutureBuilder<List<LocalLedgerImportCandidate>>(
+      future: _scanFuture,
+      builder: (context, snapshot) {
+        final candidates = snapshot.data ?? const [];
+        final pendingCount = candidates.where((item) => !item.imported).length;
+        if (snapshot.connectionState != ConnectionState.waiting &&
+            !snapshot.hasError &&
+            pendingCount == 0) {
+          return const SizedBox.shrink();
+        }
 
-          return Column(
+        return AppSectionCard(
+          margin: const EdgeInsets.only(top: AppSpace.lg),
+          child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               AppSectionHeader(
@@ -1342,9 +1340,9 @@ class _CloudImportCardState extends ConsumerState<_CloudImportCard> {
                 ),
               ],
             ],
-          );
-        },
-      ),
+          ),
+        );
+      },
     );
   }
 

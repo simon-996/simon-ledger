@@ -81,6 +81,7 @@ class _LedgerDashboardPageState extends ConsumerState<LedgerDashboardPage> {
   String _displayCurrency = 'CNY';
   TransactionDateRange? _dateRange;
   bool _minimumSettlements = true;
+  bool _settlementBusy = false;
   int _personFilterVersion = 0;
 
   List<TransactionRecord>? _cachedTransactions;
@@ -197,118 +198,238 @@ class _LedgerDashboardPageState extends ConsumerState<LedgerDashboardPage> {
   List<PersonSettlement> _settlementRows(PersonTransactionStats stats) =>
       _minimumSettlements ? stats.minimumSettlements : stats.settlements;
 
+  /// Recheck against the entire ledger. A filter can hide prior repayments.
+  List<PersonSettlement> _calculateSettlementRows({
+    required List<TransactionRecord> transactions,
+    required List<Person> people,
+    required Ledger ledger,
+    required String displayCurrency,
+    required bool useMinimumSettlements,
+  }) {
+    final personMap = peopleByUuid(people);
+    final stats = calculatePersonTransactionStats(
+      transactions.where((row) => !row.isDeleted),
+      amountOf: (row) =>
+          transactionAmountForDisplay(row, ledger, displayCurrency),
+      canonicalPersonUuidOf: (uuid) =>
+          canonicalPersonUuidFor(personMap[uuid], uuid),
+    );
+    return useMinimumSettlements ? stats.minimumSettlements : stats.settlements;
+  }
+
   Future<void> _confirmSettlement(
     PersonSettlement settlement,
     List<Person> people,
   ) async {
+    if (_settlementBusy || _hasActiveFilters) return;
+    final scope = ref.read(activeLocalDataScopeProvider);
     final ledger = _currentLedger;
     if (!ledger.canRecordTransactions) return;
-    final amountController = TextEditingController(
-      text: settlement.amount.toStringAsFixed(2),
-    );
-    final formKey = GlobalKey<FormState>();
-    final amount = await showDialog<double>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('确认已结清'),
-        content: Form(
-          key: formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                '记录一笔还款，只冲抵欠款，不计入旅行支出。',
-                style: Theme.of(dialogContext).textTheme.bodySmall,
+    final displayCurrency = _displayCurrency;
+    final useMinimumSettlements = _minimumSettlements;
+    final personMap = peopleByUuid(people);
+    final fromPerson = personOrFallback(personMap, settlement.fromPersonUuid);
+    final toPerson = personOrFallback(personMap, settlement.toPersonUuid);
+    final fromName = fromPerson.isDeleted
+        ? '${fromPerson.name}（已删除）'
+        : fromPerson.name;
+    final toName = toPerson.isDeleted ? '${toPerson.name}（已删除）' : toPerson.name;
+    final amountText =
+        '${displayCurrency.trim().toUpperCase()} '
+        '${settlement.amount.toStringAsFixed(2)}';
+
+    _settlementBusy = true;
+    try {
+      var popAccepted = false;
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) {
+          final textTheme = Theme.of(dialogContext).textTheme;
+          final colorScheme = Theme.of(dialogContext).colorScheme;
+          return AlertDialog(
+            scrollable: true,
+            title: const Text('确认已结清'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text('记录一笔还款，只冲抵欠款，不计入旅行支出。', style: textTheme.bodySmall),
+                const SizedBox(height: 14),
+                _SettlementDialogParty(
+                  label: '还款人',
+                  name: fromName,
+                  nameKey: const ValueKey('settlement-dialog-from'),
+                ),
+                const SizedBox(height: 6),
+                _SettlementDialogParty(
+                  label: '收款人',
+                  name: toName,
+                  nameKey: const ValueKey('settlement-dialog-to'),
+                ),
+                const SizedBox(height: 14),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpace.md,
+                    vertical: AppSpace.sm,
+                  ),
+                  decoration: BoxDecoration(
+                    color: colorScheme.primary.withValues(alpha: 0.08),
+                    borderRadius: AppBorderRadius.sm,
+                  ),
+                  child: Column(
+                    children: [
+                      Text(
+                        '本次结清金额',
+                        style: textTheme.labelMedium?.copyWith(
+                          color: colorScheme.primary,
+                          fontWeight: AppTheme.headingWeight,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        amountText,
+                        key: const ValueKey('settlement-dialog-amount'),
+                        textAlign: TextAlign.center,
+                        style: textTheme.titleLarge?.copyWith(
+                          color: colorScheme.primary,
+                          fontWeight: AppTheme.emphasisWeight,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: const Text('取消'),
               ),
-              const SizedBox(height: 14),
-              TextFormField(
-                key: const ValueKey('settlement-amount-input'),
-                controller: amountController,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                decoration: InputDecoration(
-                  labelText: '还款金额',
-                  prefixText: '$_displayCurrency ',
-                ),
-                validator: (value) {
-                  final parsed = double.tryParse(value?.trim() ?? '');
-                  if (parsed == null || parsed <= 0) {
-                    return '请输入大于 0 的金额';
-                  }
-                  if (parsed - settlement.amount > 0.0001) {
-                    return '不能超过待结清金额';
-                  }
-                  return null;
+              FilledButton(
+                key: const ValueKey('settlement-confirm'),
+                onPressed: () {
+                  if (popAccepted) return;
+                  popAccepted = true;
+                  Navigator.pop(dialogContext, true);
                 },
+                child: const Text('确认已结清'),
               ),
             ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('取消'),
-          ),
-          FilledButton(
-            key: const ValueKey('settlement-confirm'),
-            onPressed: () {
-              if (formKey.currentState?.validate() != true) return;
-              Navigator.pop(
-                dialogContext,
-                double.parse(amountController.text.trim()),
-              );
-            },
-            child: const Text('确认已结清'),
-          ),
-        ],
-      ),
-    );
-    unawaited(
-      Future<void>.delayed(
-        const Duration(milliseconds: 300),
-        amountController.dispose,
-      ),
-    );
-    if (amount == null || !mounted) return;
-    final currentUser = ref.read(currentUserProvider).value;
-    final payerPersonUuid = localPersonUuidForCanonical(
-      people,
-      settlement.fromPersonUuid,
-    );
-    final recipientPersonUuid = localPersonUuidForCanonical(
-      people,
-      settlement.toPersonUuid,
-    );
-    final record = TransactionRecord()
-      ..uuid = DateTime.now().microsecondsSinceEpoch.toString()
-      ..ledgerUuid = ledger.uuid
-      ..type = 2
-      ..payerPersonUuid = payerPersonUuid
-      ..amount = amount
-      ..currencyCode = _displayCurrency
-      ..category = '结清'
-      ..personUuids = [recipientPersonUuid]
-      ..note = '已结清'
-      ..datePrecision = TransactionDatePrecision.time
-      ..createdAt = DateTime.now()
-      ..createdByUserUuid = currentUser?.uuid
-      ..createdByNickname = currentUser?.nickname;
-    try {
-      await ref
-          .read(transactionProvider(ledger.uuid).notifier)
-          .addTransaction(record);
-      ref.invalidate(transactionProvider(ledger.uuid));
-      ref.invalidate(ledgerStatsProvider);
-      if (!mounted) return;
-      AppNotice.success(context, '已记录结清，待结算金额已更新');
-    } catch (error) {
-      if (!mounted) return;
-      AppNotice.error(
-        context,
-        FriendlyError.message(error, fallback: '记录结清失败，请稍后重试。'),
+          );
+        },
       );
+      if (confirmed != true || !mounted) return;
+
+      if (!_currentLedger.canRecordTransactions) {
+        AppNotice.info(context, '当前账本不可记账，无法结清。');
+        return;
+      }
+      final List<TransactionRecord> latestTransactions;
+      final List<Person> latestPeople;
+      try {
+        latestTransactions = await ref.read(
+          transactionProvider(ledger.uuid).future,
+        );
+        latestPeople = await ref.read(
+          personProvider(includeDeleted: true, ledgerUuid: ledger.uuid).future,
+        );
+      } catch (_) {
+        if (!mounted) return;
+        AppNotice.error(context, '无法获取最新结算，请刷新后重试。');
+        return;
+      }
+      if (!mounted) return;
+
+      final latestLedger = _currentLedger;
+      final latestMap = peopleByUuid(latestPeople);
+      if (ref.read(activeLocalDataScopeProvider) != scope ||
+          !latestLedger.canRecordTransactions ||
+          personOrFallback(latestMap, settlement.fromPersonUuid).isDeleted ||
+          personOrFallback(latestMap, settlement.toPersonUuid).isDeleted ||
+          latestLedger.uuid != ledger.uuid ||
+          _hasActiveFilters ||
+          _displayCurrency != displayCurrency ||
+          _minimumSettlements != useMinimumSettlements) {
+        AppNotice.info(context, '账本状态已变化，请重新确认。');
+        return;
+      }
+      final List<PersonSettlement> latestRows;
+      try {
+        latestRows = _calculateSettlementRows(
+          transactions: latestTransactions,
+          people: latestPeople,
+          ledger: latestLedger,
+          displayCurrency: displayCurrency,
+          useMinimumSettlements: useMinimumSettlements,
+        );
+      } on FormatException catch (error) {
+        if (!mounted) return;
+        AppNotice.error(context, error.message);
+        return;
+      } catch (_) {
+        if (!mounted) return;
+        AppNotice.error(context, '无法获取最新结算，请刷新后重试。');
+        return;
+      }
+
+      PersonSettlement? latestSettlement;
+      for (final row in latestRows) {
+        if (row.fromPersonUuid == settlement.fromPersonUuid &&
+            row.toPersonUuid == settlement.toPersonUuid) {
+          latestSettlement = row;
+          break;
+        }
+      }
+      if (latestSettlement == null ||
+          moneyMinorUnits(latestSettlement.amount) !=
+              moneyMinorUnits(settlement.amount)) {
+        ref.invalidate(transactionProvider(ledger.uuid));
+        ref.invalidate(ledgerStatsProvider);
+        if (!mounted) return;
+        AppNotice.info(context, '结算金额或对象已变化，请刷新后重新确认。');
+        return;
+      }
+
+      final currentUser = ref.read(currentUserProvider).value;
+      final record = TransactionRecord()
+        ..uuid = DateTime.now().microsecondsSinceEpoch.toString()
+        ..ledgerUuid = ledger.uuid
+        ..type = 2
+        ..payerPersonUuid = localPersonUuidForCanonical(
+          latestPeople,
+          latestSettlement.fromPersonUuid,
+        )
+        ..amount = latestSettlement.amount
+        ..currencyCode = displayCurrency
+        ..category = '结清'
+        ..personUuids = [
+          localPersonUuidForCanonical(
+            latestPeople,
+            latestSettlement.toPersonUuid,
+          ),
+        ]
+        ..note = '已结清'
+        ..datePrecision = TransactionDatePrecision.time
+        ..createdAt = DateTime.now()
+        ..createdByUserUuid = currentUser?.uuid
+        ..createdByNickname = currentUser?.nickname;
+      try {
+        await ref
+            .read(transactionProvider(ledger.uuid).notifier)
+            .addTransaction(record);
+        ref.invalidate(transactionProvider(ledger.uuid));
+        ref.invalidate(ledgerStatsProvider);
+        if (!mounted) return;
+        AppNotice.success(context, '已记录结清，待结算金额已更新');
+      } catch (error) {
+        if (!mounted) return;
+        AppNotice.error(
+          context,
+          FriendlyError.message(error, fallback: '记录结清失败，请稍后重试。'),
+        );
+      }
+    } finally {
+      _settlementBusy = false;
     }
   }
 
@@ -1066,6 +1187,8 @@ class _LedgerDashboardPageState extends ConsumerState<LedgerDashboardPage> {
                                   ),
                                 ],
                                 const SizedBox(height: 10),
+                                if (_hasActiveFilters)
+                                  const Text('筛选结果可能不含已还款流水，请清除筛选后结清。'),
                                 ..._settlementRows(personStats).map((
                                   settlement,
                                 ) {
@@ -1095,7 +1218,11 @@ class _LedgerDashboardPageState extends ConsumerState<LedgerDashboardPage> {
                                         settlement.amount,
                                       ),
                                       action:
-                                          _currentLedger.canRecordTransactions
+                                          _currentLedger
+                                                  .canRecordTransactions &&
+                                              !_hasActiveFilters &&
+                                              !from.isDeleted &&
+                                              !to.isDeleted
                                           ? AppButton.text(
                                               key: ValueKey(
                                                 'settlement-paid-${settlement.fromPersonUuid}-${settlement.toPersonUuid}',
@@ -1656,6 +1783,48 @@ class _LedgerDashboardPageState extends ConsumerState<LedgerDashboardPage> {
       if (payer != null && payer.isNotEmpty) add(payer);
     }
     return ids.toList();
+  }
+}
+
+class _SettlementDialogParty extends StatelessWidget {
+  const _SettlementDialogParty({
+    required this.label,
+    required this.name,
+    required this.nameKey,
+  });
+
+  final String label;
+  final String name;
+  final Key nameKey;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return Row(
+      children: [
+        Text(
+          label,
+          style: textTheme.bodySmall?.copyWith(
+            color: colorScheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(
+            name,
+            key: nameKey,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.right,
+            style: textTheme.titleSmall?.copyWith(
+              fontWeight: AppTheme.headingWeight,
+            ),
+          ),
+        ),
+      ],
+    );
   }
 }
 

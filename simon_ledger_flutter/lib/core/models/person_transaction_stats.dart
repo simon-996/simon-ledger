@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'transaction_record.dart';
 import 'money.dart';
 
@@ -312,7 +314,8 @@ PersonTransactionStats calculatePersonTransactionStats(
   String canonical(String uuid) => canonicalPersonUuidOf?.call(uuid) ?? uuid;
 
   final personBalances = <String, int>{};
-  final netSettlementMap = <String, int>{};
+  final obligations = _Obligations();
+  final payments = _Obligations();
   final walletDebts = <String, int>{};
 
   void applyWalletShare(String person, int cents) {
@@ -358,12 +361,7 @@ PersonTransactionStats calculatePersonTransactionStats(
       personBalances[payerPersonUuid] =
           (personBalances[payerPersonUuid] ?? 0) + cents;
       personBalances[recipient] = (personBalances[recipient] ?? 0) - cents;
-      _addNetSettlement(
-        netSettlementMap,
-        fromPersonUuid: recipient,
-        toPersonUuid: payerPersonUuid,
-        amount: cents,
-      );
+      payments.add(payerPersonUuid, recipient, cents);
       continue;
     }
 
@@ -392,24 +390,38 @@ PersonTransactionStats calculatePersonTransactionStats(
       personBalances[personUuid] =
           (personBalances[personUuid] ?? 0) - shares[personUuid]!;
       if (personUuid == payerPersonUuid) continue;
-      _addNetSettlement(
-        netSettlementMap,
-        fromPersonUuid: personUuid,
-        toPersonUuid: payerPersonUuid,
-        amount: shares[personUuid]!,
-      );
+      obligations.add(personUuid, payerPersonUuid, shares[personUuid]!);
     }
   }
 
-  final settlements =
-      netSettlementMap.entries.where((entry) => entry.value > 0).map((entry) {
-        final parts = entry.key.split('->');
-        return PersonSettlement(
-          fromPersonUuid: parts[0],
-          toPersonUuid: parts[1],
+  // The wallet has no person UUID. Include it only while clearing indirect
+  // payments so a transfer covered by shared income also clears wallet debt.
+  const wallet = '';
+  for (final entry in walletDebts.entries) {
+    obligations.add(entry.key, wallet, entry.value);
+  }
+  obligations.apply(payments);
+  final settlements = <PersonSettlement>[];
+  for (final person in walletDebts.keys.toList()) {
+    walletDebts[person] = 0;
+  }
+  for (final entry in obligations.edges.entries) {
+    final (from, to) = entry.key;
+    if (from == wallet || to == wallet) {
+      walletDebts[from == wallet ? to : from] = from == wallet
+          ? -entry.value
+          : entry.value;
+    } else {
+      settlements.add(
+        PersonSettlement(
+          fromPersonUuid: from,
+          toPersonUuid: to,
           amount: entry.value / 100,
-        );
-      }).toList()..sort((left, right) => right.amount.compareTo(left.amount));
+        ),
+      );
+    }
+  }
+  settlements.sort((a, b) => b.amount.compareTo(a.amount));
 
   return PersonTransactionStats(
     personBalances: personBalances.map(
@@ -479,26 +491,99 @@ class _BalanceCursor {
   int remaining;
 }
 
-void _addNetSettlement(
-  Map<String, int> settlementMap, {
-  required String fromPersonUuid,
-  required String toPersonUuid,
-  required int amount,
-}) {
-  final key = '$fromPersonUuid->$toPersonUuid';
-  final reverseKey = '$toPersonUuid->$fromPersonUuid';
-  final reverseAmount = settlementMap[reverseKey] ?? 0;
+typedef _Edge = (String, String);
 
-  if (reverseAmount >= amount) {
-    final nextReverseAmount = reverseAmount - amount;
-    if (nextReverseAmount <= 0) {
-      settlementMap.remove(reverseKey);
-    } else {
-      settlementMap[reverseKey] = nextReverseAmount;
-    }
-    return;
+/// Debts in minor units. Each pair has at most one positive direction.
+class _Obligations {
+  final edges = <_Edge, int>{};
+
+  void add(String from, String to, int amount) {
+    if (from == to || amount == 0) return;
+    final net = (edges[(from, to)] ?? 0) - (edges[(to, from)] ?? 0) + amount;
+    if (net <= 0) edges.remove((from, to));
+    if (net >= 0) edges.remove((to, from));
+    if (net > 0) edges[(from, to)] = net;
+    if (net < 0) edges[(to, from)] = -net;
   }
 
-  settlementMap.remove(reverseKey);
-  settlementMap[key] = (settlementMap[key] ?? 0) + amount - reverseAmount;
+  void apply(_Obligations payments) {
+    // Match direct repayments first, independently of the order of synced rows.
+    final indirect = <_Edge, int>{};
+    for (final entry in payments.edges.entries) {
+      final (payer, recipient) = entry.key;
+      final direct = math.min(entry.value, edges[entry.key] ?? 0);
+      add(payer, recipient, -direct);
+      if (direct < entry.value) indirect[entry.key] = entry.value - direct;
+    }
+    for (final edge in _ordered(indirect.keys)) {
+      _applyIndirect(edge.$1, edge.$2, indirect[edge]!);
+    }
+  }
+
+  List<_Edge> _ordered(Iterable<_Edge> keys) => keys.toList()
+    ..sort((a, b) {
+      final order = a.$1.compareTo(b.$1);
+      return order == 0 ? a.$2.compareTo(b.$2) : order;
+    });
+
+  void _applyIndirect(String payer, String recipient, int remaining) {
+    while (remaining > 0) {
+      final ordered = _ordered(edges.keys);
+      final path = _path(ordered, payer, recipient);
+      // A owes B and B owes C. A paying C clears both legs, without
+      // introducing a new C-to-A debt.
+      if (path.isNotEmpty) {
+        final paid = path.fold<int>(
+          remaining,
+          (n, edge) => math.min(n, edges[edge]!),
+        );
+        for (final (from, to) in path) {
+          add(from, to, -paid);
+        }
+        remaining -= paid;
+        continue;
+      }
+      // Minimum transfers may also match two disjoint pairs. If A owes B
+      // and C owes D, A paying D leaves C owing B for the matched portion.
+      final outgoing = ordered.where((e) => e.$1 == payer).firstOrNull;
+      final incoming = ordered.where((e) => e.$2 == recipient).firstOrNull;
+      if (outgoing == null || incoming == null) {
+        // Preserve actual unmatched transfers in historical data.
+        add(recipient, payer, remaining);
+        return;
+      }
+      final paid = math.min(
+        remaining,
+        math.min(edges[outgoing]!, edges[incoming]!),
+      );
+      add(payer, outgoing.$2, -paid);
+      add(incoming.$1, recipient, -paid);
+      add(incoming.$1, outgoing.$2, paid);
+      remaining -= paid;
+    }
+  }
+
+  List<_Edge> _path(List<_Edge> ordered, String start, String end) {
+    final next = <String, List<String>>{};
+    for (final (from, to) in ordered) {
+      (next[from] ??= []).add(to);
+    }
+    final queue = [start];
+    final previous = {start: start};
+    for (var i = 0; i < queue.length; i++) {
+      final from = queue[i];
+      for (final to in next[from] ?? const <String>[]) {
+        if (previous.containsKey(to)) continue;
+        previous[to] = from;
+        if (to == end) {
+          return [
+            for (var node = end; node != start; node = previous[node]!)
+              (previous[node]!, node),
+          ];
+        }
+        queue.add(to);
+      }
+    }
+    return const [];
+  }
 }

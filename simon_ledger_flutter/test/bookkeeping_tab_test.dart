@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -18,6 +19,7 @@ import 'package:simon_ledger_flutter/core/widgets/app_components.dart';
 import 'package:simon_ledger_flutter/features/people_pool/presentation/providers/person_provider.dart';
 import 'package:simon_ledger_flutter/features/transactions/presentation/providers/transaction_provider.dart';
 import 'package:simon_ledger_flutter/features/transactions/presentation/widgets/bookkeeping_tab.dart';
+import 'package:simon_ledger_flutter/features/transactions/presentation/widgets/transaction_form_components.dart';
 
 void main() {
   for (final refreshEvent in [
@@ -270,10 +272,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(_saveButtonScheme(tester).primary, AppColors.light.settlement);
     expect(find.byKey(const ValueKey('settlement-payer-grid')), findsOneWidget);
-    expect(
-      find.byKey(const ValueKey('settlement-recipient-grid')),
-      findsOneWidget,
-    );
+    // Nothing is owed here, so only 已结清 shows and no recipient grid exists.
+    _expectNoRecipientOptions(tester);
+    expect(find.textContaining('已结清'), findsOneWidget);
   });
 
   testWidgets('bookkeeping accent theme keeps disabled buttons consistent', (
@@ -819,7 +820,186 @@ void main() {
     },
   );
 
-  testWidgets('settlement defaults use pairwise debts and the shared wallet', (
+  testWidgets(
+    'settlement defaults to the first payer without a recipient or amount',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      await tester.binding.setSurfaceSize(const Size(390, 1000));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final database = DatabaseService();
+      final ledger = await _saveSettlementLedgerFixture(database);
+      await _seedPairwiseSettlementDebts(database, ledger);
+      await _pumpBookkeepingTab(tester, database, ledger);
+
+      await tester.tap(find.text('结清'));
+      await tester.pumpAndSettle();
+
+      // The first payer is preselected; no recipient is chosen on entry.
+      expect(
+        _personGrid(tester, 'settlement-payer-grid').selectedId,
+        'person-1',
+      );
+      expect(
+        _personGrid(tester, 'settlement-recipient-grid').selectedId,
+        isNull,
+      );
+      expect(_recipientOption('朋友'), findsOneWidget);
+      expect(_recipientOption('同事'), findsOneWidget);
+      expect(_recipientOption('Simon'), findsNothing);
+      expect(_recipientOption('共同钱包'), findsOneWidget);
+
+      // A full settlement has no amount field, keypad, or amount before a pick.
+      expect(find.byKey(const ValueKey('settlement-amount')), findsNothing);
+      expect(
+        find.byKey(const ValueKey('bookkeeping-amount-input')),
+        findsNothing,
+      );
+      expect(
+        find.byKey(const ValueKey('bookkeeping-keypad-toggle')),
+        findsNothing,
+      );
+      expect(find.text('确认结清'), findsOneWidget);
+      expect(_confirmButton(tester).onPressed, isNull);
+
+      await tester.tap(find.text('确认结清'));
+      await tester.pumpAndSettle();
+      expect(
+        _settlementRecords(
+          await database.getTransactionsForLedger(ledger.uuid),
+        ),
+        isEmpty,
+      );
+
+      // The shared wallet owns the final row and never clips its label.
+      final wallet = _recipientOption('共同钱包');
+      final grid = find.byKey(const ValueKey('settlement-recipient-grid'));
+      final tile = find
+          .ancestor(of: wallet, matching: find.byType(SizedBox))
+          .first;
+      expect(tester.getSize(tile).width, tester.getSize(grid).width);
+      expect(
+        tester.renderObject<RenderParagraph>(wallet).didExceedMaxLines,
+        isFalse,
+      );
+      for (final name in ['朋友', '同事']) {
+        expect(
+          tester.getTopLeft(wallet).dy,
+          greaterThan(tester.getTopLeft(_recipientOption(name)).dy),
+        );
+      }
+
+      // Picking a recipient reveals the read-only full amount.
+      await tester.tap(_recipientOption('朋友'));
+      await tester.pumpAndSettle();
+      expect(_settlementAmountText(tester), 'CNY 50.00');
+      expect(
+        find.byKey(const ValueKey('bookkeeping-amount-input')),
+        findsNothing,
+      );
+      expect(
+        find.byKey(const ValueKey('bookkeeping-keypad-toggle')),
+        findsNothing,
+      );
+      expect(_confirmButton(tester).onPressed, isNotNull);
+
+      // A synced expense invalidates the old quote, even by one cent.
+      await database.saveTransaction(
+        _settlementTransaction(
+          uuid: 'synced-advance',
+          ledgerUuid: ledger.uuid,
+          amount: 0.01,
+          payerPersonUuid: 'person-2',
+          personUuids: const ['person-1'],
+        ),
+      );
+      ProviderScope.containerOf(
+        tester.element(find.byType(BookkeepingTab)),
+        listen: false,
+      ).invalidate(transactionProvider(ledger.uuid));
+      await tester.pumpAndSettle();
+      expect(_settlementAmountText(tester), isNull);
+      expect(_confirmButton(tester).onPressed, isNull);
+      await tester.tap(_recipientOption('朋友'));
+      await tester.pumpAndSettle();
+      expect(_settlementAmountText(tester), 'CNY 50.01');
+    },
+  );
+
+  testWidgets('settlement saves the full amount and drops each settled debt', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.binding.setSurfaceSize(const Size(390, 1000));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final database = DatabaseService();
+    final ledger = await _saveSettlementLedgerFixture(database);
+    await _seedPairwiseSettlementDebts(database, ledger);
+    await _pumpBookkeepingTab(tester, database, ledger);
+
+    await tester.tap(find.text('结清'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(_recipientOption('朋友'));
+    await tester.pumpAndSettle();
+    expect(_settlementAmountText(tester), 'CNY 50.00');
+    await _confirmSettlement(tester);
+
+    final afterFriend = _settlementRecords(
+      await database.getTransactionsForLedger(ledger.uuid),
+    );
+    expect(afterFriend, hasLength(1));
+    expect(afterFriend.single.amount, 50.00);
+    expect(afterFriend.single.currencyCode, 'CNY');
+    expect(afterFriend.single.category, '结清');
+    expect(afterFriend.single.payerPersonUuid, 'person-1');
+    expect(afterFriend.single.personUuids, ['person-2']);
+
+    // No keyboard comes back and the settled pair leaves the grid.
+    expect(tester.testTextInput.isVisible, isFalse);
+    expect(
+      find.byKey(const ValueKey('bookkeeping-amount-input')),
+      findsNothing,
+    );
+    expect(_recipientOption('朋友'), findsNothing);
+    expect(_recipientOption('同事'), findsOneWidget);
+    expect(_settlementAmountText(tester), isNull);
+    expect(_confirmButton(tester).onPressed, isNull);
+
+    await tester.tap(_recipientOption('同事'));
+    await tester.pumpAndSettle();
+    expect(_settlementAmountText(tester), 'CNY 30.00');
+    await _confirmSettlement(tester);
+
+    await tester.tap(_recipientOption('共同钱包'));
+    await tester.pumpAndSettle();
+    expect(_settlementAmountText(tester), 'CNY 4.00');
+    await _confirmSettlement(tester);
+
+    final all = _settlementRecords(
+      await database.getTransactionsForLedger(ledger.uuid),
+    );
+    expect(all, hasLength(3));
+    final walletRecord = all
+        .where((record) => record.category == '归还共同钱包')
+        .toList();
+    expect(walletRecord, hasLength(1));
+    expect(walletRecord.single.amount, 4.00);
+    expect(walletRecord.single.payerPersonUuid, 'person-1');
+    expect(walletRecord.single.personUuids, isEmpty);
+
+    // With nothing left to repay, the grid is replaced by 已结清.
+    expect(find.textContaining('已结清'), findsOneWidget);
+    _expectNoRecipientOptions(tester);
+    expect(_settlementAmountText(tester), isNull);
+    expect(_confirmButton(tester).onPressed, isNull);
+
+    await tester.pump(const Duration(seconds: 7));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('a ledger without debts shows 已结清 and cannot be saved', (
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({});
@@ -827,173 +1007,89 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
     final database = DatabaseService();
-    final ledger = await _saveCnyLedgerFixture(database);
-    await database.saveTransaction(
+    final ledger = await _saveSettlementLedgerFixture(database);
+    await _pumpBookkeepingTab(tester, database, ledger);
+
+    await tester.tap(find.text('结清'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('已结清'), findsOneWidget);
+    _expectNoRecipientOptions(tester);
+    expect(_settlementAmountText(tester), isNull);
+    expect(_confirmButton(tester).onPressed, isNull);
+
+    await tester.tap(find.text('确认结清'));
+    await tester.pumpAndSettle();
+    expect(
+      _settlementRecords(await database.getTransactionsForLedger(ledger.uuid)),
+      isEmpty,
+    );
+  });
+
+  testWidgets('settlement never claims 已结清 while transactions still load', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.binding.setSurfaceSize(const Size(390, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final database = DatabaseService();
+    final ledger = await _saveSettlementLedgerFixture(database);
+    final transactions = Completer<List<TransactionRecord>>();
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          databaseProvider.overrideWithValue(database),
+          authTokenProvider.overrideWith((ref) async => null),
+          transactionProvider(ledger.uuid).overrideWith(
+            () => _PendingTransactionsNotifier(transactions.future),
+          ),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: Scaffold(
+            resizeToAvoidBottomInset: false,
+            body: BookkeepingTab(ledgers: [ledger]),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('结清'));
+    await tester.pumpAndSettle();
+
+    // Pending debts are not the same as no debts.
+    expect(find.textContaining('已结清'), findsNothing);
+    _expectNoRecipientOptions(tester);
+    expect(_confirmButton(tester).onPressed, isNull);
+
+    transactions.complete([
       _settlementTransaction(
         uuid: 'tx-pairwise',
         ledgerUuid: ledger.uuid,
         amount: 100,
         payerPersonUuid: 'person-2',
-        personUuids: const ['user-1', 'person-2'],
-      ),
-    );
-    await database.saveTransaction(
-      _settlementTransaction(
-        uuid: 'tx-wallet',
-        ledgerUuid: ledger.uuid,
-        amount: 30,
         personUuids: const ['person-1', 'person-2'],
       ),
-    );
-
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          databaseProvider.overrideWithValue(database),
-          authTokenProvider.overrideWith((ref) async => null),
-        ],
-        child: MaterialApp(
-          theme: AppTheme.lightTheme,
-          home: Scaffold(body: BookkeepingTab(ledgers: [ledger])),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    final amountInput = find.byKey(const ValueKey('bookkeeping-amount-input'));
-    String amountText() =>
-        tester.widget<TextField>(amountInput).controller?.text ?? '';
-
-    await tester.tap(find.text('结清'));
-    await tester.pumpAndSettle();
-    expect(amountText(), '50.00');
-
-    await tester.tap(find.text('共同钱包'));
-    await tester.pumpAndSettle();
-    expect(amountText(), '15.00');
-
-    await tester.tap(
-      find.descendant(
-        of: find.byKey(const ValueKey('settlement-recipient-grid')),
-        matching: find.text('朋友'),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(amountText(), '50.00');
-
-    await tester.tap(
-      find.descendant(
-        of: find.byKey(const ValueKey('settlement-payer-grid')),
-        matching: find.text('朋友'),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(amountText(), isEmpty);
-
-    await tester.pump(const Duration(milliseconds: 1500));
-    await tester.pumpAndSettle();
-  });
-
-  testWidgets('settlement autofill never overwrites a typed amount', (
-    tester,
-  ) async {
-    SharedPreferences.setMockInitialValues({});
-    await tester.binding.setSurfaceSize(const Size(390, 900));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-
-    final database = DatabaseService();
-    final ledger = await _saveCnyLedgerFixture(database);
-    final transactions = Completer<List<TransactionRecord>>();
-
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          databaseProvider.overrideWithValue(database),
-          authTokenProvider.overrideWith((ref) async => null),
-          transactionProvider(ledger.uuid).overrideWith(
-            () => _PendingTransactionsNotifier(transactions.future),
-          ),
-        ],
-        child: MaterialApp(
-          theme: AppTheme.lightTheme,
-          home: Scaffold(body: BookkeepingTab(ledgers: [ledger])),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.text('结清'));
-    await tester.pumpAndSettle();
-
-    final amountInput = find.byKey(const ValueKey('bookkeeping-amount-input'));
-    expect(tester.widget<TextField>(amountInput).controller?.text, isEmpty);
-
-    await tester.enterText(amountInput, '200');
-    transactions.complete([
-      _settlementTransaction(
-        uuid: 'tx-pairwise',
-        ledgerUuid: ledger.uuid,
-        amount: 100,
-        payerPersonUuid: 'person-2',
-        personUuids: const ['user-1', 'person-2'],
-      ),
     ]);
     await tester.pump();
     await tester.pumpAndSettle();
 
-    expect(tester.widget<TextField>(amountInput).controller?.text, '200');
-  });
-
-  testWidgets('settlement autofill lands after transactions finish loading', (
-    tester,
-  ) async {
-    SharedPreferences.setMockInitialValues({});
-    await tester.binding.setSurfaceSize(const Size(390, 900));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-
-    final database = DatabaseService();
-    final ledger = await _saveCnyLedgerFixture(database);
-    final transactions = Completer<List<TransactionRecord>>();
-
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          databaseProvider.overrideWithValue(database),
-          authTokenProvider.overrideWith((ref) async => null),
-          transactionProvider(ledger.uuid).overrideWith(
-            () => _PendingTransactionsNotifier(transactions.future),
-          ),
-        ],
-        child: MaterialApp(
-          theme: AppTheme.lightTheme,
-          home: Scaffold(body: BookkeepingTab(ledgers: [ledger])),
-        ),
-      ),
+    expect(find.textContaining('已结清'), findsNothing);
+    expect(
+      find.byKey(const ValueKey('settlement-recipient-grid')),
+      findsOneWidget,
     );
+    expect(_recipientOption('朋友'), findsOneWidget);
+
+    await tester.tap(_recipientOption('朋友'));
     await tester.pumpAndSettle();
-
-    await tester.tap(find.text('结清'));
-    await tester.pumpAndSettle();
-
-    final amountInput = find.byKey(const ValueKey('bookkeeping-amount-input'));
-    expect(tester.widget<TextField>(amountInput).controller?.text, isEmpty);
-
-    transactions.complete([
-      _settlementTransaction(
-        uuid: 'tx-pairwise',
-        ledgerUuid: ledger.uuid,
-        amount: 100,
-        payerPersonUuid: 'person-2',
-        personUuids: const ['user-1', 'person-2'],
-      ),
-    ]);
-    await tester.pump();
-    await tester.pumpAndSettle();
-
-    expect(tester.widget<TextField>(amountInput).controller?.text, '50.00');
+    expect(_settlementAmountText(tester), 'CNY 50.00');
   });
 
-  testWidgets('a single-member ledger can repay the shared wallet', (
+  testWidgets('a single-member ledger settles the shared wallet in full', (
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({});
@@ -1008,7 +1104,8 @@ void main() {
         Person()
           ..uuid = 'person-1'
           ..name = 'Simon'
-          ..avatar = '😎',
+          ..avatar = '😎'
+          ..linkedUserUuid = 'user-1',
       ],
     );
     await database.saveTransaction(
@@ -1019,16 +1116,143 @@ void main() {
         personUuids: const ['person-1'],
       ),
     );
+    await _pumpBookkeepingTab(tester, database, ledger);
+
+    await tester.tap(find.text('结清'));
+    await tester.pumpAndSettle();
+
+    expect(_personGrid(tester, 'settlement-payer-grid').selectedId, 'person-1');
+    expect(_personGrid(tester, 'settlement-recipient-grid').selectedId, isNull);
+    final wallet = _recipientOption('共同钱包');
+    expect(wallet, findsOneWidget);
+    expect(_recipientOption('Simon'), findsNothing);
+
+    // The wallet tile still fills its own row without clipping.
+    final grid = find.byKey(const ValueKey('settlement-recipient-grid'));
+    final tile = find
+        .ancestor(of: wallet, matching: find.byType(SizedBox))
+        .first;
+    expect(tester.getSize(tile).width, tester.getSize(grid).width);
+    expect(
+      tester.renderObject<RenderParagraph>(wallet).didExceedMaxLines,
+      isFalse,
+    );
+
+    await tester.tap(wallet);
+    await tester.pumpAndSettle();
+    expect(_settlementAmountText(tester), 'CNY 20.00');
+    expect(
+      find.byKey(const ValueKey('bookkeeping-amount-input')),
+      findsNothing,
+    );
+
+    await _confirmSettlement(tester);
+    final saved = _settlementRecords(
+      await database.getTransactionsForLedger(ledger.uuid),
+    );
+    expect(saved, hasLength(1));
+    expect(saved.single.category, '归还共同钱包');
+    expect(saved.single.amount, 20.00);
+    expect(saved.single.payerPersonUuid, 'person-1');
+    expect(saved.single.personUuids, isEmpty);
+
+    expect(find.textContaining('已结清'), findsOneWidget);
+    _expectNoRecipientOptions(tester);
+    expect(tester.testTextInput.isVisible, isFalse);
+
+    await tester.pump(const Duration(seconds: 7));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('switching the payer only offers people they really owe', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.binding.setSurfaceSize(const Size(390, 1000));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final database = DatabaseService();
+    final ledger = await _saveSettlementLedgerFixture(database);
+    await _seedPairwiseSettlementDebts(database, ledger);
+    await _pumpBookkeepingTab(tester, database, ledger);
+
+    await tester.tap(find.text('结清'));
+    await tester.pumpAndSettle();
+
+    expect(_recipientOption('朋友'), findsOneWidget);
+    expect(_recipientOption('同事'), findsOneWidget);
+    expect(_recipientOption('共同钱包'), findsOneWidget);
+
+    await tester.tap(_payerOption('朋友'));
+    await tester.pumpAndSettle();
+
+    expect(_personGrid(tester, 'settlement-payer-grid').selectedId, 'person-2');
+    expect(_recipientOption('同事'), findsOneWidget);
+    // The wallet only appears for a payer who really owes the wallet.
+    expect(_recipientOption('共同钱包'), findsNothing);
+    expect(_recipientOption('朋友'), findsNothing);
+    expect(_recipientOption('Simon'), findsNothing);
+    expect(_settlementAmountText(tester), isNull);
+    expect(_confirmButton(tester).onPressed, isNull);
+
+    await tester.tap(_recipientOption('同事'));
+    await tester.pumpAndSettle();
+    expect(_settlementAmountText(tester), 'CNY 10.00');
+
+    // A payer who owes nothing gets no recipient grid and a disabled action.
+    await tester.tap(_payerOption('同事'));
+    await tester.pumpAndSettle();
+
+    expect(_personGrid(tester, 'settlement-payer-grid').selectedId, 'person-3');
+    expect(find.textContaining('已结清'), findsOneWidget);
+    _expectNoRecipientOptions(tester);
+    expect(_settlementAmountText(tester), isNull);
+    expect(_confirmButton(tester).onPressed, isNull);
+
+    // Switching back rebuilds the list from the new payer's debts.
+    await tester.tap(_payerOption('朋友'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('已结清'), findsNothing);
+    expect(_recipientOption('同事'), findsOneWidget);
+    expect(_recipientOption('共同钱包'), findsNothing);
+  });
+
+  testWidgets('settlement ignores a second confirm tap while saving', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.binding.setSurfaceSize(const Size(390, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final database = DatabaseService();
+    final ledger = await _saveCnyLedgerFixture(database);
+    await database.saveTransaction(
+      _settlementTransaction(
+        uuid: 'tx-pairwise',
+        ledgerUuid: ledger.uuid,
+        amount: 100,
+        payerPersonUuid: 'person-2',
+        personUuids: const ['person-1', 'person-2'],
+      ),
+    );
 
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
           databaseProvider.overrideWithValue(database),
+          transactionRepositoryProvider.overrideWithValue(
+            _SlowSaveTransactionRepository(
+              LocalTransactionRepository(database),
+            ),
+          ),
           authTokenProvider.overrideWith((ref) async => null),
         ],
         child: MaterialApp(
           theme: AppTheme.lightTheme,
-          home: Scaffold(body: BookkeepingTab(ledgers: [ledger])),
+          home: Scaffold(
+            resizeToAvoidBottomInset: false,
+            body: BookkeepingTab(ledgers: [ledger]),
+          ),
         ),
       ),
     );
@@ -1036,31 +1260,24 @@ void main() {
 
     await tester.tap(find.text('结清'));
     await tester.pumpAndSettle();
+    await tester.tap(_recipientOption('朋友'));
+    await tester.pumpAndSettle();
+    expect(_settlementAmountText(tester), 'CNY 50.00');
 
-    expect(find.text('共同钱包'), findsOneWidget);
-    expect(
-      tester
-          .widget<TextField>(
-            find.byKey(const ValueKey('bookkeeping-amount-input')),
-          )
-          .controller
-          ?.text,
-      '20.00',
-    );
-
-    await tester.tap(find.text('保存记账'));
+    final confirm = find.text('确认结清');
+    await tester.tap(confirm);
+    await tester.tap(confirm);
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 700));
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pumpAndSettle();
 
-    final saved = (await database.getTransactionsForLedger(
-      ledger.uuid,
-    )).where((transaction) => transaction.type == 2).toList();
+    final saved = _settlementRecords(
+      await database.getTransactionsForLedger(ledger.uuid),
+    );
     expect(saved, hasLength(1));
-    expect(saved.single.category, '归还共同钱包');
-    expect(saved.single.payerPersonUuid, 'person-1');
-    expect(saved.single.personUuids, isEmpty);
+    expect(saved.single.amount, 50.00);
 
-    await tester.pump(const Duration(milliseconds: 1500));
+    await tester.pump(const Duration(seconds: 7));
     await tester.pumpAndSettle();
   });
 
@@ -1233,9 +1450,146 @@ TransactionRecord _settlementTransaction({
     ..createdAt = DateTime(2026, 12, 1);
 }
 
+Future<Ledger> _saveSettlementLedgerFixture(DatabaseService database) {
+  return _saveCnyLedgerFixture(
+    database,
+    personUuids: const ['person-1', 'person-2', 'person-3'],
+    people: [
+      Person()
+        ..uuid = 'person-1'
+        ..name = 'Simon'
+        ..avatar = '😎'
+        ..linkedUserUuid = 'user-1',
+      Person()
+        ..uuid = 'person-2'
+        ..name = '朋友'
+        ..avatar = '🙂',
+      Person()
+        ..uuid = 'person-3'
+        ..name = '同事'
+        ..avatar = '🙂',
+    ],
+  );
+}
+
+/// person-1 owes 朋友 50, 同事 30, and the wallet 4. person-2 owes 同事 10,
+/// while person-3 owes nobody.
+Future<void> _seedPairwiseSettlementDebts(
+  DatabaseService database,
+  Ledger ledger,
+) async {
+  await database.saveTransaction(
+    _settlementTransaction(
+      uuid: 'tx-p1-p2',
+      ledgerUuid: ledger.uuid,
+      amount: 100,
+      payerPersonUuid: 'person-2',
+      personUuids: const ['person-1', 'person-2'],
+    ),
+  );
+  await database.saveTransaction(
+    _settlementTransaction(
+      uuid: 'tx-p1-p3',
+      ledgerUuid: ledger.uuid,
+      amount: 60,
+      payerPersonUuid: 'person-3',
+      personUuids: const ['person-1', 'person-3'],
+    ),
+  );
+  await database.saveTransaction(
+    _settlementTransaction(
+      uuid: 'tx-p2-p3',
+      ledgerUuid: ledger.uuid,
+      amount: 20,
+      payerPersonUuid: 'person-3',
+      personUuids: const ['person-2', 'person-3'],
+    ),
+  );
+  await database.saveTransaction(
+    _settlementTransaction(
+      uuid: 'tx-wallet',
+      ledgerUuid: ledger.uuid,
+      amount: 4,
+      personUuids: const ['person-1'],
+    ),
+  );
+}
+
 ColorScheme _saveButtonScheme(WidgetTester tester) {
-  final saveButtonContext = tester.element(find.text('保存记账'));
+  // The label changes with the transaction type, so anchor on the stable key.
+  final saveButtonContext = tester.element(
+    find.byKey(const ValueKey('save-enabled')),
+  );
   return Theme.of(saveButtonContext).colorScheme;
+}
+
+AppPersonChoiceGrid _personGrid(WidgetTester tester, String key) =>
+    tester.widget<AppPersonChoiceGrid>(find.byKey(ValueKey(key)));
+
+Finder _payerOption(String name) => find.descendant(
+  of: find.byKey(const ValueKey('settlement-payer-grid')),
+  matching: find.text(name),
+);
+
+Finder _recipientOption(String name) => find.descendant(
+  of: find.byKey(const ValueKey('settlement-recipient-grid')),
+  matching: find.text(name),
+);
+
+String? _settlementAmountText(WidgetTester tester) {
+  final amount = find.byKey(const ValueKey('settlement-amount'));
+  if (amount.evaluate().isEmpty) return null;
+  final widget = tester.widget(amount);
+  return widget is Text ? widget.data : null;
+}
+
+List<AppPersonChoiceItem>? _maybeRecipientItems(WidgetTester tester) {
+  final grid = find.byKey(const ValueKey('settlement-recipient-grid'));
+  if (grid.evaluate().isEmpty) return null;
+  return tester.widget<AppPersonChoiceGrid>(grid).items;
+}
+
+/// Accepts both "grid not built" and "grid built without any option".
+void _expectNoRecipientOptions(WidgetTester tester) {
+  expect(
+    _maybeRecipientItems(tester) ?? const <AppPersonChoiceItem>[],
+    isEmpty,
+  );
+}
+
+TransactionSaveButton _confirmButton(WidgetTester tester) => tester
+    .widget<TransactionSaveButton>(find.byKey(const ValueKey('save-enabled')));
+
+Future<void> _confirmSettlement(WidgetTester tester) async {
+  await tester.tap(find.text('确认结清'));
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 700));
+}
+
+List<TransactionRecord> _settlementRecords(List<TransactionRecord> records) =>
+    records.where((record) => record.type == 2).toList();
+
+Future<void> _pumpBookkeepingTab(
+  WidgetTester tester,
+  DatabaseService database,
+  Ledger ledger,
+) async {
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        databaseProvider.overrideWithValue(database),
+        authTokenProvider.overrideWith((ref) async => null),
+      ],
+      child: MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: Scaffold(
+          resizeToAvoidBottomInset: false,
+          body: BookkeepingTab(ledgers: [ledger]),
+        ),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
 }
 
 class _PendingPeopleNotifier extends PersonNotifier {
@@ -1317,5 +1671,62 @@ class _PostSaveFailureTransactionRepository implements TransactionRepository {
     String ledgerUuid,
   ) async {
     return const TransactionSyncResult(synced: 0);
+  }
+}
+
+/// Keeps a save in flight long enough to prove the confirm action cannot be
+/// triggered twice.
+class _SlowSaveTransactionRepository implements TransactionRepository {
+  _SlowSaveTransactionRepository(this._inner);
+
+  final TransactionRepository _inner;
+
+  @override
+  Future<void> saveTransaction(TransactionRecord transaction) async {
+    await Future<void>.delayed(const Duration(milliseconds: 400));
+    await _inner.saveTransaction(transaction);
+  }
+
+  @override
+  Future<List<TransactionRecord>> getCachedTransactionsForLedger(
+    String ledgerUuid, {
+    bool includeDeleted = false,
+  }) {
+    return _inner.getCachedTransactionsForLedger(
+      ledgerUuid,
+      includeDeleted: includeDeleted,
+    );
+  }
+
+  @override
+  Future<List<TransactionRecord>> getTransactionsForLedger(
+    String ledgerUuid, {
+    bool includeDeleted = false,
+  }) {
+    return _inner.getTransactionsForLedger(
+      ledgerUuid,
+      includeDeleted: includeDeleted,
+    );
+  }
+
+  @override
+  Future<List<TransactionRecord>> getTransactionsForLedgers(
+    List<String> ledgerUuids, {
+    bool includeDeleted = false,
+  }) {
+    return _inner.getTransactionsForLedgers(
+      ledgerUuids,
+      includeDeleted: includeDeleted,
+    );
+  }
+
+  @override
+  Future<void> deleteTransaction(String ledgerUuid, String uuid) {
+    return _inner.deleteTransaction(ledgerUuid, uuid);
+  }
+
+  @override
+  Future<TransactionSyncResult> syncPendingTransactions(String ledgerUuid) {
+    return _inner.syncPendingTransactions(ledgerUuid);
   }
 }

@@ -289,6 +289,39 @@ void main() {
     },
   );
 
+  testWidgets(
+    'no import candidates leaves only the regular gap before security',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      await tester.binding.setSurfaceSize(const Size(390, 1800));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            databaseProvider.overrideWithValue(DatabaseService()),
+            authTokenProvider.overrideWith(
+              (ref) async => const AuthToken(name: 'satoken', value: 'token'),
+            ),
+            currentUserProvider.overrideWith((ref) async => null),
+            syncOverviewProvider.overrideWith((ref) async => emptyOverview),
+          ],
+          child: const MaterialApp(home: Scaffold(body: AccountTab())),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('导入到多端'), findsNothing);
+      final invite = find.ancestor(
+        of: find.text('加入账本'),
+        matching: find.byType(AppSectionCard),
+      );
+      final security = find.byKey(const ValueKey('account-security-entry'));
+      expect(
+        tester.getTopLeft(security).dy - tester.getBottomLeft(invite).dy,
+        closeTo(16, 1),
+      );
+    },
+  );
+
   testWidgets('account profile card emphasizes nickname over account', (
     tester,
   ) async {

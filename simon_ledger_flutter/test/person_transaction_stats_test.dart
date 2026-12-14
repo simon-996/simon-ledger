@@ -212,6 +212,49 @@ void main() {
       );
     });
 
+    test('a minimum transfer clears the corresponding chain in both views', () {
+      final rows = [
+        _transaction(amount: 50, people: ['a'], payer: 'b'),
+        _transaction(amount: 50, people: ['b'], payer: 'c'),
+        _transaction(amount: 50, people: ['c'], payer: 'd'),
+        _transaction(amount: 50, people: ['d'], payer: 'a', type: 2),
+      ];
+      for (final order in [rows, rows.reversed]) {
+        final stats = calculatePersonTransactionStats(order);
+        expect(stats.settlements, isEmpty);
+        expect(stats.minimumSettlements, isEmpty);
+        expect(stats.personBalances.values, everyElement(0));
+      }
+    });
+
+    test(
+      'minimum transfer can offset wallet debt against distributed income',
+      () {
+        final stats = calculatePersonTransactionStats([
+          _transaction(amount: 30, people: ['a']),
+          _transaction(amount: 20, people: ['b'], type: 1),
+          _transaction(amount: 20, people: ['b'], payer: 'a', type: 2),
+        ]);
+        expect(stats.settlements, isEmpty);
+        expect(stats.walletDebts, {'a': 10, 'b': 0});
+        expect(stats.personBalances, {'a': -10, 'b': 0});
+      },
+    );
+
+    test(
+      'minimum transfer across separate pairs leaves only unpaid balances',
+      () {
+        final stats = calculatePersonTransactionStats([
+          _transaction(amount: 30, people: ['a'], payer: 'd'),
+          _transaction(amount: 30, people: ['b'], payer: 'c'),
+          _transaction(amount: 30, people: ['c'], payer: 'a', type: 2),
+        ]);
+        expect(stats.settlements.single.fromPersonUuid, 'b');
+        expect(stats.settlements.single.toPersonUuid, 'd');
+        expect(stats.settlements.single.amount, 30);
+      },
+    );
+
     test('settlement repayment clears the payer debt without income', () {
       final stats = calculatePersonTransactionStats([
         _transaction(amount: 100, people: ['a', 'b'], payer: 'a'),
@@ -384,23 +427,26 @@ void main() {
       expect(stats.personBalances, {'a': 350, 'b': -350});
     });
 
-    test('SHARES conversion stays stable when the API returns stored cents', () {
-      final transaction = _transaction(
-        amount: 100,
-        people: ['a', 'b'],
-        payer: 'a',
-        splitMode: 'SHARES',
-        shareRatios: {'a': 1, 'b': 2},
-        currency: 'USD',
-      );
-      final stats = _statsInDisplay(transaction, _usdLedger(7), 'CNY');
+    test(
+      'SHARES conversion stays stable when the API returns stored cents',
+      () {
+        final transaction = _transaction(
+          amount: 100,
+          people: ['a', 'b'],
+          payer: 'a',
+          splitMode: 'SHARES',
+          shareRatios: {'a': 1, 'b': 2},
+          currency: 'USD',
+        );
+        final stats = _statsInDisplay(transaction, _usdLedger(7), 'CNY');
 
-      transaction.personShareAmounts = {'a': 33.33, 'b': 66.67};
-      final synced = _statsInDisplay(transaction, _usdLedger(7), 'CNY');
-      expect(stats.personBalances, synced.personBalances);
-      expect(stats.settlements.single.amount, 466.69);
-      expect(splitTransactionMinorUnits(transaction, 0.01), {'a': 0, 'b': 1});
-    });
+        transaction.personShareAmounts = {'a': 33.33, 'b': 66.67};
+        final synced = _statsInDisplay(transaction, _usdLedger(7), 'CNY');
+        expect(stats.personBalances, synced.personBalances);
+        expect(stats.settlements.single.amount, 466.69);
+        expect(splitTransactionMinorUnits(transaction, 0.01), {'a': 0, 'b': 1});
+      },
+    );
   });
 
   // BUG002: Flutter floored every non-final SHARES row while the API rounds

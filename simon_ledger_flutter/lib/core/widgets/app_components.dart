@@ -1152,8 +1152,10 @@ class AppPersonChoiceItem {
     required this.id,
     required this.name,
     required this.avatar,
+    this.fullWidth = false,
   });
 
+  final bool fullWidth;
   final String id;
   final String name;
   final String avatar;
@@ -1202,7 +1204,7 @@ class AppPersonChoiceGrid extends StatelessWidget {
                 ? selectedId == item.id
                 : selectedIds.contains(item.id);
             return SizedBox(
-              width: tileWidth,
+              width: item.fullWidth ? constraints.maxWidth : tileWidth,
               child: _PersonChoiceTile(
                 item: item,
                 selected: selected,
@@ -1583,7 +1585,7 @@ class _PersonChoiceTile extends StatelessWidget {
             Expanded(
               child: Text(
                 item.name,
-                maxLines: 1,
+                maxLines: item.fullWidth ? null : 1,
                 overflow: TextOverflow.ellipsis,
                 style: Theme.of(context).textTheme.labelLarge?.copyWith(
                   fontWeight: FontWeight.w700,

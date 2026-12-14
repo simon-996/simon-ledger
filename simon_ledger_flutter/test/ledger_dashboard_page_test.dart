@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:simon_ledger_flutter/core/database/database_service.dart';
@@ -7,10 +8,12 @@ import 'package:simon_ledger_flutter/core/di/providers.dart';
 import 'package:simon_ledger_flutter/core/models/ledger.dart';
 import 'package:simon_ledger_flutter/core/models/person.dart';
 import 'package:simon_ledger_flutter/core/models/transaction_record.dart';
+import 'package:simon_ledger_flutter/core/repositories/transaction_repository.dart';
 import 'package:simon_ledger_flutter/core/utils/transaction_date.dart';
 import 'package:simon_ledger_flutter/core/theme/app_theme.dart';
 import 'package:simon_ledger_flutter/core/widgets/app_components.dart';
 import 'package:simon_ledger_flutter/features/ledgers/presentation/screens/ledger_dashboard_page.dart';
+import 'package:simon_ledger_flutter/features/transactions/presentation/providers/transaction_provider.dart';
 
 void main() {
   testWidgets('long ledger title stays clear of toolbar actions', (
@@ -605,70 +608,624 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets(
-    'settlement uses ledger person UUIDs instead of linked accounts',
-    (tester) async {
-      SharedPreferences.setMockInitialValues({});
-      await tester.binding.setSurfaceSize(const Size(900, 1600));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-      final database = DatabaseService();
-      final ledger = Ledger()
-        ..uuid = 'settle-ledger'
-        ..name = '结清测试'
-        ..baseCurrencyCode = 'CNY'
-        ..personUuids = ['person-alice', 'person-bob'];
-      await database.saveLedger(ledger);
-      await database.savePerson(
-        Person()
-          ..uuid = 'person-alice'
-          ..name = 'Alice'
-          ..linkedUserUuid = 'user-alice',
-      );
-      await database.savePerson(
-        Person()
-          ..uuid = 'person-bob'
-          ..name = 'Bob'
-          ..linkedUserUuid = 'user-bob',
-      );
-      await database.saveTransaction(
-        TransactionRecord()
-          ..uuid = 'advance-1'
-          ..ledgerUuid = ledger.uuid
-          ..type = 0
-          ..amount = 211
-          ..currencyCode = 'CNY'
-          ..category = '交通'
-          ..note = ''
-          ..payerPersonUuid = 'person-bob'
-          ..personUuids = ['person-alice']
-          ..createdAt = DateTime(2026, 12, 1, 10),
-      );
+  testWidgets('settlement uses ledger person UUIDs instead of linked accounts', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.binding.setSurfaceSize(const Size(900, 1600));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final database = DatabaseService();
+    final ledger = Ledger()
+      ..uuid = 'settle-ledger'
+      ..name = '结清测试'
+      ..baseCurrencyCode = 'CNY'
+      ..personUuids = ['person-alice', 'person-bob'];
+    await database.saveLedger(ledger);
+    await database.savePerson(
+      Person()
+        ..uuid = 'person-alice'
+        ..name = 'Alice'
+        ..linkedUserUuid = 'user-alice',
+    );
+    await database.savePerson(
+      Person()
+        ..uuid = 'person-bob'
+        ..name = 'Bob'
+        ..linkedUserUuid = 'user-bob',
+    );
+    await database.saveTransaction(
+      TransactionRecord()
+        ..uuid = 'advance-1'
+        ..ledgerUuid = ledger.uuid
+        ..type = 0
+        ..amount = 211
+        ..currencyCode = 'CNY'
+        ..category = '交通'
+        ..note = ''
+        ..payerPersonUuid = 'person-bob'
+        ..personUuids = ['person-alice']
+        ..createdAt = DateTime(2026, 12, 1, 10),
+    );
 
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            databaseProvider.overrideWithValue(database),
-            authTokenProvider.overrideWith((ref) async => null),
-          ],
-          child: MaterialApp(
-            theme: AppTheme.lightTheme,
-            home: LedgerDashboardPage(ledger: ledger),
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          databaseProvider.overrideWithValue(database),
+          authTokenProvider.overrideWith((ref) async => null),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: LedgerDashboardPage(ledger: ledger),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('已结清'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('settlement-confirm')));
+    await tester.pumpAndSettle();
+
+    final settlement = (await database.getTransactionsForLedger(
+      ledger.uuid,
+    )).firstWhere((transaction) => transaction.type == 2);
+    expect(settlement.payerPersonUuid, 'person-alice');
+    expect(settlement.personUuids, ['person-bob']);
+    // A search can hide the settlement and leave its original expense visible.
+    await tester.enterText(find.byType(TextField), '交通');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('请清除筛选后结清'), findsOneWidget);
+    expect(find.text('已结清'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('settlement confirmation repays the whole row once', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.binding.setSurfaceSize(const Size(900, 1600));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final database = DatabaseService();
+    final ledger = Ledger()
+      ..uuid = 'full-settlement-ledger'
+      ..name = '整行结清'
+      ..baseCurrencyCode = 'CNY'
+      ..personUuids = ['alice-row', 'bob-row'];
+    await database.saveLedger(ledger);
+    await database.savePerson(
+      _testPerson('alice-row', 'Alice', linkedUserUuid: 'user-alice'),
+    );
+    await database.savePerson(
+      _testPerson('bob-row', 'Bob', linkedUserUuid: 'user-bob'),
+    );
+    await database.saveTransaction(
+      _testRecord(
+        uuid: 'full-advance',
+        ledgerUuid: ledger.uuid,
+        type: 0,
+        amount: 211.5,
+        payer: 'bob-row',
+        people: ['alice-row'],
+      ),
+    );
+
+    await _pumpDashboard(tester, ledger: ledger, database: database);
+    await tester.tap(find.text('已结清'));
+    await tester.pumpAndSettle();
+
+    final dialog = find.byType(AlertDialog);
+    expect(dialog, findsOneWidget);
+    expect(find.byKey(const ValueKey('settlement-amount-input')), findsNothing);
+    expect(
+      find.descendant(of: dialog, matching: find.byType(TextFormField)),
+      findsNothing,
+    );
+    expect(
+      tester
+          .widget<Text>(find.byKey(const ValueKey('settlement-dialog-from')))
+          .data,
+      'Alice',
+    );
+    expect(
+      tester
+          .widget<Text>(find.byKey(const ValueKey('settlement-dialog-to')))
+          .data,
+      'Bob',
+    );
+    expect(
+      tester
+          .widget<Text>(find.byKey(const ValueKey('settlement-dialog-amount')))
+          .data,
+      'CNY 211.50',
+    );
+
+    await tester.tap(find.byKey(const ValueKey('settlement-confirm')));
+    await tester.tap(
+      find.byKey(const ValueKey('settlement-confirm')),
+      warnIfMissed: false,
+    );
+    await tester.pumpAndSettle();
+
+    final settlements = (await database.getTransactionsForLedger(
+      ledger.uuid,
+    )).where((transaction) => transaction.type == 2).toList();
+    expect(settlements, hasLength(1));
+    final settlement = settlements.single;
+    expect(settlement.payerPersonUuid, 'alice-row');
+    expect(settlement.personUuids, ['bob-row']);
+    expect(settlement.amount, 211.5);
+    expect(settlement.currencyCode, 'CNY');
+    expect(tester.takeException(), isNull);
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pump();
+  });
+
+  testWidgets('settlement confirmation rejects a stale amount', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.binding.setSurfaceSize(const Size(900, 1600));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final database = DatabaseService();
+    final ledger = Ledger()
+      ..uuid = 'stale-amount-ledger'
+      ..name = '过期金额'
+      ..baseCurrencyCode = 'CNY'
+      ..personUuids = ['alice-row', 'bob-row'];
+    await database.saveLedger(ledger);
+    await database.savePerson(_testPerson('alice-row', 'Alice'));
+    await database.savePerson(_testPerson('bob-row', 'Bob'));
+    await database.saveTransaction(
+      _testRecord(
+        uuid: 'stale-advance',
+        ledgerUuid: ledger.uuid,
+        type: 0,
+        amount: 300,
+        payer: 'bob-row',
+        people: ['alice-row'],
+      ),
+    );
+
+    final container = await _pumpDashboard(
+      tester,
+      ledger: ledger,
+      database: database,
+    );
+    await tester.tap(find.text('已结清'));
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<Text>(find.byKey(const ValueKey('settlement-dialog-amount')))
+          .data,
+      'CNY 300.00',
+    );
+
+    await container
+        .read(transactionProvider(ledger.uuid).notifier)
+        .addTransaction(
+          _testRecord(
+            uuid: 'partial-repayment',
+            ledgerUuid: ledger.uuid,
+            type: 2,
+            amount: 100,
+            payer: 'alice-row',
+            people: ['bob-row'],
+            category: '结清',
+            note: '部分还款',
+            createdAt: DateTime(2026, 12, 2, 10),
           ),
+        );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('settlement-confirm')));
+    await tester.pumpAndSettle();
+
+    final transactions = await database.getTransactionsForLedger(ledger.uuid);
+    expect(
+      transactions.where((transaction) => transaction.note == '已结清'),
+      isEmpty,
+    );
+    expect(
+      transactions.where((transaction) => transaction.type == 2),
+      hasLength(1),
+    );
+    expect(find.text('结算金额或对象已变化，请刷新后重新确认。'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pump();
+  });
+
+  testWidgets('settlement confirmation rejects a stale counterparty', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.binding.setSurfaceSize(const Size(900, 1600));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final database = DatabaseService();
+    final ledger = Ledger()
+      ..uuid = 'stale-party-ledger'
+      ..name = '过期对象'
+      ..baseCurrencyCode = 'CNY'
+      ..personUuids = ['alice-row', 'bob-row'];
+    await database.saveLedger(ledger);
+    await database.savePerson(_testPerson('alice-row', 'Alice'));
+    await database.savePerson(_testPerson('bob-row', 'Bob'));
+    await database.saveTransaction(
+      _testRecord(
+        uuid: 'party-advance',
+        ledgerUuid: ledger.uuid,
+        type: 0,
+        amount: 300,
+        payer: 'bob-row',
+        people: ['alice-row'],
+      ),
+    );
+
+    final container = await _pumpDashboard(
+      tester,
+      ledger: ledger,
+      database: database,
+    );
+    await tester.tap(find.text('已结清'));
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<Text>(find.byKey(const ValueKey('settlement-dialog-from')))
+          .data,
+      'Alice',
+    );
+
+    await container
+        .read(transactionProvider(ledger.uuid).notifier)
+        .addTransaction(
+          _testRecord(
+            uuid: 'reverse-advance',
+            ledgerUuid: ledger.uuid,
+            type: 0,
+            amount: 500,
+            payer: 'alice-row',
+            people: ['bob-row'],
+            createdAt: DateTime(2026, 12, 2, 10),
+          ),
+        );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('settlement-confirm')));
+    await tester.pumpAndSettle();
+
+    final transactions = await database.getTransactionsForLedger(ledger.uuid);
+    expect(
+      transactions.where((transaction) => transaction.note == '已结清'),
+      isEmpty,
+    );
+    expect(find.text('结算金额或对象已变化，请刷新后重新确认。'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pump();
+  });
+
+  testWidgets('settlement confirmation handles one cent boundaries', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.binding.setSurfaceSize(const Size(900, 1600));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final database = DatabaseService();
+    final ledger = Ledger()
+      ..uuid = 'cent-settlement-ledger'
+      ..name = '分位边界'
+      ..baseCurrencyCode = 'CNY'
+      ..personUuids = ['alice-row', 'bob-row'];
+    await database.saveLedger(ledger);
+    await database.savePerson(_testPerson('alice-row', 'Alice'));
+    await database.savePerson(_testPerson('bob-row', 'Bob'));
+    await database.saveTransaction(
+      _testRecord(
+        uuid: 'cent-advance',
+        ledgerUuid: ledger.uuid,
+        type: 0,
+        amount: 100,
+        payer: 'bob-row',
+        people: ['alice-row'],
+      ),
+    );
+
+    final container = await _pumpDashboard(
+      tester,
+      ledger: ledger,
+      database: database,
+    );
+    await tester.tap(find.text('已结清'));
+    await tester.pumpAndSettle();
+
+    await container
+        .read(transactionProvider(ledger.uuid).notifier)
+        .addTransaction(
+          _testRecord(
+            uuid: 'cent-repayment',
+            ledgerUuid: ledger.uuid,
+            type: 2,
+            amount: 99.99,
+            payer: 'alice-row',
+            people: ['bob-row'],
+            category: '结清',
+            note: '部分还款',
+            createdAt: DateTime(2026, 12, 2, 10),
+          ),
+        );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('settlement-confirm')));
+    await tester.pumpAndSettle();
+    var transactions = await database.getTransactionsForLedger(ledger.uuid);
+    expect(
+      transactions.where((transaction) => transaction.note == '已结清'),
+      isEmpty,
+    );
+
+    await tester.tap(find.text('已结清'));
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<Text>(find.byKey(const ValueKey('settlement-dialog-amount')))
+          .data,
+      'CNY 0.01',
+    );
+    await tester.tap(find.byKey(const ValueKey('settlement-confirm')));
+    await tester.pumpAndSettle();
+
+    transactions = await database.getTransactionsForLedger(ledger.uuid);
+    final settled = transactions
+        .where((transaction) => transaction.note == '已结清')
+        .toList();
+    expect(settled, hasLength(1));
+    expect(settled.single.amount, 0.01);
+    expect(settled.single.type, 2);
+    expect(settled.single.payerPersonUuid, 'alice-row');
+    expect(settled.single.personUuids, ['bob-row']);
+    expect(tester.takeException(), isNull);
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pump();
+  });
+
+  testWidgets('settlement confirmation refuses missing exchange rates', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.binding.setSurfaceSize(const Size(900, 1600));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final database = DatabaseService();
+    final ledger = Ledger()
+      ..uuid = 'rate-settlement-ledger'
+      ..name = '汇率异常'
+      ..baseCurrencyCode = 'CNY'
+      ..personUuids = ['alice-row', 'bob-row'];
+    await database.saveLedger(ledger);
+    await database.savePerson(_testPerson('alice-row', 'Alice'));
+    await database.savePerson(_testPerson('bob-row', 'Bob'));
+    await database.saveTransaction(
+      _testRecord(
+        uuid: 'rate-advance',
+        ledgerUuid: ledger.uuid,
+        type: 0,
+        amount: 300,
+        payer: 'bob-row',
+        people: ['alice-row'],
+      ),
+    );
+
+    final container = await _pumpDashboard(
+      tester,
+      ledger: ledger,
+      database: database,
+    );
+    await tester.tap(find.text('已结清'));
+    await tester.pumpAndSettle();
+
+    await container
+        .read(transactionProvider(ledger.uuid).notifier)
+        .addTransaction(
+          _testRecord(
+            uuid: 'missing-rate',
+            ledgerUuid: ledger.uuid,
+            type: 0,
+            amount: 10,
+            currency: 'USD',
+            payer: 'bob-row',
+            people: ['alice-row'],
+            createdAt: DateTime(2026, 12, 2, 10),
+          ),
+        );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('settlement-confirm')));
+    await tester.pumpAndSettle();
+
+    final transactions = await database.getTransactionsForLedger(ledger.uuid);
+    expect(transactions.where((transaction) => transaction.type == 2), isEmpty);
+    expect(find.text('请在账本设置中补充 USD 汇率'), findsWidgets);
+    expect(tester.takeException(), isNull);
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pump();
+  });
+
+  testWidgets('settlement confirmation refuses when latest rows fail to load', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.binding.setSurfaceSize(const Size(900, 1600));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final database = DatabaseService();
+    final ledger = Ledger()
+      ..uuid = 'load-failure-ledger'
+      ..name = '加载失败'
+      ..baseCurrencyCode = 'CNY'
+      ..personUuids = ['alice-row', 'bob-row'];
+    await database.saveLedger(ledger);
+    await database.savePerson(_testPerson('alice-row', 'Alice'));
+    await database.savePerson(_testPerson('bob-row', 'Bob'));
+    await database.saveTransaction(
+      _testRecord(
+        uuid: 'load-advance',
+        ledgerUuid: ledger.uuid,
+        type: 0,
+        amount: 300,
+        payer: 'bob-row',
+        people: ['alice-row'],
+      ),
+    );
+    final repository = _ToggleFailureTransactionRepository(database);
+
+    final container = await _pumpDashboard(
+      tester,
+      ledger: ledger,
+      database: database,
+      overrides: [transactionRepositoryProvider.overrideWithValue(repository)],
+    );
+    await tester.tap(find.text('已结清'));
+    await tester.pumpAndSettle();
+
+    repository.failLoad = true;
+    container.invalidate(transactionProvider(ledger.uuid));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('settlement-confirm')));
+    await tester.pumpAndSettle();
+
+    final transactions = await database.getTransactionsForLedger(ledger.uuid);
+    expect(transactions.where((transaction) => transaction.type == 2), isEmpty);
+    expect(find.text('无法获取最新结算，请刷新后重试。'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pump();
+  });
+}
+
+Future<ProviderContainer> _pumpDashboard(
+  WidgetTester tester, {
+  required Ledger ledger,
+  required DatabaseService database,
+  List<Override> overrides = const [],
+}) async {
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        databaseProvider.overrideWithValue(database),
+        authTokenProvider.overrideWith((ref) async => null),
+        ...overrides,
+      ],
+      child: MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: LedgerDashboardPage(ledger: ledger),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+  return ProviderScope.containerOf(
+    tester.element(find.byType(LedgerDashboardPage)),
+  );
+}
+
+Person _testPerson(
+  String uuid,
+  String name, {
+  String? linkedUserUuid,
+  String? syncedRemoteUuid,
+}) {
+  final person = Person()
+    ..uuid = uuid
+    ..name = name;
+  if (linkedUserUuid != null) person.linkedUserUuid = linkedUserUuid;
+  if (syncedRemoteUuid != null) person.syncedRemoteUuid = syncedRemoteUuid;
+  return person;
+}
+
+TransactionRecord _testRecord({
+  required String uuid,
+  required String ledgerUuid,
+  required int type,
+  required double amount,
+  String currency = 'CNY',
+  String? payer,
+  List<String> people = const [],
+  String category = '交通',
+  String note = '',
+  DateTime? createdAt,
+}) {
+  return TransactionRecord()
+    ..uuid = uuid
+    ..ledgerUuid = ledgerUuid
+    ..type = type
+    ..amount = amount
+    ..currencyCode = currency
+    ..category = category
+    ..note = note
+    ..payerPersonUuid = payer
+    ..personUuids = List.of(people)
+    ..createdAt = createdAt ?? DateTime(2026, 12, 1, 10);
+}
+
+class _ToggleFailureTransactionRepository implements TransactionRepository {
+  _ToggleFailureTransactionRepository(this._database);
+
+  final DatabaseService _database;
+  bool failLoad = false;
+
+  @override
+  Future<List<TransactionRecord>> getCachedTransactionsForLedger(
+    String ledgerUuid, {
+    bool includeDeleted = false,
+  }) {
+    return getTransactionsForLedger(ledgerUuid, includeDeleted: includeDeleted);
+  }
+
+  @override
+  Future<List<TransactionRecord>> getTransactionsForLedger(
+    String ledgerUuid, {
+    bool includeDeleted = false,
+  }) {
+    if (failLoad) {
+      return Future.error(StateError('latest transactions unavailable'));
+    }
+    return _database.getTransactionsForLedger(
+      ledgerUuid,
+      includeDeleted: includeDeleted,
+    );
+  }
+
+  @override
+  Future<List<TransactionRecord>> getTransactionsForLedgers(
+    List<String> ledgerUuids, {
+    bool includeDeleted = false,
+  }) async {
+    final records = <TransactionRecord>[];
+    for (final ledgerUuid in ledgerUuids) {
+      records.addAll(
+        await getTransactionsForLedger(
+          ledgerUuid,
+          includeDeleted: includeDeleted,
         ),
       );
-      await tester.pumpAndSettle();
+    }
+    return records;
+  }
 
-      await tester.tap(find.text('已结清'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('settlement-confirm')));
-      await tester.pumpAndSettle();
+  @override
+  Future<void> saveTransaction(TransactionRecord transaction) {
+    return _database.saveTransaction(transaction);
+  }
 
-      final settlement = (await database.getTransactionsForLedger(
-        ledger.uuid,
-      )).firstWhere((transaction) => transaction.type == 2);
-      expect(settlement.payerPersonUuid, 'person-alice');
-      expect(settlement.personUuids, ['person-bob']);
-      expect(tester.takeException(), isNull);
-    },
-  );
+  @override
+  Future<void> deleteTransaction(String ledgerUuid, String uuid) {
+    return _database.deleteTransaction(uuid);
+  }
+
+  @override
+  Future<TransactionSyncResult> syncPendingTransactions(String ledgerUuid) {
+    return Future.value(const TransactionSyncResult(synced: 0));
+  }
 }
