@@ -31,7 +31,7 @@
 
 2026-12-14 从 `master` 的 `b8596f4` 创建 `simon-996/纯记账模式`，三端在同一工作树处理。口径见[功能说明](../../features/F001-账本与流水/README.md#纯记账模式)。
 
-1. [~] API：新增 `accountingMode`（`SETTLE` / `RECORD_ONLY`）与 `012` 迁移；`TransactionServiceImpl` 校验结清、垫付人、人员与自定义分摊；`StatsServiceImpl.peopleBalances` 排除纯记账，`summary` / `categories` 保持计入。已补 `AccountingModesTests`、`AccountingModeServiceTests`、`AccountingModeStatsTests` 与 `mvn test`。
-2. [~] Flutter：模型、本地库、远端同步、冲突快照、备份、草稿、人员结算、记账/编辑/详情/分享图与 CSV 全部支持纯记账；支出三选一、收入二选一；补对应单测与 Widget 测试。
-3. [~] 文档与验证：更新本任务、功能说明与[交接记录](../../handoff/F001-账本与流水/2026-12-14-T008.md)；`mvn test`（732，18 skipped）、`flutter analyze --no-fatal-infos --no-pub` 与 `flutter test --no-pub`（800）通过；2026-12-15 已升版 `2.3.0+16`（`8394660`）快进合入本地 `master` 并打包校验正式签名 APK（SHA-256 `c443f422...ad60e`）；待执行生产 SQL 012、推送部署及真机验收。
+1. [x] API：新增 `accountingMode`（`SETTLE` / `RECORD_ONLY`）与 `012` 迁移；`TransactionServiceImpl` 校验结清、垫付人、人员与自定义分摊；`StatsServiceImpl.peopleBalances` 排除纯记账，`summary` / `categories` 保持计入。已补 `AccountingModesTests`、`AccountingModeServiceTests`、`AccountingModeStatsTests` 与 `mvn test`；2026-12-15 已在生产库执行 `012` 并上线。
+2. [x] Flutter：模型、本地库、远端同步、冲突快照、备份、草稿、人员结算、记账/编辑/详情/分享图与 CSV 全部支持纯记账；支出三选一、收入二选一；补对应单测与 Widget 测试；已随 `2.3.0+16` 发布 Web 与正式签名 APK。
+3. [x] 文档与验证：更新本任务、功能说明与[交接记录](../../handoff/F001-账本与流水/2026-12-14-T008.md)；`mvn test`（732，18 skipped）、`flutter analyze --no-fatal-infos --no-pub` 与 `flutter test --no-pub`（800）通过；2026-12-15 已推送 `697565f` 完成生产 SQL 012、全量部署（`#49475665764`）及 [GitHub Release app-v2.3.0](https://github.com/simon-996/simon-ledger/releases/tag/app-v2.3.0)（SHA-256 `c443f422...ad60e`）。后续在真机抽检窄屏排版与跨设备同步。
 
