@@ -25,11 +25,13 @@ class TransactionTypeSelector extends StatelessWidget {
     required this.selectedType,
     required this.onChanged,
     this.borderRadius = AppBorderRadius.sm,
+    this.usePrimaryAccent = false,
   });
 
   final int selectedType;
   final ValueChanged<int> onChanged;
   final BorderRadius borderRadius;
+  final bool usePrimaryAccent;
 
   @override
   Widget build(BuildContext context) {
@@ -42,6 +44,7 @@ class TransactionTypeSelector extends StatelessWidget {
             selected: selectedType == 0,
             value: 0,
             borderRadius: borderRadius,
+            usePrimaryAccent: usePrimaryAccent,
             onChanged: onChanged,
           ),
         ),
@@ -53,6 +56,7 @@ class TransactionTypeSelector extends StatelessWidget {
             selected: selectedType == 1,
             value: 1,
             borderRadius: borderRadius,
+            usePrimaryAccent: usePrimaryAccent,
             onChanged: onChanged,
           ),
         ),
@@ -64,6 +68,7 @@ class TransactionTypeSelector extends StatelessWidget {
             selected: selectedType == 2,
             value: 2,
             borderRadius: borderRadius,
+            usePrimaryAccent: usePrimaryAccent,
             onChanged: onChanged,
           ),
         ),
@@ -79,6 +84,7 @@ class _TransactionTypeButton extends StatelessWidget {
     required this.selected,
     required this.value,
     required this.borderRadius,
+    required this.usePrimaryAccent,
     required this.onChanged,
   });
 
@@ -87,11 +93,14 @@ class _TransactionTypeButton extends StatelessWidget {
   final bool selected;
   final int value;
   final BorderRadius borderRadius;
+  final bool usePrimaryAccent;
   final ValueChanged<int> onChanged;
 
   @override
   Widget build(BuildContext context) {
-    final accent = transactionAccentColor(context, value);
+    final accent = usePrimaryAccent
+        ? Theme.of(context).colorScheme.primary
+        : transactionAccentColor(context, value);
     final mutedColor = AppSelectionStyles.foreground(
       context,
       selected: selected,

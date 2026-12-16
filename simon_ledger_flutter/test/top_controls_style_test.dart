@@ -101,6 +101,15 @@ void main() {
     );
     expect(statsSelect, findsOneWidget);
     _expectSharedShell(tester, statsSelect);
+    final statsCard = tester.widget<DecoratedBox>(
+      find.byKey(const ValueKey('statistics-filter-card')),
+    );
+    final statsCardDecoration = statsCard.decoration as BoxDecoration;
+    expect(
+      statsCardDecoration.color,
+      Theme.of(tester.element(statsSelect)).colorScheme.surfaceContainerLowest,
+    );
+    expect(statsCardDecoration.borderRadius, AppBorderRadius.card);
 
     final typeSelector = find.byType(TransactionTypeSelector);
     expect(typeSelector, findsOneWidget);
@@ -140,10 +149,23 @@ void _expectSharedShell(WidgetTester tester, Finder field) {
   );
   final fill = shell.decoration! as BoxDecoration;
   final border = shell.foregroundDecoration! as BoxDecoration;
-  expect(fill.color, colorScheme.surfaceContainerLow);
+  expect(fill.color, colorScheme.surfaceContainerLowest);
   expect(fill.borderRadius, AppBorderRadius.pill);
   expect(border.borderRadius, AppBorderRadius.pill);
   final side = (border.border! as Border).top;
   expect(side.width, 1);
   expect(side.color, colorScheme.outlineVariant.withValues(alpha: 0.72));
+  final badge = find.descendant(
+    of: field,
+    matching: find.byKey(const ValueKey('app-field-leading-badge')),
+  );
+  expect(badge, findsOneWidget);
+  expect(
+    tester.getSize(badge),
+    const Size(AppLayout.fieldBadge, AppLayout.fieldBadge),
+  );
+  final badgeDecoration =
+      tester.widget<Container>(badge).decoration! as BoxDecoration;
+  expect(badgeDecoration.color, colorScheme.primaryContainer);
+  expect(badgeDecoration.borderRadius, AppBorderRadius.sm);
 }

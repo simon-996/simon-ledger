@@ -1544,6 +1544,7 @@ class _StatsFilterPanel extends StatelessWidget {
       selectedType: transactionType,
       onChanged: onTypeChanged,
       borderRadius: AppBorderRadius.pill,
+      usePrimaryAccent: true,
     );
     final resetButton = AppIconButton(
       key: const ValueKey('statistics-reset-filter'),
@@ -1556,72 +1557,92 @@ class _StatsFilterPanel extends StatelessWidget {
       builder: (context, constraints) {
         final stackHeader =
             constraints.maxWidth < AppLayout.headerRowBreakpoint || largeText;
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (stackHeader)
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
+        final cardInset =
+            MediaQuery.sizeOf(context).width < AppLayout.compactBreakpoint
+            ? AppSpace.sm
+            : AppSpace.md;
+        return DecoratedBox(
+          key: const ValueKey('statistics-filter-card'),
+          decoration: BoxDecoration(
+            color: colorScheme.surfaceContainerLowest,
+            borderRadius: AppBorderRadius.card,
+            border: Border.all(
+              color: colorScheme.outlineVariant.withValues(alpha: 0.55),
+            ),
+          ),
+          child: Padding(
+            padding: EdgeInsets.all(cardInset),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (stackHeader)
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(child: ledgerPicker),
+                          const SizedBox(width: AppSpace.sm),
+                          resetButton,
+                        ],
+                      ),
+                      const SizedBox(height: AppSpace.sm),
+                      typeSelector,
+                    ],
+                  )
+                else
                   Row(
                     children: [
                       Expanded(child: ledgerPicker),
                       const SizedBox(width: AppSpace.sm),
+                      SizedBox(
+                        width: _typeSelectorRowWidth,
+                        child: typeSelector,
+                      ),
+                      const SizedBox(width: AppSpace.sm),
                       resetButton,
                     ],
                   ),
-                  const SizedBox(height: AppSpace.sm),
-                  typeSelector,
-                ],
-              )
-            else
-              Row(
-                children: [
-                  Expanded(child: ledgerPicker),
-                  const SizedBox(width: AppSpace.sm),
-                  SizedBox(width: _typeSelectorRowWidth, child: typeSelector),
-                  const SizedBox(width: AppSpace.sm),
-                  resetButton,
-                ],
-              ),
-            const SizedBox(height: AppSpace.sm),
-            Wrap(
-              spacing: AppSpace.sm,
-              runSpacing: AppSpace.sm,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                for (final (filter, label) in const [
-                  (TimeFilter.week, '近7天'),
-                  (TimeFilter.month, '本月'),
-                  (TimeFilter.year, '本年'),
-                  (TimeFilter.all, '全部'),
-                ])
-                  _StatsTimeFilterOption(
-                    key: ValueKey('statistics-time-filter-${filter.name}'),
-                    label: label,
-                    selected:
-                        timeFilter == filter &&
-                        (filter != TimeFilter.month || monthIsCurrent),
-                    onTap: () => onTimeChanged(filter),
+                const SizedBox(height: AppSpace.sm),
+                Wrap(
+                  spacing: AppSpace.sm,
+                  runSpacing: AppSpace.sm,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    for (final (filter, label) in const [
+                      (TimeFilter.week, '近7天'),
+                      (TimeFilter.month, '本月'),
+                      (TimeFilter.year, '本年'),
+                      (TimeFilter.all, '全部'),
+                    ])
+                      _StatsTimeFilterOption(
+                        key: ValueKey('statistics-time-filter-${filter.name}'),
+                        label: label,
+                        selected:
+                            timeFilter == filter &&
+                            (filter != TimeFilter.month || monthIsCurrent),
+                        onTap: () => onTimeChanged(filter),
+                      ),
+                    AppIconButton(
+                      key: const ValueKey('statistics-custom-date'),
+                      icon: Icons.calendar_month_outlined,
+                      tooltip: '自定义时间',
+                      selected: timeFilter == TimeFilter.custom,
+                      onPressed: () => _pickCustomRange(context),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpace.xxs),
+                Text(
+                  rangeLabel,
+                  key: const ValueKey('statistics-range-label'),
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: colorScheme.onSurfaceVariant,
                   ),
-                AppIconButton(
-                  key: const ValueKey('statistics-custom-date'),
-                  icon: Icons.calendar_month_outlined,
-                  tooltip: '自定义时间',
-                  selected: timeFilter == TimeFilter.custom,
-                  onPressed: () => _pickCustomRange(context),
                 ),
               ],
             ),
-            const SizedBox(height: 2),
-            Text(
-              rangeLabel,
-              key: const ValueKey('statistics-range-label'),
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ],
+          ),
         );
       },
     );
