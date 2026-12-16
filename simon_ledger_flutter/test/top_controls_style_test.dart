@@ -6,6 +6,8 @@ import 'package:simon_ledger_flutter/core/database/database_service.dart';
 import 'package:simon_ledger_flutter/core/di/providers.dart';
 import 'package:simon_ledger_flutter/core/models/ledger.dart';
 import 'package:simon_ledger_flutter/core/models/person.dart';
+import 'package:simon_ledger_flutter/core/models/transaction_record.dart';
+import 'package:simon_ledger_flutter/core/network/token_store.dart';
 import 'package:simon_ledger_flutter/core/theme/app_theme.dart';
 import 'package:simon_ledger_flutter/core/widgets/app_inputs.dart';
 import 'package:simon_ledger_flutter/features/ledgers/presentation/widgets/ledger_list_tab.dart';
@@ -67,7 +69,34 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.text('CNY · 本机账本'), findsOneWidget);
+    expect(
+      find.descendant(of: bookkeepingSelect, matching: find.text('北海道秋日旅行')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: bookkeepingSelect,
+        matching: find.textContaining('CNY'),
+      ),
+      findsNothing,
+    );
+    expect(
+      find.descendant(
+        of: bookkeepingSelect,
+        matching: find.textContaining('本机账本'),
+      ),
+      findsNothing,
+    );
+    final bookkeepingIcon = tester.widget<Icon>(
+      find.descendant(
+        of: bookkeepingSelect,
+        matching: find.byIcon(Icons.menu_book_outlined),
+      ),
+    );
+    expect(
+      bookkeepingIcon.color,
+      Theme.of(tester.element(bookkeepingSelect)).colorScheme.onSurfaceVariant,
+    );
 
     // Ledger list top search field.
     await tester.pumpWidget(
@@ -110,6 +139,27 @@ void main() {
       Theme.of(tester.element(statsSelect)).colorScheme.surfaceContainerLowest,
     );
     expect(statsCardDecoration.borderRadius, AppBorderRadius.card);
+    final statsCardRect = tester.getRect(
+      find.byKey(const ValueKey('statistics-filter-card')),
+    );
+    final rangeLabelRect = tester.getRect(
+      find.byKey(const ValueKey('statistics-range-label')),
+    );
+    final customDateRect = tester.getRect(
+      find.byKey(const ValueKey('statistics-custom-date')),
+    );
+    expect(
+      statsCardRect.bottom - rangeLabelRect.bottom,
+      greaterThanOrEqualTo(AppSpace.lg - 0.5),
+    );
+    expect(
+      rangeLabelRect.top - customDateRect.bottom,
+      greaterThanOrEqualTo(AppSpace.md - 0.5),
+    );
+    expect(
+      rangeLabelRect.left - statsCardRect.left,
+      greaterThanOrEqualTo(AppSpace.sm - 0.5),
+    );
 
     final typeSelector = find.byType(TransactionTypeSelector);
     expect(typeSelector, findsOneWidget);
@@ -138,6 +188,110 @@ void main() {
               as BoxDecoration;
       expect(decoration.borderRadius, AppBorderRadius.pill);
     }
+  });
+
+  testWidgets('bookkeeping ledger icon follows sync status colors', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.binding.setSurfaceSize(const Size(390, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final database = DatabaseService();
+    final person = Person()
+      ..uuid = 'simon'
+      ..name = 'Simon'
+      ..avatar = 'S';
+    await database.savePerson(person);
+
+    final localLedger = Ledger()
+      ..uuid = 'local-ledger'
+      ..name = '本机账本'
+      ..baseCurrencyCode = 'CNY'
+      ..personUuids = ['simon'];
+    final syncedLedger = Ledger()
+      ..uuid = '11111111111111111111111111111111'
+      ..name = '同步账本'
+      ..baseCurrencyCode = 'CNY'
+      ..cloudPolicy = LedgerCloudPolicy.cloudManaged
+      ..role = 'owner'
+      ..personUuids = ['simon'];
+    final pendingLedger = Ledger()
+      ..uuid = '22222222222222222222222222222222'
+      ..name = '待同步账本'
+      ..baseCurrencyCode = 'CNY'
+      ..cloudPolicy = LedgerCloudPolicy.cloudManaged
+      ..role = 'owner'
+      ..personUuids = ['simon'];
+    await database.saveLedger(localLedger);
+    await database.saveLedger(syncedLedger);
+    await database.saveLedger(pendingLedger);
+    await database.saveTransaction(
+      TransactionRecord()
+        ..uuid = 'pending-tx'
+        ..ledgerUuid = pendingLedger.uuid
+        ..type = 0
+        ..amount = 12
+        ..currencyCode = 'CNY'
+        ..category = '餐饮'
+        ..note = ''
+        ..personUuids = const []
+        ..createdAt = DateTime(2026, 12, 17)
+        ..pendingSync = true,
+    );
+
+    Future<void> pumpLedger(Ledger ledger) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            databaseProvider.overrideWithValue(database),
+            authTokenProvider.overrideWith(
+              (ref) async => const AuthToken(name: 'satoken', value: 'token'),
+            ),
+          ],
+          child: MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: Scaffold(
+              body: BookkeepingTab(
+                key: ValueKey(ledger.uuid),
+                ledgers: [ledger],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    }
+
+    Color? iconColor() => tester
+        .widget<Icon>(
+          find.descendant(
+            of: find.byType(AppSelectField),
+            matching: find.byIcon(Icons.menu_book_outlined),
+          ),
+        )
+        .color;
+
+    await pumpLedger(localLedger);
+    expect(
+      iconColor(),
+      Theme.of(
+        tester.element(find.byType(BookkeepingTab)),
+      ).colorScheme.onSurfaceVariant,
+    );
+
+    await pumpLedger(syncedLedger);
+    final syncedContext = tester.element(find.byType(BookkeepingTab));
+    expect(iconColor(), AppColors.of(syncedContext).success);
+
+    await pumpLedger(pendingLedger);
+    expect(
+      iconColor(),
+      Theme.of(
+        tester.element(find.byType(BookkeepingTab)),
+      ).colorScheme.tertiary,
+    );
   });
 }
 

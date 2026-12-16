@@ -179,10 +179,15 @@ class _AppFieldShell extends StatelessWidget {
 /// Soft lavender tile carrying the field's line icon, matching the account
 /// card language without changing the page backdrop.
 class _AppFieldBadge extends StatelessWidget {
-  const _AppFieldBadge({required this.icon, this.danger = false});
+  const _AppFieldBadge({
+    required this.icon,
+    this.danger = false,
+    this.iconColor,
+  });
 
   final IconData icon;
   final bool danger;
+  final Color? iconColor;
 
   @override
   Widget build(BuildContext context) {
@@ -201,7 +206,7 @@ class _AppFieldBadge extends StatelessWidget {
       child: Icon(
         icon,
         size: AppIconSize.sm,
-        color: danger ? colorScheme.error : colorScheme.primary,
+        color: danger ? colorScheme.error : (iconColor ?? colorScheme.primary),
       ),
     );
   }
@@ -215,6 +220,7 @@ class AppSelectField extends StatelessWidget {
     required this.label,
     this.meta,
     this.leadingIcon,
+    this.leadingIconColor,
     this.highlighted = false,
     this.mutedLabel = false,
     this.semanticLabel,
@@ -224,6 +230,7 @@ class AppSelectField extends StatelessWidget {
   final String label;
   final String? meta;
   final IconData? leadingIcon;
+  final Color? leadingIconColor;
   final bool highlighted;
   final bool mutedLabel;
   final String? semanticLabel;
@@ -255,7 +262,11 @@ class AppSelectField extends StatelessWidget {
                 return Row(
                   children: [
                     if (leadingIcon != null) ...[
-                      _AppFieldBadge(icon: leadingIcon!, danger: highlighted),
+                      _AppFieldBadge(
+                        icon: leadingIcon!,
+                        danger: highlighted,
+                        iconColor: leadingIconColor,
+                      ),
                       const SizedBox(width: AppSpace.md),
                     ],
                     Expanded(
@@ -325,7 +336,12 @@ class AppSearchField extends StatefulWidget {
     super.key,
     required this.controller,
     this.hint = '搜索',
+    this.leadingIcon = Icons.search_rounded,
     this.suffixText,
+    this.trailing,
+    this.showClear = true,
+    this.textCapitalization = TextCapitalization.none,
+    this.keyboardType,
     this.onChanged,
     this.onSubmitted,
     this.focusNode,
@@ -335,7 +351,12 @@ class AppSearchField extends StatefulWidget {
 
   final TextEditingController controller;
   final String hint;
+  final IconData leadingIcon;
   final String? suffixText;
+  final Widget? trailing;
+  final bool showClear;
+  final TextCapitalization textCapitalization;
+  final TextInputType? keyboardType;
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
   final FocusNode? focusNode;
@@ -394,14 +415,14 @@ class _AppSearchFieldState extends State<AppSearchField> {
     return ValueListenableBuilder<TextEditingValue>(
       valueListenable: widget.controller,
       builder: (context, value, _) {
-        final showClear = value.text.isNotEmpty;
+        final clearVisible = widget.showClear && value.text.isNotEmpty;
         final hasSuffix = widget.suffixText != null;
         return _AppFieldShell(
           focused: _focused,
           child: Row(
             children: [
               const SizedBox(width: AppSpace.sm),
-              const _AppFieldBadge(icon: Icons.search_rounded),
+              _AppFieldBadge(icon: widget.leadingIcon),
               const SizedBox(width: AppSpace.md),
               Expanded(
                 child: TextField(
@@ -412,6 +433,8 @@ class _AppSearchFieldState extends State<AppSearchField> {
                   onChanged: widget.onChanged,
                   onSubmitted: widget.onSubmitted,
                   textInputAction: TextInputAction.search,
+                  textCapitalization: widget.textCapitalization,
+                  keyboardType: widget.keyboardType,
                   maxLines: 1,
                   textAlignVertical: TextAlignVertical.center,
                   style: context.text.body,
@@ -446,7 +469,7 @@ class _AppSearchFieldState extends State<AppSearchField> {
                     ),
                   ),
                 ),
-              if (showClear)
+              if (clearVisible)
                 IconButton(
                   tooltip: '清除搜索',
                   onPressed: widget.enabled
@@ -465,8 +488,18 @@ class _AppSearchFieldState extends State<AppSearchField> {
                     size: AppIconSize.sm,
                     color: mutedColor,
                   ),
-                )
-              else
+                ),
+              if (widget.trailing != null) ...[
+                Container(
+                  width: AppSpace.hairline,
+                  height: AppSpace.xl,
+                  color: colorScheme.outlineVariant.withValues(alpha: 0.72),
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(right: AppSpace.xxs),
+                  child: widget.trailing!,
+                ),
+              ] else if (!clearVisible && !hasSuffix)
                 const SizedBox(width: AppSpace.lg),
             ],
           ),

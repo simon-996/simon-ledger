@@ -144,9 +144,9 @@
 ### 3.2 输入组件（`lib/core/widgets/app_inputs.dart`）
 
 - **`AppTextField`**：统一表单输入封装，内置标准圆角（`AppRadius.md` 边界或主题 `InputDecorationTheme`）、可选前置图标与颜色、`helperText`、`maxLength` / `maxLengthEnforcement`、`autocorrect` / `enableSuggestions`，以及带 `passwordToggleKey` 的密码显隐切换。禁用时输入框与密码按钮同时失效。
-- **`AppSelectField`**：统一顶部账本选择控件（`AppBorderRadius.pill` 全胶囊、48dp、`surfaceContainerLowest` 白底、发丝边、32dp 淡蓝紫圆角图标托底、名称、可选胶囊 meta 与下拉箭头），支持 `highlighted` 错误描边与 `mutedLabel` 占位态；窄宽度自动隐藏 meta，避免挤压名称。
-- **`AppSearchField`**：与 `AppSelectField` 共用同一白色胶囊外壳（`AppBorderRadius.pill` 全胶囊、`surfaceContainerLowest` 白底、发丝边、焦点描边、48dp、32dp 淡蓝紫圆角搜索图标托底、输入非空时展示 `AppIconSize.sm` 一键清除按钮），可选 `suffixText` 在清除按钮左侧显示结果计数；复用在账本列表搜索、详情搜索、账本选择面板、币种搜索面板与创建账本搜索。
-- **统计筛选卡**：统计页顶部筛选组收进 28 圆角白卡（`surfaceContainerLowest` + `outlineVariant` 0.55 发丝边），页背景保持不变；卡内账本选择、收支选择、时间胶囊保持 48dp 热区与统一胶囊语汇。
+- **`AppSelectField`**：统一顶部账本选择控件（`AppBorderRadius.pill` 全胶囊、48dp、`surfaceContainerLowest` 白底、发丝边、32dp 淡蓝紫圆角图标托底、名称、可选胶囊 meta 与下拉箭头），支持 `highlighted` 错误描边、`mutedLabel` 占位态与 `leadingIconColor` 图标语义色；记账页账本选择仅展示账本名，无币种/同步 meta，左侧图标按同步状态着色（绿=已同步、黄=待同步、灰=离线/本机）。窄宽度自动隐藏 meta，避免挤压名称。
+- **`AppSearchField`**：与 `AppSelectField` 共用同一白色胶囊外壳（`AppBorderRadius.pill` 全胶囊、`surfaceContainerLowest` 白底、发丝边、焦点描边、48dp、32dp 淡蓝紫圆角图标托底），支持自定义 `leadingIcon`、`showClear`、`textCapitalization`、`keyboardType`、输入非空时展示 `AppIconSize.sm` 一键清除按钮，以及内嵌右侧 `trailing` 动作区和发丝分隔线（邀请码输入框右侧内嵌「粘贴」按钮）；可选 `suffixText` 在清除按钮左侧显示结果计数；复用在账本列表搜索、详情搜索、账本选择面板、币种搜索面板、创建账本搜索与加入账本邀请码输入。
+- **统计筛选卡**：统计页顶部筛选组收进 28 圆角白卡（`surfaceContainerLowest` + `outlineVariant` 0.55 发丝边），页背景保持不变；卡内账本选择、收支选择、时间胶囊保持 48dp 热区与统一胶囊语汇；底部统一保留 `AppSpace.lg` 内边距，时间范围标签与上方筛选行间距 `AppSpace.md`，避免贴近左下圆角。
 
 ---
 

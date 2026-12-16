@@ -1571,7 +1571,12 @@ class _StatsFilterPanel extends StatelessWidget {
             ),
           ),
           child: Padding(
-            padding: EdgeInsets.all(cardInset),
+            padding: EdgeInsets.fromLTRB(
+              cardInset,
+              cardInset,
+              cardInset,
+              AppSpace.lg,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -1632,7 +1637,7 @@ class _StatsFilterPanel extends StatelessWidget {
                     ),
                   ],
                 ),
-                const SizedBox(height: AppSpace.xxs),
+                const SizedBox(height: AppSpace.md),
                 Text(
                   rangeLabel,
                   key: const ValueKey('statistics-range-label'),

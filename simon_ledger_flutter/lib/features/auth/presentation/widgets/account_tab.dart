@@ -129,6 +129,7 @@ class _AppearanceSettingsCard extends ConsumerWidget {
     };
     final colorScheme = Theme.of(context).colorScheme;
     return Container(
+      key: const ValueKey('account-appearance-card'),
       decoration: BoxDecoration(
         color: colorScheme.surface,
         borderRadius: AppBorderRadius.md,
@@ -470,7 +471,7 @@ class AccountSyncCenterContent extends StatelessWidget {
         children: [
           AppSectionHeader(
             title: '同步中心',
-            trailing: Icon(statusIcon, color: statusColor),
+            leading: Icon(statusIcon, color: statusColor, size: AppIconSize.md),
           ),
           const SizedBox(height: 12),
           Container(
@@ -902,6 +903,7 @@ class _JoinInviteCardState extends ConsumerState<_JoinInviteCard> {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     return AppSectionCard(
       child: _AccountLoadingOverlay(
         loading: _previewing,
@@ -909,25 +911,36 @@ class _JoinInviteCardState extends ConsumerState<_JoinInviteCard> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const AppSectionHeader(title: '加入账本'),
-            const SizedBox(height: 12),
-            AppTextField(
+            AppSectionHeader(
+              title: '加入账本',
+              leading: Icon(
+                Icons.menu_book_outlined,
+                color: colorScheme.primary,
+                size: AppIconSize.md,
+              ),
+            ),
+            const SizedBox(height: AppSpace.md),
+            AppSearchField(
+              key: const ValueKey('invite-code-field'),
               controller: _codeController,
-              label: '邀请码',
-              prefixIcon: Icons.key_outlined,
+              hint: '邀请码',
+              leadingIcon: Icons.key_outlined,
+              showClear: false,
               textCapitalization: TextCapitalization.characters,
               onSubmitted: (_) => _preview(),
-            ),
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton.icon(
+              trailing: TextButton.icon(
+                key: const ValueKey('invite-code-paste'),
                 onPressed: _previewing ? null : _pasteAndPreview,
-                icon: const Icon(Icons.content_paste_rounded),
+                icon: const Icon(
+                  Icons.content_paste_rounded,
+                  size: AppIconSize.sm,
+                ),
                 label: const Text('粘贴'),
               ),
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: AppSpace.md),
             FilledButton.icon(
+              key: const ValueKey('invite-code-open'),
               onPressed: _previewing ? null : _preview,
               icon: const Icon(Icons.search_rounded),
               label: Text(_previewing ? '读取中' : '打开'),
@@ -1037,95 +1050,78 @@ class _UnifiedProfileCardState extends ConsumerState<_UnifiedProfileCard> {
         final syncing =
             _syncing || (widget.syncingProfile && profile.pendingSync);
 
-        return AppSectionCard(
-          padding: EdgeInsets.zero,
-          child: AppAnimatedSwitcher(
-            child: _AccountLoadingOverlay(
-              key: ValueKey(
-                '${profile.normalizedNickname}-${profile.personAvatar}-${profile.pendingSync}-$syncing',
-              ),
-              loading: syncing,
-              message: '同步中',
-              child: Tooltip(
-                message: '编辑账户资料',
+        return AppAnimatedSwitcher(
+          child: _AccountLoadingOverlay(
+            key: ValueKey(
+              '${profile.normalizedNickname}-${profile.personAvatar}-${profile.pendingSync}-$syncing',
+            ),
+            loading: syncing,
+            message: '同步中',
+            child: Tooltip(
+              message: '编辑账户资料',
+              child: Material(
+                key: const ValueKey('account-profile-header'),
+                color: AppPalette.transparent,
                 child: InkWell(
                   borderRadius: AppBorderRadius.card,
                   onTap: () => _editProfile(profile),
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      AppSpace.page,
-                      AppSpace.page,
-                      AppSpace.page,
-                      AppSpace.lg,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Row(
-                          children: [
-                            CircleAvatar(
-                              radius: 34,
-                              backgroundColor: colorScheme.primaryContainer
-                                  .withValues(alpha: 0.72),
-                              child: Text(
-                                profile.personAvatar,
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .headlineMedium
-                                    ?.copyWith(fontWeight: FontWeight.w700),
-                              ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          CircleAvatar(
+                            radius: 34,
+                            backgroundColor: colorScheme.primaryContainer
+                                .withValues(alpha: 0.72),
+                            child: Text(
+                              profile.personAvatar,
+                              style: Theme.of(context).textTheme.headlineMedium
+                                  ?.copyWith(fontWeight: FontWeight.w700),
                             ),
-                            const SizedBox(width: 16),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    profile.normalizedNickname,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .headlineSmall
-                                        ?.copyWith(
-                                          fontWeight: FontWeight.w700,
-                                          height: 1.06,
-                                        ),
-                                  ),
-                                  const SizedBox(height: 5),
-                                  Text(
-                                    widget.account ??
-                                        (widget.isSignedIn ? '已登录' : '本地模式'),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: Theme.of(context).textTheme.bodySmall
-                                        ?.copyWith(
-                                          color: colorScheme.onSurfaceVariant,
-                                          fontWeight: FontWeight.w500,
-                                        ),
-                                  ),
-                                ],
-                              ),
+                          ),
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  profile.normalizedNickname,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .headlineSmall
+                                      ?.copyWith(
+                                        fontWeight: FontWeight.w700,
+                                        height: 1.06,
+                                      ),
+                                ),
+                                const SizedBox(height: 5),
+                                Text(
+                                  widget.account ??
+                                      (widget.isSignedIn ? '已登录' : '本地模式'),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: Theme.of(context).textTheme.bodySmall
+                                      ?.copyWith(
+                                        color: colorScheme.onSurfaceVariant,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                ),
+                              ],
                             ),
-                            Icon(
-                              Icons.chevron_right_rounded,
-                              color: colorScheme.onSurfaceVariant.withValues(
-                                alpha: 0.38,
-                              ),
-                            ),
-                          ],
-                        ),
-                        if (profile.pendingSync && !syncing) ...[
-                          const SizedBox(height: 14),
-                          _ProfileSyncBanner(
-                            errorText: profile.syncError,
-                            onRetry: widget.isSignedIn
-                                ? _retrySyncProfile
-                                : null,
                           ),
                         ],
+                      ),
+                      if (profile.pendingSync && !syncing) ...[
+                        const SizedBox(height: 14),
+                        _ProfileSyncBanner(
+                          errorText: profile.syncError,
+                          onRetry: widget.isSignedIn ? _retrySyncProfile : null,
+                        ),
                       ],
-                    ),
+                    ],
                   ),
                 ),
               ),
