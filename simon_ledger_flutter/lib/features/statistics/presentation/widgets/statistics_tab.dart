@@ -22,6 +22,7 @@ import 'statistics_date_preference.dart';
 import '../../../../core/widgets/app_buttons.dart';
 import '../../../../core/widgets/app_components.dart';
 import '../../../../core/widgets/app_floating_tab_bar.dart';
+import '../../../../core/widgets/app_inputs.dart';
 import '../../../../core/widgets/currency_widgets.dart';
 import '../../../people_pool/presentation/providers/person_provider.dart';
 import '../../../transactions/presentation/providers/transaction_provider.dart';
@@ -1511,6 +1512,8 @@ class _StatsFilterPanel extends StatelessWidget {
   final ValueChanged<TransactionDateRange> onCustomChanged;
   final VoidCallback onReset;
 
+  static const double _typeSelectorRowWidth = 264;
+
   Future<void> _pickCustomRange(BuildContext context) async {
     final range = await showTransactionDateRangePicker(
       context,
@@ -1530,58 +1533,29 @@ class _StatsFilterPanel extends StatelessWidget {
         calendarMonth.month == DateTime.now().month;
     final largeText = MediaQuery.textScalerOf(context).scale(1) > 1.2;
 
-    final ledgerPicker = InkWell(
+    final ledgerPicker = AppSelectField(
+      key: const ValueKey('statistics-ledger-selector'),
+      label: ledger.name,
+      leadingIcon: Icons.menu_book_outlined,
+      semanticLabel: '切换账本，${ledger.name}',
       onTap: onLedgerTap,
-      borderRadius: AppBorderRadius.sm,
-      child: Container(
-        height: AppLayout.minTapTarget,
-        padding: const EdgeInsets.symmetric(horizontal: AppSpace.compactInset),
-        decoration: BoxDecoration(
-          color: colorScheme.surfaceContainerLow,
-          borderRadius: AppBorderRadius.sm,
-          border: Border.all(color: colorScheme.outlineVariant),
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(
-                ledger.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                  fontWeight: AppTheme.emphasisWeight,
-                ),
-              ),
-            ),
-            Icon(
-              Icons.keyboard_arrow_down_rounded,
-              size: 18,
-              color: colorScheme.onSurfaceVariant,
-            ),
-          ],
-        ),
-      ),
     );
-    final typeSelector = SegmentedButton<int>(
-      showSelectedIcon: false,
-      segments: const [
-        ButtonSegment(value: 0, label: Text('支出')),
-        ButtonSegment(value: 1, label: Text('收入')),
-        ButtonSegment(value: 2, label: Text('结清')),
-      ],
-      selected: {transactionType},
-      onSelectionChanged: (selection) => onTypeChanged(selection.first),
+    final typeSelector = TransactionTypeSelector(
+      selectedType: transactionType,
+      onChanged: onTypeChanged,
+      borderRadius: AppBorderRadius.pill,
     );
-    final resetButton = IconButton(
+    final resetButton = AppIconButton(
+      key: const ValueKey('statistics-reset-filter'),
       tooltip: '重置筛选 · $rangeLabel',
+      icon: Icons.restart_alt_rounded,
       onPressed: onReset,
-      icon: const Icon(Icons.restart_alt_rounded),
     );
 
     return LayoutBuilder(
       builder: (context, constraints) {
         final stackHeader =
-            constraints.maxWidth < AppLayout.compactBreakpoint || largeText;
+            constraints.maxWidth < AppLayout.headerRowBreakpoint || largeText;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -1589,29 +1563,31 @@ class _StatsFilterPanel extends StatelessWidget {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  ledgerPicker,
-                  const SizedBox(height: AppTheme.spacingSmall),
                   Row(
                     children: [
-                      Expanded(child: typeSelector),
+                      Expanded(child: ledgerPicker),
+                      const SizedBox(width: AppSpace.sm),
                       resetButton,
                     ],
                   ),
+                  const SizedBox(height: AppSpace.sm),
+                  typeSelector,
                 ],
               )
             else
               Row(
                 children: [
                   Expanded(child: ledgerPicker),
-                  const SizedBox(width: AppTheme.spacingSmall),
-                  typeSelector,
+                  const SizedBox(width: AppSpace.sm),
+                  SizedBox(width: _typeSelectorRowWidth, child: typeSelector),
+                  const SizedBox(width: AppSpace.sm),
                   resetButton,
                 ],
               ),
-            const SizedBox(height: AppTheme.spacingSmall),
+            const SizedBox(height: AppSpace.sm),
             Wrap(
-              spacing: 6,
-              runSpacing: 6,
+              spacing: AppSpace.sm,
+              runSpacing: AppSpace.sm,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 for (final (filter, label) in const [
@@ -1620,26 +1596,13 @@ class _StatsFilterPanel extends StatelessWidget {
                   (TimeFilter.year, '本年'),
                   (TimeFilter.all, '全部'),
                 ])
-                  ChoiceChip(
-                    showCheckmark: false,
-                    labelPadding: const EdgeInsets.symmetric(
-                      horizontal: AppSpace.xxs,
-                    ),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpace.sm,
-                      vertical: AppSpace.xs,
-                    ),
-                    visualDensity: VisualDensity.standard,
-                    materialTapTargetSize: MaterialTapTargetSize.padded,
-                    label: Text(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
+                  _StatsTimeFilterOption(
+                    key: ValueKey('statistics-time-filter-${filter.name}'),
+                    label: label,
                     selected:
                         timeFilter == filter &&
                         (filter != TimeFilter.month || monthIsCurrent),
-                    onSelected: (_) => onTimeChanged(filter),
+                    onTap: () => onTimeChanged(filter),
                   ),
                 AppIconButton(
                   key: const ValueKey('statistics-custom-date'),
@@ -1661,6 +1624,83 @@ class _StatsFilterPanel extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+}
+
+class _StatsTimeFilterOption extends StatelessWidget {
+  const _StatsTimeFilterOption({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = Theme.of(context).colorScheme.primary;
+    final background = AppSelectionStyles.background(
+      context,
+      selected: selected,
+      accent: accent,
+    );
+    final borderColor = AppSelectionStyles.border(
+      context,
+      selected: selected,
+      accent: accent,
+    );
+    final foreground = AppSelectionStyles.foreground(
+      context,
+      selected: selected,
+      accent: accent,
+    );
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: AnimatedContainer(
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : AppMotion.fast,
+        curve: AppMotion.standard,
+        height: AppLayout.minTapTarget,
+        decoration: BoxDecoration(
+          color: background,
+          borderRadius: AppBorderRadius.pill,
+          border: Border.all(
+            color: borderColor,
+            width: AppSelectionStyles.borderWidth(selected: selected),
+          ),
+        ),
+        child: Material(
+          color: AppPalette.transparent,
+          borderRadius: AppBorderRadius.pill,
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: selected ? null : onTap,
+            child: Align(
+              widthFactor: 1,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: AppSpace.md),
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                    color: foreground,
+                    fontWeight: selected
+                        ? AppTheme.emphasisWeight
+                        : FontWeight.w500,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

@@ -98,6 +98,7 @@ abstract final class AppLayout {
   static const double narrowWidth = 520;
   static const double compactWidth = 680;
   static const double compactBreakpoint = 380;
+  static const double headerRowBreakpoint = 640;
   static const double wideWidth = 840;
   static const double minTapTarget = 48;
   static const double navigationBreakpoint = 760;

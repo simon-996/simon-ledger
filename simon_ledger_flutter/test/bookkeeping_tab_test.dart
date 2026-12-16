@@ -16,6 +16,7 @@ import 'package:simon_ledger_flutter/core/repositories/transaction_repository.da
 import 'package:simon_ledger_flutter/core/repositories/ai_bookkeeping_repository.dart';
 import 'package:simon_ledger_flutter/core/theme/app_theme.dart';
 import 'package:simon_ledger_flutter/core/widgets/app_components.dart';
+import 'package:simon_ledger_flutter/core/widgets/app_inputs.dart';
 import 'package:simon_ledger_flutter/features/people_pool/presentation/providers/person_provider.dart';
 import 'package:simon_ledger_flutter/features/transactions/presentation/providers/transaction_provider.dart';
 import 'package:simon_ledger_flutter/features/transactions/presentation/widgets/bookkeeping_tab.dart';
@@ -134,14 +135,21 @@ void main() {
 
     final context = tester.element(find.byType(BookkeepingTab));
     final colorScheme = Theme.of(context).colorScheme;
-    final headerCards = find.ancestor(
-      of: find.text('旅行账本'),
-      matching: find.byType(AppSectionCard),
+    final selector = find.byType(AppSelectField);
+    expect(selector, findsOneWidget);
+    expect(tester.widget<AppSelectField>(selector).label, '旅行账本');
+    expect(tester.getSize(selector).height, AppLayout.minTapTarget);
+    final shell = tester.widget<AnimatedContainer>(
+      find.descendant(of: selector, matching: find.byType(AnimatedContainer)),
     );
-    final headerCard = tester.widget<AppSectionCard>(headerCards.first);
-
-    expect(headerCard.color, colorScheme.surface);
-    expect(headerCard.borderColor, AppColors.of(context).cardBorder);
+    final decoration = shell.decoration! as BoxDecoration;
+    final foreground = shell.foregroundDecoration! as BoxDecoration;
+    expect(decoration.color, colorScheme.surfaceContainerLow);
+    expect(decoration.borderRadius, AppBorderRadius.pill);
+    expect(
+      (foreground.border! as Border).top.color,
+      colorScheme.outlineVariant.withValues(alpha: 0.72),
+    );
   });
 
   testWidgets('save bar keeps a full-width action before a ledger is chosen', (
@@ -818,22 +826,25 @@ void main() {
 
       final context = tester.element(find.byType(BookkeepingTab));
       final colorScheme = Theme.of(context).colorScheme;
-      AppSectionCard headerCard() {
-        final headerCards = find.ancestor(
-          of: find.text('点击选择一个账本'),
-          matching: find.byType(AppSectionCard),
+      Color headerBorderColor() {
+        final shell = tester.widget<AnimatedContainer>(
+          find.descendant(
+            of: find.byType(AppSelectField),
+            matching: find.byType(AnimatedContainer),
+          ),
         );
-        return tester.widget<AppSectionCard>(headerCards.first);
+        final foreground = shell.foregroundDecoration! as BoxDecoration;
+        return (foreground.border! as Border).top.color;
       }
 
-      expect(
-        headerCard().borderColor,
-        colorScheme.error.withValues(alpha: 0.72),
-      );
+      expect(headerBorderColor(), colorScheme.error.withValues(alpha: 0.72));
 
       await tester.pump(const Duration(milliseconds: 800));
 
-      expect(headerCard().borderColor, AppColors.of(context).cardBorder);
+      expect(
+        headerBorderColor(),
+        colorScheme.outlineVariant.withValues(alpha: 0.72),
+      );
       await tester.pump(const Duration(seconds: 4));
     },
   );

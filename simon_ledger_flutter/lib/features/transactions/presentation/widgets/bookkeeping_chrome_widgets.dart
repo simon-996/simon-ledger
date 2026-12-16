@@ -337,74 +337,17 @@ class _QuickEntryHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final mutedColor = colorScheme.onSurfaceVariant;
-
-    return AppSectionCard(
-      padding: EdgeInsets.zero,
-      color: colorScheme.surface,
-      borderColor: highlight
-          ? colorScheme.error.withValues(alpha: 0.72)
-          : AppColors.of(context).cardBorder,
-      child: Material(
-        color: AppPalette.transparent,
-        borderRadius: AppBorderRadius.card,
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          borderRadius: AppBorderRadius.card,
-          onTap: () => _showLedgerPicker(context),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpace.controlInset,
-              vertical: AppSpace.md,
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        ledger?.name ?? '点击选择一个账本',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.titleMedium
-                            ?.copyWith(
-                              color: ledger == null
-                                  ? colorScheme.onSurfaceVariant
-                                  : colorScheme.onSurface,
-                              fontWeight: ledger == null
-                                  ? FontWeight.w600
-                                  : AppTheme.emphasisWeight,
-                            ),
-                      ),
-                      if (ledger != null) ...[
-                        const SizedBox(height: 2),
-                        Text(
-                          '${currencyCode ?? 'CNY'} · ${ledger!.isLocalOnly ? '本机账本' : '多端同步'}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.labelSmall
-                              ?.copyWith(
-                                color: mutedColor,
-                                fontWeight: FontWeight.w500,
-                              ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Icon(
-                  Icons.expand_more_rounded,
-                  size: 20,
-                  color: colorScheme.onSurfaceVariant.withValues(alpha: 0.72),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
+    final ledgerName = ledger?.name ?? '点击选择一个账本';
+    return AppSelectField(
+      label: ledgerName,
+      meta: ledger == null
+          ? null
+          : '${currencyCode ?? 'CNY'} · ${ledger!.isLocalOnly ? '本机账本' : '多端同步'}',
+      leadingIcon: Icons.menu_book_outlined,
+      highlighted: highlight,
+      mutedLabel: ledger == null,
+      semanticLabel: '选择账本，$ledgerName',
+      onTap: () => _showLedgerPicker(context),
     );
   }
 

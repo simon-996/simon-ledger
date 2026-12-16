@@ -15,6 +15,7 @@ import 'package:simon_ledger_flutter/core/utils/transaction_date.dart';
 import 'package:simon_ledger_flutter/core/widgets/app_components.dart';
 import 'package:simon_ledger_flutter/features/statistics/presentation/widgets/statistics_tab.dart';
 import 'package:simon_ledger_flutter/features/statistics/presentation/widgets/statistics_date_preference.dart';
+import 'package:simon_ledger_flutter/features/transactions/presentation/widgets/transaction_form_components.dart';
 
 void main() {
   testWidgets(
@@ -243,23 +244,25 @@ void main() {
         tester.getTopLeft(find.text('全部')).dy,
         moreOrLessEquals(timeFilterTop),
       );
-      for (final chip in tester.widgetList<ChoiceChip>(
-        find.byType(ChoiceChip),
-      )) {
-        expect(chip.materialTapTargetSize, MaterialTapTargetSize.padded);
-      }
-      for (final label in ['近7天', '本月', '本年', '全部']) {
-        final chipSize = tester.getSize(
-          find.ancestor(
-            of: find.text(label),
-            matching: find.byType(ChoiceChip),
-          ),
-        );
+      for (final filter in ['week', 'month', 'year', 'all']) {
+        final chip = find.byKey(ValueKey('statistics-time-filter-$filter'));
+        expect(chip, findsOneWidget);
         expect(
-          chipSize.height,
+          tester.getSize(chip).height,
           greaterThanOrEqualTo(AppLayout.minTapTarget),
-          reason: '$label keeps a 48dp tap target',
+          reason: '$filter keeps a 48dp tap target',
         );
+        final decoration =
+            tester
+                    .widget<AnimatedContainer>(
+                      find.descendant(
+                        of: chip,
+                        matching: find.byType(AnimatedContainer),
+                      ),
+                    )
+                    .decoration!
+                as BoxDecoration;
+        expect(decoration.borderRadius, AppBorderRadius.pill);
       }
       final now = DateTime.now();
       expect(find.text('${now.year}年${now.month}月'), findsOneWidget);
@@ -386,22 +389,27 @@ void main() {
     await tester.tapAt(settlementRect.centerRight - const Offset(2, 0));
     await tester.pumpAndSettle();
 
-    final typeSelector = find.byType(SegmentedButton<int>);
+    final typeSelector = find.byType(TransactionTypeSelector);
     expect(typeSelector, findsOneWidget);
     expect(
       tester.getSize(typeSelector).height,
       greaterThanOrEqualTo(AppLayout.minTapTarget),
     );
-    final typeRect = tester.getRect(typeSelector);
-    await tester.tapAt(typeRect.topCenter + const Offset(24, 2));
+    final incomeOption = find.byKey(
+      const ValueKey('transaction-type-option-1'),
+    );
+    expect(
+      tester.getSize(incomeOption).height,
+      greaterThanOrEqualTo(AppLayout.minTapTarget),
+    );
+    final optionDecoration =
+        tester.widget<AnimatedContainer>(incomeOption).decoration!
+            as BoxDecoration;
+    expect(optionDecoration.borderRadius, AppBorderRadius.pill);
+    await tester.tap(incomeOption);
     await tester.pumpAndSettle();
     expect(
-      tester
-          .getSemantics(
-            find.descendant(of: typeSelector, matching: find.text('收入')),
-          )
-          .flagsCollection
-          .isSelected,
+      tester.getSemantics(incomeOption).flagsCollection.isSelected,
       Tristate.isTrue,
     );
     expect(tester.takeException(), isNull);
