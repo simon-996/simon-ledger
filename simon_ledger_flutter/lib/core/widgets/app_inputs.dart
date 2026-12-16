@@ -126,8 +126,8 @@ class _AppTextFieldState extends State<AppTextField> {
   }
 }
 
-/// Shared solid pill shell used by the top search and select controls so both
-/// families keep the same height, radius, fill and hairline border.
+/// Shared pill shell used by the top search and select controls so both
+/// families keep the same height, radius, surface and hairline border.
 class _AppFieldShell extends StatelessWidget {
   const _AppFieldShell({
     required this.child,
@@ -142,6 +142,7 @@ class _AppFieldShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final emphasized = focused || highlighted;
     final borderColor = highlighted
         ? colorScheme.error.withValues(alpha: 0.72)
         : focused
@@ -155,18 +156,52 @@ class _AppFieldShell extends StatelessWidget {
       height: AppLayout.minTapTarget,
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerLow,
+        color: colorScheme.surfaceContainerLowest,
         borderRadius: AppBorderRadius.pill,
       ),
       foregroundDecoration: BoxDecoration(
         borderRadius: AppBorderRadius.pill,
-        border: Border.all(color: borderColor),
+        border: Border.all(
+          color: borderColor,
+          width: AppSelectionStyles.borderWidth(selected: emphasized),
+        ),
       ),
       child: Material(
         color: Colors.transparent,
         borderRadius: AppBorderRadius.pill,
         clipBehavior: Clip.antiAlias,
         child: child,
+      ),
+    );
+  }
+}
+
+/// Soft lavender tile carrying the field's line icon, matching the account
+/// card language without changing the page backdrop.
+class _AppFieldBadge extends StatelessWidget {
+  const _AppFieldBadge({required this.icon, this.danger = false});
+
+  final IconData icon;
+  final bool danger;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Container(
+      key: const ValueKey('app-field-leading-badge'),
+      width: AppLayout.fieldBadge,
+      height: AppLayout.fieldBadge,
+      decoration: BoxDecoration(
+        color: danger
+            ? colorScheme.errorContainer.withValues(alpha: 0.72)
+            : colorScheme.primaryContainer,
+        borderRadius: AppBorderRadius.sm,
+      ),
+      alignment: Alignment.center,
+      child: Icon(
+        icon,
+        size: AppIconSize.sm,
+        color: danger ? colorScheme.error : colorScheme.primary,
       ),
     );
   }
@@ -201,6 +236,7 @@ class AppSelectField extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final mutedColor = colorScheme.onSurfaceVariant;
     final iconColor = highlighted ? colorScheme.error : mutedColor;
+    final startInset = leadingIcon == null ? AppSpace.lg : AppSpace.sm;
     return Semantics(
       button: true,
       label: semanticLabel,
@@ -210,7 +246,7 @@ class AppSelectField extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg),
+            padding: EdgeInsets.only(left: startInset, right: AppSpace.lg),
             child: LayoutBuilder(
               builder: (context, constraints) {
                 final showMeta =
@@ -219,8 +255,8 @@ class AppSelectField extends StatelessWidget {
                 return Row(
                   children: [
                     if (leadingIcon != null) ...[
-                      Icon(leadingIcon, size: AppIconSize.md, color: iconColor),
-                      const SizedBox(width: AppSpace.sm),
+                      _AppFieldBadge(icon: leadingIcon!, danger: highlighted),
+                      const SizedBox(width: AppSpace.md),
                     ],
                     Expanded(
                       child: Text(
@@ -241,13 +277,27 @@ class AppSelectField extends StatelessWidget {
                         constraints: BoxConstraints(
                           maxWidth: constraints.maxWidth * 0.42,
                         ),
-                        child: Text(
-                          meta!,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: context.text.micro.copyWith(
-                            color: mutedColor,
-                            fontWeight: FontWeight.w500,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: colorScheme.surfaceContainerHigh.withValues(
+                              alpha: 0.64,
+                            ),
+                            borderRadius: AppBorderRadius.pill,
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpace.sm,
+                              vertical: AppSpace.xs,
+                            ),
+                            child: Text(
+                              meta!,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: context.text.micro.copyWith(
+                                color: mutedColor,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
                           ),
                         ),
                       ),
@@ -350,13 +400,9 @@ class _AppSearchFieldState extends State<AppSearchField> {
           focused: _focused,
           child: Row(
             children: [
-              const SizedBox(width: AppSpace.lg),
-              Icon(
-                Icons.search_rounded,
-                size: AppIconSize.md,
-                color: mutedColor,
-              ),
               const SizedBox(width: AppSpace.sm),
+              const _AppFieldBadge(icon: Icons.search_rounded),
+              const SizedBox(width: AppSpace.md),
               Expanded(
                 child: TextField(
                   controller: widget.controller,

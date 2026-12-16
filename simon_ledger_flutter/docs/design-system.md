@@ -23,16 +23,16 @@
 - 实时 `BackdropFilter` **仅允许**用于 `AppFloatingTabBar`、`AppGlassSidebar` 以及 **瞬态非滚动的 AI 弹窗加载遮罩（`AppAiProcessingOverlay`）**，禁止引入常规滚动卡片、普通弹窗或提示气泡。
 - 禁止使用包裹 `MediaQuery.viewInsetsOf(context)` 的 `AnimatedPadding`，统一用静态 `Padding` 配合 `MediaQuery.viewInsetsOf(context).bottom`。
 - 禁止在列表卡片与普通表面恢复 `AppSpecularRimPainter` 扫描着色器。
-- 记账页顶部的账本选择使用 `AppSelectField` 胶囊实底，金额面板保持不透明主题表面，不再叠加半透明底或背景模糊；交易类型选项改用实色浅底加清晰描边表达选中态。
+- 记账页顶部的账本选择使用 `AppSelectField` 白色胶囊，金额面板保持不透明主题表面，不再叠加半透明底或背景模糊；交易类型选项改用实色浅底加清晰描边表达选中态。
 
 ### 1.1 六组统一规则
 
 1. **基底**：浅色与深色 `Scaffold` 的主题底色都不透明；页面自带 `AppBackdrop` 时由它的不透明底层隔离下层路由，页面内部只对 Ink、`surfaceTintColor`、图表背景等确实需要透出的位置使用透明合成。
 2. **卡片**：业务页面禁用 `AppSpecularRimPainter`；`AppSectionCard` 默认使用不透明主题面，显式传色时必须 alpha = 1。强调卡分别使用不透明的 `primaryContainer` / `errorContainer` / `tertiaryContainer`，普通卡保持默认面。
 3. **实时模糊**：仅限 `AppFloatingTabBar`、`AppGlassSidebar`、`AppAiProcessingOverlay` 等核心允许面；`AppGlassSurface` 默认 `enableBlur: false`，开启时有效 sigma 上限为 10，普通卡、列表、弹窗与提示不得开启。
-4. **表单选中态**：`_TransactionTypeButton`、付款方式、分类快捷项、币种选项与统计时间筛选统一使用实色浅底（对应 accent 以 0.10 预合成到不透明 `surfaceContainerLowest`）加 accent 0.55 描边（选中 1.2dp）；未选为 `surfaceContainerLow` 加 `outlineVariant` 0.72 细边，不再使用透明水晶透镜。统计页顶部收支选择复用 `TransactionTypeSelector` 并传入胶囊圆角。
+4. **表单选中态**：`_TransactionTypeButton`、付款方式、分类快捷项、币种选项与统计时间筛选统一使用实色浅底（对应 accent 以 0.10 预合成到不透明 `surfaceContainerLowest`）加 accent 0.55 描边（选中 1.2dp）；未选为 `surfaceContainerLow` 加 `outlineVariant` 0.72 细边，不再使用透明水晶透镜。统计页顶部收支选择复用 `TransactionTypeSelector` 并传入胶囊圆角与 `usePrimaryAccent`，选中态统一使用主色。
 5. **热区**：一般交互最小 48dp；44dp 只是 `AppButton.secondary` / `subtleDestructive` 的视觉高度基准，由 `MaterialTapTargetSize.padded` 补足 48dp。唯一 `shrinkWrap` 豁免是计算器键盘 `transaction_amount_keypad.dart`。
-6. **搜索与次要按钮**：`AppSearchField` 与 `AppSelectField` 共用胶囊实底外壳：48dp 高度、`AppBorderRadius.pill`、`surfaceContainerLow` 实底、`outlineVariant` 0.72 发丝边，搜索聚焦与选择高亮分别切换主色/错误色描边；搜索清除只回调一次 `onChanged('')`，可选 `suffixText` 展示结果计数；`AppButton.secondary` 与浅深 `outlinedButtonTheme` 共用 `surface.withValues(alpha: 0.52)` + `cardBorder` + 胶囊规格，禁用前景使用 `onSurfaceVariant`，加载 spinner 与同状态文字同色。
+6. **搜索与次要按钮**：`AppSearchField` 与 `AppSelectField` 共用白色胶囊外壳：48dp 高度、`AppBorderRadius.pill`、`surfaceContainerLowest` 实底、`outlineVariant` 0.72 发丝边，左侧使用 32dp 淡蓝紫圆角图标托底（`AppLayout.fieldBadge`），搜索聚焦与选择高亮分别切换主色/错误色描边；搜索清除只回调一次 `onChanged('')`，可选 `suffixText` 展示结果计数；`AppButton.secondary` 与浅深 `outlinedButtonTheme` 共用 `surface.withValues(alpha: 0.52)` + `cardBorder` + 胶囊规格，禁用前景使用 `onSurfaceVariant`，加载 spinner 与同状态文字同色。
 
 ---
 
@@ -85,7 +85,7 @@
 
 - **图标尺寸 `AppIconSize`**：`xs(16)` / `sm(18)` / `md(20)`（工具栏按钮默认）/ `lg(24)` / `xl(40)`（空状态/大视觉图标）。
 - **头像尺寸 `AppAvatarSize`**：收敛业务页分散的 Emoji `fontSize: 21/24/36/40` 裸写，统一使用 `sm(20)` / `md(24)` / `lg(36)` / `hero(40)`。
-- **内容列宽 `AppLayout`**：`narrowWidth(520)`（引导与登录首屏）、`compactWidth(680)`（记账与「我的」）、`wideWidth(840)`（账本列表、统计、账本详情）、`minTapTarget(48)`。
+- **内容列宽 `AppLayout`**：`narrowWidth(520)`（引导与登录首屏）、`compactWidth(680)`（记账与「我的」）、`wideWidth(840)`（账本列表、统计、账本详情）、`minTapTarget(48)`、`fieldBadge(32)`（顶部选择框/搜索框左侧图标托底）。
 
 ### 2.4 颜色语义与深色适配
 
@@ -144,8 +144,9 @@
 ### 3.2 输入组件（`lib/core/widgets/app_inputs.dart`）
 
 - **`AppTextField`**：统一表单输入封装，内置标准圆角（`AppRadius.md` 边界或主题 `InputDecorationTheme`）、可选前置图标与颜色、`helperText`、`maxLength` / `maxLengthEnforcement`、`autocorrect` / `enableSuggestions`，以及带 `passwordToggleKey` 的密码显隐切换。禁用时输入框与密码按钮同时失效。
-- **`AppSelectField`**：统一顶部账本选择控件（`AppBorderRadius.pill` 全胶囊、48dp、`surfaceContainerLow` 实底、发丝边、前置账本图标、名称、可选 meta 与下拉箭头），支持 `highlighted` 错误描边与 `mutedLabel` 占位态；窄宽度自动隐藏 meta，避免挤压名称。
-- **`AppSearchField`**：与 `AppSelectField` 共用同一胶囊外壳（`AppBorderRadius.pill` 全胶囊、`surfaceContainerLow` 实底、发丝边、焦点描边、48dp、前置搜索图标、输入非空时展示 `AppIconSize.sm` 一键清除按钮），可选 `suffixText` 在清除按钮左侧显示结果计数；复用在账本列表搜索、详情搜索、账本选择面板、币种搜索面板与创建账本搜索。
+- **`AppSelectField`**：统一顶部账本选择控件（`AppBorderRadius.pill` 全胶囊、48dp、`surfaceContainerLowest` 白底、发丝边、32dp 淡蓝紫圆角图标托底、名称、可选胶囊 meta 与下拉箭头），支持 `highlighted` 错误描边与 `mutedLabel` 占位态；窄宽度自动隐藏 meta，避免挤压名称。
+- **`AppSearchField`**：与 `AppSelectField` 共用同一白色胶囊外壳（`AppBorderRadius.pill` 全胶囊、`surfaceContainerLowest` 白底、发丝边、焦点描边、48dp、32dp 淡蓝紫圆角搜索图标托底、输入非空时展示 `AppIconSize.sm` 一键清除按钮），可选 `suffixText` 在清除按钮左侧显示结果计数；复用在账本列表搜索、详情搜索、账本选择面板、币种搜索面板与创建账本搜索。
+- **统计筛选卡**：统计页顶部筛选组收进 28 圆角白卡（`surfaceContainerLowest` + `outlineVariant` 0.55 发丝边），页背景保持不变；卡内账本选择、收支选择、时间胶囊保持 48dp 热区与统一胶囊语汇。
 
 ---
 

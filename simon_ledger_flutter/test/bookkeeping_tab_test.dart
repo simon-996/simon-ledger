@@ -144,7 +144,7 @@ void main() {
     );
     final decoration = shell.decoration! as BoxDecoration;
     final foreground = shell.foregroundDecoration! as BoxDecoration;
-    expect(decoration.color, colorScheme.surfaceContainerLow);
+    expect(decoration.color, colorScheme.surfaceContainerLowest);
     expect(decoration.borderRadius, AppBorderRadius.pill);
     expect(
       (foreground.border! as Border).top.color,

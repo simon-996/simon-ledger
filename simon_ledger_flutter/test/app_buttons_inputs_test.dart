@@ -597,7 +597,7 @@ void main() {
         tester.getSize(find.byType(AppSearchField)).height,
         AppLayout.minTapTarget,
       );
-      expect(decoration.color, scheme.surfaceContainerLow);
+      expect(decoration.color, scheme.surfaceContainerLowest);
       expect(decoration.borderRadius, AppBorderRadius.pill);
       expect(foreground.borderRadius, AppBorderRadius.pill);
       expect(
@@ -605,6 +605,10 @@ void main() {
         scheme.outlineVariant.withValues(alpha: 0.72),
       );
       expect(find.byIcon(Icons.search_rounded), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('app-field-leading-badge')),
+        findsOneWidget,
+      );
     });
   });
 
@@ -641,7 +645,7 @@ void main() {
         tester.getSize(find.byType(AppSelectField)).height,
         AppLayout.minTapTarget,
       );
-      expect(decoration.color, scheme.surfaceContainerLow);
+      expect(decoration.color, scheme.surfaceContainerLowest);
       expect(decoration.borderRadius, AppBorderRadius.pill);
       expect(foreground.borderRadius, AppBorderRadius.pill);
       expect(
