@@ -24,10 +24,12 @@ class TransactionTypeSelector extends StatelessWidget {
     super.key,
     required this.selectedType,
     required this.onChanged,
+    this.borderRadius = AppBorderRadius.sm,
   });
 
   final int selectedType;
   final ValueChanged<int> onChanged;
+  final BorderRadius borderRadius;
 
   @override
   Widget build(BuildContext context) {
@@ -39,6 +41,7 @@ class TransactionTypeSelector extends StatelessWidget {
             icon: Icons.remove_rounded,
             selected: selectedType == 0,
             value: 0,
+            borderRadius: borderRadius,
             onChanged: onChanged,
           ),
         ),
@@ -49,6 +52,7 @@ class TransactionTypeSelector extends StatelessWidget {
             icon: Icons.add_rounded,
             selected: selectedType == 1,
             value: 1,
+            borderRadius: borderRadius,
             onChanged: onChanged,
           ),
         ),
@@ -59,6 +63,7 @@ class TransactionTypeSelector extends StatelessWidget {
             icon: Icons.handshake_outlined,
             selected: selectedType == 2,
             value: 2,
+            borderRadius: borderRadius,
             onChanged: onChanged,
           ),
         ),
@@ -73,6 +78,7 @@ class _TransactionTypeButton extends StatelessWidget {
     required this.icon,
     required this.selected,
     required this.value,
+    required this.borderRadius,
     required this.onChanged,
   });
 
@@ -80,6 +86,7 @@ class _TransactionTypeButton extends StatelessWidget {
   final IconData icon;
   final bool selected;
   final int value;
+  final BorderRadius borderRadius;
   final ValueChanged<int> onChanged;
 
   @override
@@ -113,7 +120,7 @@ class _TransactionTypeButton extends StatelessWidget {
         height: 48,
         decoration: BoxDecoration(
           color: background,
-          borderRadius: AppBorderRadius.sm,
+          borderRadius: borderRadius,
           border: Border.all(
             color: borderColor,
             width: AppSelectionStyles.borderWidth(selected: selected),
@@ -121,7 +128,7 @@ class _TransactionTypeButton extends StatelessWidget {
         ),
         child: Material(
           color: AppPalette.transparent,
-          borderRadius: AppBorderRadius.sm,
+          borderRadius: borderRadius,
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: selected ? null : () => onChanged(value),

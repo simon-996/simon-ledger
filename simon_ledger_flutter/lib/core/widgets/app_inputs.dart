@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../theme/app_tokens.dart';
+import '../theme/app_theme.dart';
 import 'app_buttons.dart';
+import 'app_components.dart';
 
 /// Theme-bound text field: optional leading icon, inline validation and a
 /// password reveal action that keeps the 48px tap target.
@@ -125,6 +126,149 @@ class _AppTextFieldState extends State<AppTextField> {
   }
 }
 
+/// Shared solid pill shell used by the top search and select controls so both
+/// families keep the same height, radius, fill and hairline border.
+class _AppFieldShell extends StatelessWidget {
+  const _AppFieldShell({
+    required this.child,
+    this.focused = false,
+    this.highlighted = false,
+  });
+
+  final Widget child;
+  final bool focused;
+  final bool highlighted;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final borderColor = highlighted
+        ? colorScheme.error.withValues(alpha: 0.72)
+        : focused
+        ? colorScheme.primary.withValues(alpha: 0.55)
+        : colorScheme.outlineVariant.withValues(alpha: 0.72);
+    return AnimatedContainer(
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : AppMotion.fast,
+      curve: AppMotion.standard,
+      height: AppLayout.minTapTarget,
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: colorScheme.surfaceContainerLow,
+        borderRadius: AppBorderRadius.pill,
+      ),
+      foregroundDecoration: BoxDecoration(
+        borderRadius: AppBorderRadius.pill,
+        border: Border.all(color: borderColor),
+      ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: AppBorderRadius.pill,
+        clipBehavior: Clip.antiAlias,
+        child: child,
+      ),
+    );
+  }
+}
+
+/// Solid pill select field that opens a picker. Mirrors [AppSearchField] so
+/// top-of-page ledger selectors and search fields read as one control family.
+class AppSelectField extends StatelessWidget {
+  const AppSelectField({
+    super.key,
+    required this.label,
+    this.meta,
+    this.leadingIcon,
+    this.highlighted = false,
+    this.mutedLabel = false,
+    this.semanticLabel,
+    required this.onTap,
+  });
+
+  final String label;
+  final String? meta;
+  final IconData? leadingIcon;
+  final bool highlighted;
+  final bool mutedLabel;
+  final String? semanticLabel;
+  final VoidCallback? onTap;
+
+  static const double _metaMinContentWidth = 220;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final mutedColor = colorScheme.onSurfaceVariant;
+    final iconColor = highlighted ? colorScheme.error : mutedColor;
+    return Semantics(
+      button: true,
+      label: semanticLabel,
+      excludeSemantics: semanticLabel != null,
+      child: _AppFieldShell(
+        highlighted: highlighted,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final showMeta =
+                    meta != null &&
+                    constraints.maxWidth >= _metaMinContentWidth;
+                return Row(
+                  children: [
+                    if (leadingIcon != null) ...[
+                      Icon(leadingIcon, size: AppIconSize.md, color: iconColor),
+                      const SizedBox(width: AppSpace.sm),
+                    ],
+                    Expanded(
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: context.text.listTitle.copyWith(
+                          color: mutedLabel
+                              ? mutedColor
+                              : colorScheme.onSurface,
+                          fontWeight: AppTheme.emphasisWeight,
+                        ),
+                      ),
+                    ),
+                    if (showMeta) ...[
+                      const SizedBox(width: AppSpace.sm),
+                      ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxWidth: constraints.maxWidth * 0.42,
+                        ),
+                        child: Text(
+                          meta!,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.text.micro.copyWith(
+                            color: mutedColor,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                    ],
+                    const SizedBox(width: AppSpace.sm),
+                    Icon(
+                      Icons.expand_more_rounded,
+                      size: AppIconSize.md,
+                      color: iconColor,
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Pill search field with a clear action that only appears for non-empty text.
 class AppSearchField extends StatefulWidget {
   const AppSearchField({
@@ -153,89 +297,132 @@ class AppSearchField extends StatefulWidget {
 }
 
 class _AppSearchFieldState extends State<AppSearchField> {
+  FocusNode? _internalFocusNode;
+  bool _focused = false;
+
+  FocusNode get _focusNode =>
+      widget.focusNode ?? (_internalFocusNode ??= FocusNode());
+
+  @override
+  void initState() {
+    super.initState();
+    _focusNode.addListener(_handleFocusChange);
+    _focused = _focusNode.hasFocus;
+  }
+
+  @override
+  void didUpdateWidget(covariant AppSearchField oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.focusNode != widget.focusNode) {
+      (oldWidget.focusNode ?? _internalFocusNode)?.removeListener(
+        _handleFocusChange,
+      );
+      _focusNode.addListener(_handleFocusChange);
+      _focused = _focusNode.hasFocus;
+    }
+  }
+
+  @override
+  void dispose() {
+    (widget.focusNode ?? _internalFocusNode)?.removeListener(
+      _handleFocusChange,
+    );
+    _internalFocusNode?.dispose();
+    super.dispose();
+  }
+
+  void _handleFocusChange() {
+    final focused = _focusNode.hasFocus;
+    if (_focused == focused) return;
+    setState(() => _focused = focused);
+  }
+
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final mutedColor = colorScheme.onSurfaceVariant;
     return ValueListenableBuilder<TextEditingValue>(
       valueListenable: widget.controller,
       builder: (context, value, _) {
-        return TextField(
-          controller: widget.controller,
-          focusNode: widget.focusNode,
-          autofocus: widget.autofocus,
-          enabled: widget.enabled,
-          onChanged: widget.onChanged,
-          onSubmitted: widget.onSubmitted,
-          textInputAction: TextInputAction.search,
-          style: context.text.body,
-          decoration: InputDecoration(
-            hintText: widget.hint,
-            hintStyle: context.text.caption,
-            filled: true,
-            fillColor: colorScheme.surfaceContainerLow,
-            prefixIcon: Icon(
-              Icons.search_rounded,
-              size: AppIconSize.md,
-              color: colorScheme.onSurfaceVariant,
-            ),
-            prefixIconConstraints: const BoxConstraints(
-              minWidth: AppLayout.minTapTarget,
-              minHeight: AppLayout.minTapTarget,
-            ),
-            suffixIcon: widget.suffixText == null && value.text.isEmpty
-                ? null
-                : Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (widget.suffixText != null)
-                        Padding(
-                          padding: const EdgeInsets.only(
-                            left: AppSpace.sm,
-                            right: AppSpace.xxs,
-                          ),
-                          child: Text(
-                            widget.suffixText!,
-                            maxLines: 1,
-                            style: context.text.micro.copyWith(
-                              fontWeight: FontWeight.w500,
-                              color: colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ),
-                      if (value.text.isNotEmpty)
-                        IconButton(
-                          tooltip: '清除搜索',
-                          onPressed: () {
-                            widget.controller.clear();
-                            widget.onChanged?.call('');
-                          },
-                          icon: Icon(
-                            Icons.close_rounded,
-                            size: AppIconSize.sm,
-                            color: colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                    ],
-                  ),
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: AppSpace.lg,
-              vertical: AppSpace.md,
-            ),
-            isDense: true,
-            border: const OutlineInputBorder(
-              borderRadius: AppBorderRadius.pill,
-              borderSide: BorderSide.none,
-            ),
-            enabledBorder: const OutlineInputBorder(
-              borderRadius: AppBorderRadius.pill,
-              borderSide: BorderSide.none,
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: AppBorderRadius.pill,
-              borderSide: BorderSide(
-                color: colorScheme.primary.withValues(alpha: 0.45),
+        final showClear = value.text.isNotEmpty;
+        final hasSuffix = widget.suffixText != null;
+        return _AppFieldShell(
+          focused: _focused,
+          child: Row(
+            children: [
+              const SizedBox(width: AppSpace.lg),
+              Icon(
+                Icons.search_rounded,
+                size: AppIconSize.md,
+                color: mutedColor,
               ),
-            ),
+              const SizedBox(width: AppSpace.sm),
+              Expanded(
+                child: TextField(
+                  controller: widget.controller,
+                  focusNode: _focusNode,
+                  autofocus: widget.autofocus,
+                  enabled: widget.enabled,
+                  onChanged: widget.onChanged,
+                  onSubmitted: widget.onSubmitted,
+                  textInputAction: TextInputAction.search,
+                  maxLines: 1,
+                  textAlignVertical: TextAlignVertical.center,
+                  style: context.text.body,
+                  cursorColor: colorScheme.primary,
+                  decoration: InputDecoration(
+                    hintText: widget.hint,
+                    hintStyle: context.text.caption,
+                    filled: false,
+                    isDense: true,
+                    contentPadding: EdgeInsets.zero,
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                    disabledBorder: InputBorder.none,
+                    errorBorder: InputBorder.none,
+                    focusedErrorBorder: InputBorder.none,
+                  ),
+                ),
+              ),
+              if (hasSuffix)
+                Padding(
+                  padding: const EdgeInsets.only(
+                    left: AppSpace.sm,
+                    right: AppSpace.xxs,
+                  ),
+                  child: Text(
+                    widget.suffixText!,
+                    maxLines: 1,
+                    style: context.text.micro.copyWith(
+                      fontWeight: FontWeight.w500,
+                      color: mutedColor,
+                    ),
+                  ),
+                ),
+              if (showClear)
+                IconButton(
+                  tooltip: '清除搜索',
+                  onPressed: widget.enabled
+                      ? () {
+                          widget.controller.clear();
+                          widget.onChanged?.call('');
+                        }
+                      : null,
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(
+                    minWidth: AppLayout.minTapTarget,
+                    minHeight: AppLayout.minTapTarget,
+                  ),
+                  icon: Icon(
+                    Icons.close_rounded,
+                    size: AppIconSize.sm,
+                    color: mutedColor,
+                  ),
+                )
+              else
+                const SizedBox(width: AppSpace.lg),
+            ],
           ),
         );
       },

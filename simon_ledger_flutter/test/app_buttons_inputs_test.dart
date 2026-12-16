@@ -582,10 +582,135 @@ void main() {
     testWidgets('renders as a filled pill with a search icon', (tester) async {
       final controller = TextEditingController();
       await tester.pumpWidget(_host(AppSearchField(controller: controller)));
-      final field = tester.widget<TextField>(find.byType(TextField));
-      expect(field.decoration?.filled, isTrue);
-      expect(field.decoration?.border, isA<OutlineInputBorder>());
+      final scheme = Theme.of(
+        tester.element(find.byType(AppSearchField)),
+      ).colorScheme;
+      final shell = tester.widget<AnimatedContainer>(
+        find.descendant(
+          of: find.byType(AppSearchField),
+          matching: find.byType(AnimatedContainer),
+        ),
+      );
+      final decoration = shell.decoration! as BoxDecoration;
+      final foreground = shell.foregroundDecoration! as BoxDecoration;
+      expect(
+        tester.getSize(find.byType(AppSearchField)).height,
+        AppLayout.minTapTarget,
+      );
+      expect(decoration.color, scheme.surfaceContainerLow);
+      expect(decoration.borderRadius, AppBorderRadius.pill);
+      expect(foreground.borderRadius, AppBorderRadius.pill);
+      expect(
+        (foreground.border! as Border).top.color,
+        scheme.outlineVariant.withValues(alpha: 0.72),
+      );
       expect(find.byIcon(Icons.search_rounded), findsOneWidget);
+    });
+  });
+
+  group('AppSelectField', () {
+    testWidgets('shares the search pill shell and reports taps', (
+      tester,
+    ) async {
+      var taps = 0;
+      await tester.pumpWidget(
+        _host(
+          SizedBox(
+            width: 320,
+            child: AppSelectField(
+              label: '旅行账本',
+              meta: 'CNY · 本机账本',
+              leadingIcon: Icons.menu_book_outlined,
+              onTap: () => taps++,
+            ),
+          ),
+        ),
+      );
+      final scheme = Theme.of(
+        tester.element(find.byType(AppSelectField)),
+      ).colorScheme;
+      final shell = tester.widget<AnimatedContainer>(
+        find.descendant(
+          of: find.byType(AppSelectField),
+          matching: find.byType(AnimatedContainer),
+        ),
+      );
+      final decoration = shell.decoration! as BoxDecoration;
+      final foreground = shell.foregroundDecoration! as BoxDecoration;
+      expect(
+        tester.getSize(find.byType(AppSelectField)).height,
+        AppLayout.minTapTarget,
+      );
+      expect(decoration.color, scheme.surfaceContainerLow);
+      expect(decoration.borderRadius, AppBorderRadius.pill);
+      expect(foreground.borderRadius, AppBorderRadius.pill);
+      expect(
+        (foreground.border! as Border).top.color,
+        scheme.outlineVariant.withValues(alpha: 0.72),
+      );
+      expect(find.text('旅行账本'), findsOneWidget);
+      expect(find.text('CNY · 本机账本'), findsOneWidget);
+      expect(find.byIcon(Icons.menu_book_outlined), findsOneWidget);
+      expect(find.byIcon(Icons.expand_more_rounded), findsOneWidget);
+      await tester.tap(find.byType(AppSelectField));
+      expect(taps, 1);
+    });
+
+    testWidgets('keeps 48dp and hides meta when narrow', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          SizedBox(
+            width: 240,
+            child: AppSelectField(
+              label: '一个很长的旅行账本名称',
+              meta: 'CNY · 本机账本',
+              leadingIcon: Icons.menu_book_outlined,
+              onTap: () {},
+            ),
+          ),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      expect(
+        tester.getSize(find.byType(AppSelectField)).height,
+        AppLayout.minTapTarget,
+      );
+      expect(find.text('CNY · 本机账本'), findsNothing);
+      expect(find.text('一个很长的旅行账本名称'), findsOneWidget);
+    });
+
+    testWidgets('uses the error border when highlighted', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          SizedBox(
+            width: 320,
+            child: AppSelectField(
+              label: '点击选择一个账本',
+              mutedLabel: true,
+              highlighted: true,
+              onTap: () {},
+            ),
+          ),
+        ),
+      );
+      final scheme = Theme.of(
+        tester.element(find.byType(AppSelectField)),
+      ).colorScheme;
+      final shell = tester.widget<AnimatedContainer>(
+        find.descendant(
+          of: find.byType(AppSelectField),
+          matching: find.byType(AnimatedContainer),
+        ),
+      );
+      final foreground = shell.foregroundDecoration! as BoxDecoration;
+      expect(
+        (foreground.border! as Border).top.color,
+        scheme.error.withValues(alpha: 0.72),
+      );
+      expect(
+        tester.widget<Text>(find.text('点击选择一个账本')).style?.color,
+        scheme.onSurfaceVariant,
+      );
     });
   });
 }
