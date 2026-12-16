@@ -964,15 +964,23 @@ class AppSectionCard extends StatelessWidget {
 }
 
 class AppSectionHeader extends StatelessWidget {
-  const AppSectionHeader({super.key, required this.title, this.trailing});
+  const AppSectionHeader({
+    super.key,
+    required this.title,
+    this.leading,
+    this.trailing,
+  });
 
   final String title;
+  final Widget? leading;
   final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
     return Row(
       children: [
+        // ignore: use_null_aware_elements, build_runner's analyzer cannot parse ?element yet.
+        if (leading != null) ...[leading!, const SizedBox(width: AppSpace.sm)],
         Expanded(
           child: Text(title, style: Theme.of(context).textTheme.titleMedium),
         ),

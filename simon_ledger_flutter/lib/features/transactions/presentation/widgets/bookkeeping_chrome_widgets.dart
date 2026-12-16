@@ -323,7 +323,7 @@ class _QuickEntryHeader extends StatelessWidget {
     required this.ledgers,
     required this.ledger,
     required this.peopleById,
-    required this.currencyCode,
+    required this.syncStatus,
     required this.highlight,
     required this.onLedgerChanged,
   });
@@ -331,24 +331,44 @@ class _QuickEntryHeader extends StatelessWidget {
   final List<Ledger> ledgers;
   final Ledger? ledger;
   final Map<String, Person> peopleById;
-  final String? currencyCode;
+  final LedgerSyncStatus? syncStatus;
   final bool highlight;
   final ValueChanged<String> onLedgerChanged;
 
   @override
   Widget build(BuildContext context) {
     final ledgerName = ledger?.name ?? '点击选择一个账本';
+    final statusLabel = _syncStateLabel();
     return AppSelectField(
       label: ledgerName,
-      meta: ledger == null
-          ? null
-          : '${currencyCode ?? 'CNY'} · ${ledger!.isLocalOnly ? '本机账本' : '多端同步'}',
       leadingIcon: Icons.menu_book_outlined,
+      leadingIconColor: _leadingIconColor(context),
       highlighted: highlight,
       mutedLabel: ledger == null,
-      semanticLabel: '选择账本，$ledgerName',
+      semanticLabel: ledger == null
+          ? '选择账本，$ledgerName'
+          : '选择账本，$ledgerName，$statusLabel',
       onTap: () => _showLedgerPicker(context),
     );
+  }
+
+  Color? _leadingIconColor(BuildContext context) {
+    if (ledger == null) return null;
+    final colorScheme = Theme.of(context).colorScheme;
+    if (ledger!.isLocalOnly || syncStatus == null) {
+      return colorScheme.onSurfaceVariant;
+    }
+    if (syncStatus!.hasPending || syncStatus!.hasFailed) {
+      return colorScheme.tertiary;
+    }
+    return AppColors.of(context).success;
+  }
+
+  String _syncStateLabel() {
+    if (ledger == null) return '';
+    if (ledger!.isLocalOnly || syncStatus == null) return '离线';
+    if (syncStatus!.hasPending || syncStatus!.hasFailed) return '待同步';
+    return '已同步';
   }
 
   Future<void> _showLedgerPicker(BuildContext context) async {

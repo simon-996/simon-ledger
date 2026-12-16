@@ -180,61 +180,62 @@ void main() {
     expect(openCalls, 1);
   });
 
-  testWidgets('sync center hides the conflict entry when nothing awaits review', (
-    tester,
-  ) async {
-    const clear = SyncOverview(
-      ledgerPendingCount: 1,
-      personPendingCount: 0,
-      transactionPendingCount: 0,
-      failedCount: 0,
-      localOnlyLedgerCount: 0,
-    );
-    const reviewable = SyncOverview(
-      ledgerPendingCount: 1,
-      personPendingCount: 0,
-      transactionPendingCount: 0,
-      failedCount: 0,
-      localOnlyLedgerCount: 0,
-      conflictCount: 1,
-    );
+  testWidgets(
+    'sync center hides the conflict entry when nothing awaits review',
+    (tester) async {
+      const clear = SyncOverview(
+        ledgerPendingCount: 1,
+        personPendingCount: 0,
+        transactionPendingCount: 0,
+        failedCount: 0,
+        localOnlyLedgerCount: 0,
+      );
+      const reviewable = SyncOverview(
+        ledgerPendingCount: 1,
+        personPendingCount: 0,
+        transactionPendingCount: 0,
+        failedCount: 0,
+        localOnlyLedgerCount: 0,
+        conflictCount: 1,
+      );
 
-    Future<double> panelHeight(SyncOverview overview) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: AccountSyncCenterContent(
-              overview: overview,
-              syncing: false,
-              onRefresh: () {},
-              onSync: () {},
-              onOpenConflicts: () {},
+      Future<double> panelHeight(SyncOverview overview) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: AccountSyncCenterContent(
+                overview: overview,
+                syncing: false,
+                onRefresh: () {},
+                onSync: () {},
+                onOpenConflicts: () {},
+              ),
             ),
           ),
-        ),
+        );
+        await tester.pumpAndSettle();
+        return tester
+            .getRect(find.byKey(const ValueKey('sync-center-status-panel')))
+            .height;
+      }
+
+      final clearHeight = await panelHeight(clear);
+      expect(
+        find.byKey(const ValueKey('sync-center-conflict-entry')),
+        findsNothing,
       );
-      await tester.pumpAndSettle();
-      return tester
-          .getRect(find.byKey(const ValueKey('sync-center-status-panel')))
-          .height;
-    }
+      expect(find.textContaining('待核对'), findsNothing);
 
-    final clearHeight = await panelHeight(clear);
-    expect(
-      find.byKey(const ValueKey('sync-center-conflict-entry')),
-      findsNothing,
-    );
-    expect(find.textContaining('待核对'), findsNothing);
-
-    final reviewableHeight = await panelHeight(reviewable);
-    expect(
-      find.byKey(const ValueKey('sync-center-conflict-entry')),
-      findsOneWidget,
-    );
-    expect(find.text('待核对 1 条'), findsOneWidget);
-    // Entry plus the gap above it: nothing is left behind when it is hidden.
-    expect(reviewableHeight - clearHeight, greaterThan(30));
-  });
+      final reviewableHeight = await panelHeight(reviewable);
+      expect(
+        find.byKey(const ValueKey('sync-center-conflict-entry')),
+        findsOneWidget,
+      );
+      expect(find.text('待核对 1 条'), findsOneWidget);
+      // Entry plus the gap above it: nothing is left behind when it is hidden.
+      expect(reviewableHeight - clearHeight, greaterThan(30));
+    },
+  );
 
   testWidgets('sync center shows friendly failure details', (tester) async {
     await tester.pumpWidget(
@@ -363,15 +364,38 @@ void main() {
         .style;
     expect(nicknameStyle?.fontSize, greaterThan(accountStyle?.fontSize ?? 0));
     expect(nicknameStyle?.fontWeight?.value, FontWeight.w700.value);
+    final profileHeader = find.byKey(const ValueKey('account-profile-header'));
+    expect(profileHeader, findsOneWidget);
     expect(
-      tester.widget<Icon>(find.byIcon(Icons.chevron_right_rounded).first).color,
-      Theme.of(
-        tester.element(find.byType(AccountTab)),
-      ).colorScheme.onSurfaceVariant.withValues(alpha: 0.38),
+      find.descendant(
+        of: profileHeader,
+        matching: find.byIcon(Icons.chevron_right_rounded),
+      ),
+      findsNothing,
+    );
+    expect(
+      find.ancestor(
+        of: find.text('Simon'),
+        matching: find.byType(AppSectionCard),
+      ),
+      findsNothing,
+    );
+    expect(
+      tester.widget<Material>(profileHeader).color,
+      AppPalette.transparent,
+    );
+    expect(
+      tester.getTopLeft(find.byType(CircleAvatar).first).dx,
+      closeTo(
+        tester
+            .getTopLeft(find.byKey(const ValueKey('account-appearance-card')))
+            .dx,
+        0.1,
+      ),
     );
   });
 
-  testWidgets('account profile card uses an iOS style account entry', (
+  testWidgets('account profile header uses a transparent iOS style entry', (
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({});
@@ -401,20 +425,120 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final profileCard = tester.widget<AppSectionCard>(
-      find
-          .ancestor(
-            of: find.text('Simon'),
-            matching: find.byType(AppSectionCard),
-          )
-          .first,
+    final profileHeader = find.byKey(const ValueKey('account-profile-header'));
+    expect(profileHeader, findsOneWidget);
+    expect(
+      tester.widget<Material>(profileHeader).color,
+      AppPalette.transparent,
+    );
+    expect(
+      find.ancestor(
+        of: find.text('Simon'),
+        matching: find.byType(AppSectionCard),
+      ),
+      findsNothing,
     );
     final avatar = tester.widget<CircleAvatar>(find.byType(CircleAvatar).first);
 
-    expect(profileCard.padding, EdgeInsets.zero);
     expect(avatar.radius, 34);
     expect(find.byTooltip('编辑账户资料'), findsOneWidget);
   });
+
+  testWidgets(
+    'account section icons align and invite paste sits inside the field',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      await tester.binding.setSurfaceSize(const Size(390, 1800));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final database = DatabaseService();
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            databaseProvider.overrideWithValue(database),
+            authTokenProvider.overrideWith(
+              (ref) async => const AuthToken(name: 'satoken', value: 'token'),
+            ),
+            currentUserProvider.overrideWith(
+              (ref) async => const AuthUser(
+                uuid: 'user-1',
+                nickname: 'Simon',
+                email: 'simon@example.com',
+              ),
+            ),
+            localProfileProvider.overrideWith(
+              (ref) async =>
+                  const LocalProfile(nickname: 'Simon', avatarIcon: 'person'),
+            ),
+            syncOverviewProvider.overrideWith((ref) async => emptyOverview),
+          ],
+          child: const MaterialApp(home: Scaffold(body: AccountTab())),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final syncHeader = find.ancestor(
+        of: find.text('同步中心'),
+        matching: find.byType(AppSectionHeader),
+      );
+      final syncIcon = find.descendant(
+        of: syncHeader,
+        matching: find.byIcon(Icons.cloud_done_outlined),
+      );
+      expect(syncHeader, findsOneWidget);
+      expect(syncIcon, findsOneWidget);
+      expect(
+        tester.getRect(syncIcon).right,
+        lessThanOrEqualTo(tester.getRect(find.text('同步中心')).left),
+      );
+
+      final joinHeader = find.ancestor(
+        of: find.text('加入账本'),
+        matching: find.byType(AppSectionHeader),
+      );
+      final joinIcon = find.descendant(
+        of: joinHeader,
+        matching: find.byIcon(Icons.menu_book_outlined),
+      );
+      expect(joinHeader, findsOneWidget);
+      expect(joinIcon, findsOneWidget);
+      expect(
+        tester.getRect(joinIcon).left,
+        closeTo(tester.getRect(syncIcon).left, 0.1),
+      );
+      expect(tester.getRect(joinIcon).width, tester.getRect(syncIcon).width);
+
+      final field = find.byKey(const ValueKey('invite-code-field'));
+      final paste = find.byKey(const ValueKey('invite-code-paste'));
+      expect(field, findsOneWidget);
+      expect(paste, findsOneWidget);
+      expect(find.descendant(of: field, matching: paste), findsOneWidget);
+      final fieldRect = tester.getRect(field);
+      final pasteRect = tester.getRect(paste);
+      expect(pasteRect.left, greaterThan(fieldRect.left));
+      expect(pasteRect.right, lessThanOrEqualTo(fieldRect.right));
+      expect(pasteRect.top, greaterThanOrEqualTo(fieldRect.top));
+      expect(pasteRect.bottom, lessThanOrEqualTo(fieldRect.bottom));
+
+      final openButton = find.byKey(const ValueKey('invite-code-open'));
+      expect(openButton, findsOneWidget);
+      expect(
+        find.descendant(
+          of: openButton,
+          matching: find.byIcon(Icons.search_rounded),
+        ),
+        findsOneWidget,
+      );
+      expect(tester.getRect(openButton).top, greaterThan(fieldRect.bottom));
+
+      await tester.binding.setSurfaceSize(const Size(280, 1800));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      final narrowFieldRect = tester.getRect(field);
+      final narrowPasteRect = tester.getRect(paste);
+      expect(narrowPasteRect.right, lessThanOrEqualTo(narrowFieldRect.right));
+      expect(narrowPasteRect.left, greaterThan(narrowFieldRect.left));
+    },
+  );
 
   testWidgets('account profile dialog uses preview first layout', (
     tester,

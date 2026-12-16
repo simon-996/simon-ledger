@@ -1170,7 +1170,7 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
                           ledgers: recordableLedgers,
                           ledger: selectedLedger,
                           peopleById: ledgerPeopleById,
-                          currencyCode: _selectedCurrency,
+                          syncStatus: syncStatus,
                           highlight: _highlightLedgerSelector,
                           onLedgerChanged: (ledgerUuid) {
                             _switchSelectedLedger(ledgerUuid);
