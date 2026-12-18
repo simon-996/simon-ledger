@@ -49,3 +49,4 @@
 - 定向统一（T013）：单选控件统一为 `AppSelectionChip`/`AppSegmentedControl`（≥48dp、长标签可换行）；主卡片统一 `AppSectionCard`，覆盖「我的」外观/安全、备份主卡及注销/安全警告摘要卡。[T013 交接](../../handoff/F008-界面与交互/2026-12-18-T013.md)
 - 定向统一（T014）：业务页排版统一走主题 `textTheme`/`AppTextStyles`，禁止局部 `fontWeight`/裸 `TextStyle`；输入统一 `AppTextField`；弹层统一 `showAppSheet` + `AppSheetScaffold`，简单确认统一 `showAppConfirmDialog`，由静态守卫守住。[T014 交接](../../handoff/F008-界面与交互/2026-12-18-T014.md)
 - 定向统一（T015）：`app_surfaces.dart` 提供语义 surface/描边/饱和底档位，业务层清零手调 `withValues(alpha:)`/`Color.alphaBlend`；深浅色卡片不透明、`secondaryContainer` 校正为 muted 角色；玻璃层补 `clear` 档与 Reduce Transparency/高对比实底降级，并记录 iOS 26 原生玻璃评估。[T015 交接](../../handoff/F008-界面与交互/2026-12-18-T015.md)
+- 模拟器走查修复（T016）：`AppSectionCard` 把内边距移入裁剪 `Material`，修复 Android 真机式渲染下四角内容被裁切（我的登录/注册输入框、外观/备份标题与按钮、记账支付方式/币种、统计卡片）；提取 `transactionAccentTheme` 供快速记账与编辑明细共用，编辑明细的支付方式、人员选择与保存按钮同步交易类型语义色，消除同屏蓝/炭黑混用。[T016 交接](../../handoff/F008-界面与交互/2026-12-18-T016.md)

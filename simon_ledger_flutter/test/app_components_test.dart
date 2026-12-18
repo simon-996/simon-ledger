@@ -31,6 +31,44 @@ void main() {
     expect(decoration.boxShadow, isNotEmpty);
   });
 
+  testWidgets(
+    'AppSectionCard clips to the full card bounds, not the padded inner box',
+    (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: AppSectionCard(
+              padding: EdgeInsets.all(20),
+              child: SizedBox(height: 120, child: Text('内容')),
+            ),
+          ),
+        ),
+      );
+
+      final card = find.byType(AppSectionCard);
+      final containerFinder = find.descendant(
+        of: card,
+        matching: find.byType(Container),
+      );
+      final materialFinder = find.descendant(
+        of: card,
+        matching: find.byType(Material),
+      );
+      final material = tester.widget<Material>(materialFinder);
+
+      expect(material.clipBehavior, Clip.antiAlias);
+      expect(material.child, isA<Padding>());
+      expect((material.child! as Padding).padding, const EdgeInsets.all(20));
+      expect(
+        tester.getRect(materialFinder),
+        rectMoreOrLessEquals(
+          tester.getRect(containerFinder.first).deflate(0.8),
+          epsilon: 0.01,
+        ),
+      );
+    },
+  );
+
   testWidgets('AppLiquidLens renders a crystal selection without a tint fill', (
     tester,
   ) async {

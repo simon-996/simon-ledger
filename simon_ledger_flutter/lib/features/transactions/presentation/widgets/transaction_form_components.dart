@@ -21,6 +21,74 @@ Color transactionOnAccentColor(BuildContext context, int transactionType) {
   return AppColors.of(context).onTransaction(transactionType);
 }
 
+/// Applies the active transaction type's semantic accent to primary controls
+/// and filled actions so quick entry and edit share one selection language.
+ThemeData transactionAccentTheme(BuildContext context, int transactionType) {
+  final baseTheme = Theme.of(context);
+  final baseScheme = baseTheme.colorScheme;
+  final isDark = baseTheme.brightness == Brightness.dark;
+  final accent = isDark && transactionType == 0
+      ? baseScheme.primary
+      : transactionAccentColor(context, transactionType);
+  final onAccent = isDark && transactionType == 0
+      ? baseScheme.onPrimary
+      : transactionOnAccentColor(context, transactionType);
+  final colorScheme = baseScheme.copyWith(
+    primary: accent,
+    onPrimary: onAccent,
+    primaryContainer: baseScheme.softStrong(accent),
+    onPrimaryContainer: accent,
+  );
+  final disabledBackground = baseScheme.surfaceContainerHighest;
+  final disabledForeground = baseScheme.onSurfaceVariant;
+  final filledButtonStyle =
+      baseTheme.filledButtonTheme.style ?? const ButtonStyle();
+  final textButtonStyle =
+      baseTheme.textButtonTheme.style ?? const ButtonStyle();
+  final outlinedButtonStyle =
+      baseTheme.outlinedButtonTheme.style ?? const ButtonStyle();
+
+  return baseTheme.copyWith(
+    colorScheme: colorScheme,
+    filledButtonTheme: FilledButtonThemeData(
+      style: filledButtonStyle.copyWith(
+        backgroundColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.disabled)) {
+            return disabledBackground;
+          }
+          return accent;
+        }),
+        foregroundColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.disabled)) {
+            return disabledForeground;
+          }
+          return onAccent;
+        }),
+      ),
+    ),
+    textButtonTheme: TextButtonThemeData(
+      style: textButtonStyle.copyWith(
+        foregroundColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.disabled)) {
+            return disabledForeground;
+          }
+          return accent;
+        }),
+      ),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: outlinedButtonStyle.copyWith(
+        foregroundColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.disabled)) {
+            return baseScheme.onSurfaceVariant;
+          }
+          return accent;
+        }),
+      ),
+    ),
+  );
+}
+
 class TransactionTypeSelector extends StatelessWidget {
   const TransactionTypeSelector({
     super.key,
