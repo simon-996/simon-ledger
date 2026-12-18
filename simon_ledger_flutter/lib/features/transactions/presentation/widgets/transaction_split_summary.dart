@@ -90,7 +90,7 @@ class TransactionSplitSummary extends StatelessWidget {
                       color: colors.onSurfaceVariant,
                     ),
                   ),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpace.sm),
               if (participantCount == 0) Text(type == 1 ? '请选择收款人' : '请选择分摊成员'),
               if (type == 0 && !paymentConfirmed) const Text('付款方式待确认'),
               if (!peopleConfirmed) const Text('人员待确认，确认后显示分摊金额'),
@@ -186,7 +186,7 @@ class _SplitCurrencyRow extends StatelessWidget {
             showName: false,
             style: theme.textTheme.labelMedium,
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpace.sm),
           DefaultTextStyle(
             style: theme.textTheme.bodySmall!,
             child: LayoutBuilder(
@@ -200,14 +200,18 @@ class _SplitCurrencyRow extends StatelessWidget {
                 if (scaledWidth < 280) {
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [totalText, const SizedBox(height: 4), splitText],
+                    children: [
+                      totalText,
+                      const SizedBox(height: AppSpace.xs),
+                      splitText,
+                    ],
                   );
                 }
                 return Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Expanded(child: totalText),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: AppSpace.md),
                     Expanded(child: splitText),
                   ],
                 );

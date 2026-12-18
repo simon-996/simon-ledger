@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
+import 'app_glass.dart';
 
 /// Transient full-sheet AI waiting state.
 ///
@@ -96,6 +97,78 @@ class _AppAiProcessingOverlayState extends State<AppAiProcessingOverlay>
     final dark = Theme.of(context).brightness == Brightness.dark;
     final colors = AppColors.of(context);
 
+    final reduceTransparency =
+        MediaQuery.highContrastOf(context) ||
+        AppGlassAccessibility.reduceTransparencyOf(context);
+    final content = RepaintBoundary(
+      child: ColoredBox(
+        color: reduceTransparency
+            ? colorScheme.surface
+            : colorScheme.surface.withValues(alpha: dark ? 0.74 : 0.68),
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            RepaintBoundary(
+              key: const ValueKey('app-ai-processing-glow-layer'),
+              child: FadeTransition(
+                key: const ValueKey('app-ai-processing-glow-fade'),
+                opacity: _glowOpacity,
+                child: ScaleTransition(
+                  key: const ValueKey('app-ai-processing-glow-scale'),
+                  scale: _glowScale,
+                  child: Container(
+                    width: 168,
+                    height: 168,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: RadialGradient(
+                        colors: [
+                          colorScheme.primary.withValues(alpha: 0.24),
+                          colors.info.withValues(alpha: 0.12),
+                          colors.settlement.withValues(alpha: 0.02),
+                          Colors.transparent,
+                        ],
+                        stops: const [0, 0.38, 0.72, 1],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            Padding(
+              padding: AppSpace.pageHorizontal,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _BreathingMark(
+                    colorScheme: colorScheme,
+                    scale: _animate
+                        ? _markScale
+                        : const AlwaysStoppedAnimation<double>(1),
+                  ),
+                  const SizedBox(height: AppSpace.xl),
+                  Text(
+                    widget.title,
+                    textAlign: TextAlign.center,
+                    style: context.text.cardTitle,
+                  ),
+                  if (widget.subtitle != null) ...[
+                    const SizedBox(height: AppSpace.sm),
+                    Text(
+                      widget.subtitle!,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                      style: context.text.caption,
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
     return AbsorbPointer(
       absorbing: true,
       child: Semantics(
@@ -104,81 +177,15 @@ class _AppAiProcessingOverlayState extends State<AppAiProcessingOverlay>
         label: widget.title,
         child: ClipRRect(
           borderRadius: AppBorderRadius.sheetTop,
-          child: BackdropFilter(
-            filter: ImageFilter.blur(
-              sigmaX: AppAiProcessingOverlay.blurSigma,
-              sigmaY: AppAiProcessingOverlay.blurSigma,
-            ),
-            child: RepaintBoundary(
-              child: ColoredBox(
-                color: colorScheme.surface.withValues(
-                  alpha: dark ? 0.74 : 0.68,
+          child: reduceTransparency
+              ? content
+              : BackdropFilter(
+                  filter: ImageFilter.blur(
+                    sigmaX: AppAiProcessingOverlay.blurSigma,
+                    sigmaY: AppAiProcessingOverlay.blurSigma,
+                  ),
+                  child: content,
                 ),
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    RepaintBoundary(
-                      key: const ValueKey('app-ai-processing-glow-layer'),
-                      child: FadeTransition(
-                        key: const ValueKey('app-ai-processing-glow-fade'),
-                        opacity: _glowOpacity,
-                        child: ScaleTransition(
-                          key: const ValueKey('app-ai-processing-glow-scale'),
-                          scale: _glowScale,
-                          child: Container(
-                            width: 168,
-                            height: 168,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              gradient: RadialGradient(
-                                colors: [
-                                  colorScheme.primary.withValues(alpha: 0.24),
-                                  colors.info.withValues(alpha: 0.12),
-                                  colors.settlement.withValues(alpha: 0.02),
-                                  Colors.transparent,
-                                ],
-                                stops: const [0, 0.38, 0.72, 1],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                    Padding(
-                      padding: AppSpace.pageHorizontal,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          _BreathingMark(
-                            colorScheme: colorScheme,
-                            scale: _animate
-                                ? _markScale
-                                : const AlwaysStoppedAnimation<double>(1),
-                          ),
-                          const SizedBox(height: AppSpace.xl),
-                          Text(
-                            widget.title,
-                            textAlign: TextAlign.center,
-                            style: context.text.cardTitle,
-                          ),
-                          if (widget.subtitle != null) ...[
-                            const SizedBox(height: AppSpace.sm),
-                            Text(
-                              widget.subtitle!,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              textAlign: TextAlign.center,
-                              style: context.text.caption,
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
         ),
       ),
     );

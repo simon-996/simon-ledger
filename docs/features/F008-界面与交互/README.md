@@ -37,3 +37,15 @@
 - 「我的」账户资料头改为纯透明、去掉右侧箭头，头像左缘与下方卡片左缘对齐；同步中心状态图标位于标题左侧，加入账本标题左侧增加账本图标并与上方图标对齐；邀请码输入框右侧内嵌「粘贴」按钮，下方「打开」按钮保留搜索图标。
 - 统计页筛选白卡底部保留 `AppSpace.lg` 内边距，时间范围文字与筛选行间距 `AppSpace.md`，不贴近左下圆角。
 - 记账页顶部账本选择只显示账本名，去掉 `CNY · 多端同步/本机账本` meta；左侧账本图标按同步状态着色：绿色=已同步、黄色=待同步、灰色=离线/本机。已完成 Web 上线（`2.3.2+18`）并发布 [GitHub Release app-v2.3.2](https://github.com/simon-996/simon-ledger/releases/tag/app-v2.3.2)。[T011 验收记录](../../handoff/F008-界面与交互/2026-12-17-T011.md)
+
+## 2.3.3 统一设计语言（v3）
+
+- 唯一规范为 [design-system.md](../../../simon_ledger_flutter/docs/design-system.md) v3：**M3 内容层骨架 + 品牌皮肤白名单 + Apple HIG 功能层玻璃约束**；`ui-direction.md`、`ui-system.md` 已并入并标为历史资料。
+- 内容层（卡片、表单、列表、弹层）只用实色主题面与 M3 语义；玻璃仅保留在悬浮底栏、侧栏与 AI 瞬态遮罩三处，不进入内容层。
+- 对齐基线：页面左右 `18`（`AppTheme.pagePadding`），弹层/弹窗左右 `20`（`AppSpace.modal`）；内容列宽统一为窄 520 / 紧凑 680 / 宽 840，`AppContentFrame` 默认 840。
+- Token 收敛：间距 `2/4/6/8/10/12/14/16/18/20/24/32`，圆角 `2/4/12/20/28/999`；业务页禁止 Token 算术、`<40` 数字 `SizedBox` 与原生文字/描边/填充按钮（白名单除外）。
+- 组件收口：弹窗统一 `AppAlertDialog`（默认 20 内距），按钮统一 `AppButton`（仅保留计算器键盘、日期切换、邀请码输入 trailing、T013 待迁的两个自定义选择项共 6 处白名单），`AppButton.buttonKey` 透传底层按钮 key。
+- 可访问性：常规文字对比度 ≥4.5:1（收入绿改为 `#0B7A5F`），热区 ≥48dp，玻璃在高对比/减弱动效下自动降级。守卫见 `test/design_system_guards_test.dart`；任务拆分与验收证据见 [F008 待办](../../todolists/F008-界面与交互/TODO.md)。
+- 定向统一（T013）：单选控件统一为 `AppSelectionChip`/`AppSegmentedControl`（≥48dp、长标签可换行）；主卡片统一 `AppSectionCard`，覆盖「我的」外观/安全、备份主卡及注销/安全警告摘要卡。[T013 交接](../../handoff/F008-界面与交互/2026-12-18-T013.md)
+- 定向统一（T014）：业务页排版统一走主题 `textTheme`/`AppTextStyles`，禁止局部 `fontWeight`/裸 `TextStyle`；输入统一 `AppTextField`；弹层统一 `showAppSheet` + `AppSheetScaffold`，简单确认统一 `showAppConfirmDialog`，由静态守卫守住。[T014 交接](../../handoff/F008-界面与交互/2026-12-18-T014.md)
+- 定向统一（T015）：`app_surfaces.dart` 提供语义 surface/描边/饱和底档位，业务层清零手调 `withValues(alpha:)`/`Color.alphaBlend`；深浅色卡片不透明、`secondaryContainer` 校正为 muted 角色；玻璃层补 `clear` 档与 Reduce Transparency/高对比实底降级，并记录 iOS 26 原生玻璃评估。[T015 交接](../../handoff/F008-界面与交互/2026-12-18-T015.md)

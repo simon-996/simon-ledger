@@ -26,6 +26,7 @@ import '../../../../core/services/ai_draft_readiness.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/amount_expression.dart';
 import '../../../../core/widgets/app_components.dart';
+import '../../../../core/widgets/app_sheets.dart';
 import '../../../../core/widgets/app_feature_tip.dart';
 import '../../../../core/widgets/app_inputs.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
@@ -421,7 +422,7 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
     if (hadLedger && _hasUnsavedEntry) {
       final discard = await showDialog<bool>(
         context: context,
-        builder: (context) => AlertDialog(
+        builder: (context) => AppAlertDialog(
           title: const Text('切换账本？'),
           content: const Text('当前输入的金额、备注和日期会被清空，避免带到另一个账本。'),
           actions: [
@@ -913,7 +914,7 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
       return;
     }
     if (!mounted) return;
-    await showModalBottomSheet<void>(
+    await showAppSheet<void>(
       context: context,
       isScrollControlled: true,
       showDragHandle: false,
@@ -1179,7 +1180,7 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
                         if (aiEligible &&
                             (aiCapability?.textAvailable == true ||
                                 aiPending.isNotEmpty)) ...[
-                          const SizedBox(height: 10),
+                          const SizedBox(height: AppSpace.compactInset),
                           AppButton.secondary(
                             onPressed: () => _openAiFlow(
                               selectedLedger,
@@ -1205,10 +1206,10 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
                           ),
                         ],
                         if (syncStatus?.hasPending == true) ...[
-                          const SizedBox(height: 10),
+                          const SizedBox(height: AppSpace.compactInset),
                           _BookkeepingSyncBanner(status: syncStatus!),
                         ],
-                        const SizedBox(height: 14),
+                        const SizedBox(height: AppSpace.controlInset),
                         _BookkeepingAmountPanel(
                           key: _amountAnchor,
                           errorText: _amountError,
@@ -1261,7 +1262,7 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
                           },
                           tapRegionGroup: _entryTapRegionGroup,
                         ),
-                        const SizedBox(height: 14),
+                        const SizedBox(height: AppSpace.controlInset),
                         if (_transactionType != 2)
                           AppSectionCard(
                             child: Column(
@@ -1281,7 +1282,7 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
                                     ),
                                   ),
                                 ),
-                                const SizedBox(height: 12),
+                                const SizedBox(height: AppSpace.md),
                                 CategorySelector(
                                   key: _categoryAnchor,
                                   categories: _currentCategories,
@@ -1300,7 +1301,7 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
                               ],
                             ),
                           ),
-                        const SizedBox(height: 14),
+                        const SizedBox(height: AppSpace.controlInset),
                         if (selectedLedger != null)
                           peopleAsyncValue.when(
                             loading: () => const AppSectionCard(
@@ -1420,9 +1421,8 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
                                                 borderRadius:
                                                     AppBorderRadius.control,
                                                 border: Border.all(
-                                                  color: colorScheme
-                                                      .outlineVariant
-                                                      .withValues(alpha: 0.72),
+                                                  color:
+                                                      colorScheme.borderSubtle,
                                                 ),
                                               ),
                                               child: Padding(
@@ -1440,7 +1440,9 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
                                                         context,
                                                       ).textTheme.titleSmall,
                                                     ),
-                                                    const SizedBox(height: 8),
+                                                    const SizedBox(
+                                                      height: AppSpace.sm,
+                                                    ),
                                                     AppPersonChoiceGrid(
                                                       items: personChoices,
                                                       selectedId:
@@ -1482,9 +1484,8 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
                                                 borderRadius:
                                                     AppBorderRadius.control,
                                                 border: Border.all(
-                                                  color: colorScheme
-                                                      .outlineVariant
-                                                      .withValues(alpha: 0.6),
+                                                  color:
+                                                      colorScheme.borderSubtle,
                                                 ),
                                               ),
                                               child: Row(
@@ -1494,7 +1495,9 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
                                                     size: 18,
                                                     color: colorScheme.primary,
                                                   ),
-                                                  const SizedBox(width: 8),
+                                                  const SizedBox(
+                                                    width: AppSpace.sm,
+                                                  ),
                                                   Expanded(
                                                     child: Text(
                                                       _isRecordOnly
@@ -1547,7 +1550,9 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
                                                   : '全选',
                                             ),
                                           ),
-                                          const SizedBox(height: 10),
+                                          const SizedBox(
+                                            height: AppSpace.compactInset,
+                                          ),
                                           AppPersonChoiceGrid(
                                             items: personChoices,
                                             selectedIds: _selectedPersonIds,
@@ -1627,7 +1632,8 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
                               );
                             },
                           ),
-                        if (selectedLedger != null) const SizedBox(height: 14),
+                        if (selectedLedger != null)
+                          const SizedBox(height: AppSpace.controlInset),
                         TransactionDateControl(
                           date: _date,
                           hasTime: !TransactionDatePrecision.isDay(
@@ -1663,7 +1669,7 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
                         ),
                         if (selectedLedger != null &&
                             recentTransactions.isNotEmpty) ...[
-                          const SizedBox(height: 16),
+                          const SizedBox(height: AppSpace.lg),
                           AppSectionHeader(
                             title: '最近记录',
                             trailing: widget.onOpenLedger == null
@@ -1692,10 +1698,12 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
                                 '${record.type == 1 ? '+' : '−'} ${record.currencyCode} ${record.amount.toStringAsFixed(2)}',
                               ),
                               onTap: () {
-                                showModalBottomSheet<void>(
+                                showAppSheet<void>(
                                   context: context,
                                   isScrollControlled: true,
-                                  backgroundColor: AppPalette.transparent,
+                                  useSafeArea: false,
+                                  showDragHandle: false,
+                                  transparent: true,
                                   builder: (context) => TransactionDetailSheet(
                                     transaction: record,
                                     peoplePool:
@@ -1706,7 +1714,7 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
                               },
                             ),
                         ],
-                        const SizedBox(height: 24),
+                        const SizedBox(height: AppSpace.xl),
                       ],
                     ),
                   ),
@@ -1776,10 +1784,7 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
     final colorScheme = baseScheme.copyWith(
       primary: accent,
       onPrimary: onAccent,
-      primaryContainer: Color.alphaBlend(
-        accent.withValues(alpha: 0.14),
-        baseScheme.surfaceContainerLowest,
-      ),
+      primaryContainer: baseScheme.softStrong(accent),
       onPrimaryContainer: accent,
     );
     final disabledBackground = baseScheme.surfaceContainerHighest;

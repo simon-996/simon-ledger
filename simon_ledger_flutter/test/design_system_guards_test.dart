@@ -192,6 +192,98 @@ List<String> _featureGlassBlur() {
   return violations;
 }
 
+const _dateControlWhitelist =
+    'lib/features/transactions/presentation/widgets/transaction_date_control.dart';
+const _accountTabPath =
+    'lib/features/auth/presentation/widgets/account_tab.dart';
+
+bool _isNativeButtonWhitelisted(String path, String callText) {
+  if (path == _keypadWhitelist || path == _dateControlWhitelist) return true;
+  if (path == _accountTabPath && callText.contains('invite-code-paste')) {
+    return true;
+  }
+  return false;
+}
+
+List<String> _directNativeButtons() {
+  final pattern = RegExp(
+    r'(?<![A-Za-z0-9_])(?:FilledButton|OutlinedButton|TextButton|ElevatedButton)(?:\s*\.\s*(?:icon|tonalIcon))?\s*\(',
+  );
+  final violations = <String>[];
+  for (final file in _dartFiles(_features)) {
+    final path = _normalized(file);
+    final source = file.readAsStringSync();
+    for (final call in findCalls(source, pattern.pattern)) {
+      if (_isNativeButtonWhitelisted(path, call.text)) continue;
+      violations.add('$path:${_lineAt(source, call.start)}: ${call.text}');
+    }
+  }
+  return violations;
+}
+
+Iterable<RegExpMatch> _topLevelMatches(String body, RegExp pattern) sync* {
+  for (final match in pattern.allMatches(body)) {
+    var depth = 0;
+    for (var index = 0; index < match.start; index++) {
+      final char = body[index];
+      if (char == '(' || char == '[' || char == '{') {
+        depth++;
+      } else if (char == ')' || char == ']' || char == '}') {
+        depth--;
+      }
+    }
+    if (depth == 0) yield match;
+  }
+}
+
+List<String> _smallNumericSizedBoxes() {
+  final number = RegExp(
+    r'\b(?:width|height|dimension)\s*:\s*([0-9]+(?:\.[0-9]+)?)',
+  );
+  final violations = <String>[];
+  for (final file in _dartFiles(_features)) {
+    final path = _normalized(file);
+    final source = file.readAsStringSync();
+    for (final call in findCalls(
+      source,
+      r'\bSizedBox\s*(?:\.[A-Za-z_]+)?\s*\(',
+    )) {
+      for (final match in _topLevelMatches(call.body, number)) {
+        final value = double.tryParse(match.group(1)!);
+        if (value == null || value == 0 || value >= 40) continue;
+        violations.add('$path:${_lineAt(source, call.start)}: ${call.text}');
+        break;
+      }
+    }
+  }
+  return violations;
+}
+
+List<String> _spacingTokenArithmetic() {
+  final pattern = RegExp(
+    r'(?:AppSpace\.\w+\s*[+\-*/]\s*(?:AppSpace\.|[0-9])|[0-9]\s*[+\-*/]\s*AppSpace\.\w+)',
+  );
+  return _report(pattern);
+}
+
+List<String> _coreRawRadii() {
+  final pattern = RegExp(
+    r'(?:(?:BorderRadius|Radius)\s*\.\s*circular\s*\(\s*-?[0-9]|borderRadius\s*:\s*-?[0-9])',
+  );
+  final violations = <String>[];
+  for (final file in _dartFiles(Directory('lib/core'))) {
+    final path = _normalized(file);
+    final source = file.readAsStringSync();
+    final masked = maskNonCode(source);
+    for (final match in pattern.allMatches(masked)) {
+      violations.add(
+        '$path:${_lineAt(source, match.start)}: ${match.group(0)}',
+      );
+    }
+  }
+  return violations;
+}
+
 void main() {
   group('business layer magic values', () {
     test('no raw font sizes or heavy weights in features', () {
@@ -282,6 +374,83 @@ void main() {
     });
   });
 
+  group('v3 design language guards', () {
+    test('no direct native buttons outside the documented whitelist', () {
+      expect(_directNativeButtons(), isEmpty);
+    });
+
+    test('no numeric SizedBox spacing below 40 outside tokens', () {
+      expect(_smallNumericSizedBoxes(), isEmpty);
+    });
+
+    test('no spacing token arithmetic', () {
+      expect(_spacingTokenArithmetic(), isEmpty);
+    });
+
+    test('no raw numeric radii in core', () {
+      expect(_coreRawRadii(), isEmpty);
+    });
+
+    test('all single-select surfaces use the unified selection component', () {
+      expect(
+        _report(
+          RegExp(
+            r'(?<![A-Za-z0-9_])(?:SegmentedButton|ChoiceChip|FilterChip)\s*\(',
+          ),
+        ),
+        isEmpty,
+      );
+      expect(_report(RegExp(r'AppSelectionStyles\.')), isEmpty);
+    });
+
+    test('sheets enter through the unified sheet helper', () {
+      expect(
+        _report(
+          RegExp(r'(?<![A-Za-z0-9_.])showModalBottomSheet\s*(?:<[^>]*>)?\s*\('),
+        ),
+        isEmpty,
+      );
+    });
+
+    test('inputs enter through AppTextField', () {
+      expect(
+        _report(RegExp(r'(?<![A-Za-z0-9_])(?:TextField|TextFormField)\s*\(')),
+        isEmpty,
+      );
+    });
+
+    test(
+      'features use theme typography instead of local fontWeight/TextStyle',
+      () {
+        expect(
+          _report(RegExp(r'fontWeight\s*:'), skipShareExport: true),
+          isEmpty,
+        );
+        expect(
+          _report(
+            RegExp(r'(?<![A-Za-z0-9_])TextStyle\s*\('),
+            skipShareExport: true,
+          ),
+          isEmpty,
+        );
+      },
+    );
+
+    test('surface tints go through semantic surface tokens', () {
+      expect(
+        _report(
+          RegExp(r'\.withValues\s*\(\s*alpha\s*:'),
+          skipShareExport: true,
+        ),
+        isEmpty,
+      );
+      expect(
+        _report(RegExp(r'\bColor\.alphaBlend\s*\('), skipShareExport: true),
+        isEmpty,
+      );
+    });
+  });
+
   group('scanner fixtures', () {
     test('balanced calls read nested and multiline arguments', () {
       final calls = findCalls(
@@ -333,6 +502,46 @@ void main() {
         isEmpty,
       );
     });
+
+    test('native button scanner skips AppButton and catches direct buttons', () {
+      final pattern = RegExp(
+        r'(?<![A-Za-z0-9_])(?:FilledButton|OutlinedButton|TextButton|ElevatedButton)(?:\s*\.\s*(?:icon|tonalIcon))?\s*\(',
+      );
+      final masked = maskNonCode(
+        'AppButton.primary(label: "x", onPressed: f);\n'
+        'TextButton.icon(onPressed: f, icon: i, label: l);\n'
+        'OutlinedButton(onPressed: f, child: c);',
+      );
+      expect(pattern.allMatches(masked), hasLength(2));
+    });
+
+    test(
+      'small SizedBox scanner allows zero, tokens and large illustration sizes',
+      () {
+        String? scan(String snippet) {
+          final number = RegExp(
+            r'\b(?:width|height|dimension)\s*:\s*([0-9]+(?:\.[0-9]+)?)',
+          );
+          for (final call in findCalls(
+            snippet,
+            r'\bSizedBox\s*(?:\.[A-Za-z_]+)?\s*\(',
+          )) {
+            for (final match in _topLevelMatches(call.body, number)) {
+              final value = double.tryParse(match.group(1)!);
+              if (value == null || value == 0 || value >= 40) continue;
+              return match.group(1);
+            }
+          }
+          return null;
+        }
+
+        expect(scan('SizedBox(width: 12, height: AppSpace.md)'), '12');
+        expect(scan('SizedBox(height: AppSpace.md)'), isNull);
+        expect(scan('SizedBox(width: 0)'), isNull);
+        expect(scan('SizedBox(height: 48)'), isNull);
+        expect(scan('const SizedBox.shrink()'), isNull);
+      },
+    );
 
     test('shrink-wrapped tap targets report across spaces and lines', () {
       final pattern = RegExp(r'MaterialTapTargetSize\s*\.\s*shrinkWrap');

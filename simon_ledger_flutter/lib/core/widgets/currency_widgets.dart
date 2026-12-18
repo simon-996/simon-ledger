@@ -2,8 +2,8 @@ import 'package:country_flags/country_flags.dart';
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
-import 'app_components.dart';
 import 'app_inputs.dart';
+import 'app_selection.dart';
 
 const supportedCurrencyCodes = [
   'CNY',
@@ -289,69 +289,25 @@ class _CurrencyOption extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final accent = colorScheme.primary;
-    final background = AppSelectionStyles.background(
-      context,
+    final foreground = selected
+        ? colorScheme.primary
+        : colorScheme.onSurfaceVariant;
+    return AppSelectionChip(
+      optionKey: ValueKey('currency-option-$code'),
       selected: selected,
-      accent: accent,
-    );
-    final borderColor = AppSelectionStyles.border(
-      context,
-      selected: selected,
-      accent: accent,
-    );
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: '${currencyName(code)} ${currencyDisplayLabel(code)}',
-      child: ExcludeSemantics(
-        child: AnimatedContainer(
-          key: ValueKey('currency-option-$code'),
-          duration: MediaQuery.disableAnimationsOf(context)
-              ? Duration.zero
-              : AppMotion.fast,
-          curve: AppMotion.standard,
-          decoration: BoxDecoration(
-            color: background,
-            borderRadius: AppBorderRadius.sm,
-            border: Border.all(
-              color: borderColor,
-              width: AppSelectionStyles.borderWidth(selected: selected),
-            ),
-          ),
-          child: Material(
-            color: Colors.transparent,
-            borderRadius: AppBorderRadius.sm,
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: onTap,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  minHeight: AppLayout.minTapTarget,
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: AppSpace.sm),
-                  child: Center(
-                    child: AppCurrencyBadge(
-                      code: code,
-                      mode: compact
-                          ? AppCurrencyBadgeMode.compact
-                          : AppCurrencyBadgeMode.standard,
-                      flagWidth: AppIconSize.sm,
-                      style: context.text.actionSecondary.copyWith(
-                        color: selected
-                            ? colorScheme.primary
-                            : colorScheme.onSurfaceVariant,
-                        fontWeight: selected
-                            ? FontWeight.w600
-                            : FontWeight.w500,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
+      compact: true,
+      expand: true,
+      semanticLabel: '${currencyName(code)} ${currencyDisplayLabel(code)}',
+      onTap: onTap,
+      child: AppCurrencyBadge(
+        code: code,
+        mode: compact
+            ? AppCurrencyBadgeMode.compact
+            : AppCurrencyBadgeMode.standard,
+        flagWidth: AppIconSize.sm,
+        style: context.text.actionSecondary.copyWith(
+          color: foreground,
+          fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
         ),
       ),
     );
@@ -381,71 +337,26 @@ class _CurrencyTrigger extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final accent = colorScheme.primary;
-    final background = AppSelectionStyles.background(
-      context,
+    return AppSelectionChip(
+      tapKey: const ValueKey('currency-picker'),
       selected: true,
-      accent: accent,
-    );
-    final borderColor = AppSelectionStyles.border(
-      context,
-      selected: true,
-      accent: accent,
-    );
-    return Semantics(
-      button: true,
-      label: '选择币种，当前 ${currencyDisplayLabel(selected)}',
-      child: ExcludeSemantics(
-        child: AnimatedContainer(
-          duration: MediaQuery.disableAnimationsOf(context)
-              ? Duration.zero
-              : AppMotion.fast,
-          curve: AppMotion.standard,
-          decoration: BoxDecoration(
-            color: background,
-            borderRadius: AppBorderRadius.pill,
-            border: Border.all(
-              color: borderColor,
-              width: AppSelectionStyles.borderWidth(selected: true),
-            ),
+      semanticLabel: '选择币种，当前 ${currencyDisplayLabel(selected)}',
+      onTap: () => _open(context),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          AppCurrencyBadge(
+            code: selected,
+            mode: AppCurrencyBadgeMode.standard,
+            flagWidth: AppIconSize.sm,
           ),
-          child: Material(
-            color: Colors.transparent,
-            borderRadius: AppBorderRadius.pill,
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              key: const ValueKey('currency-picker'),
-              borderRadius: AppBorderRadius.pill,
-              onTap: () => _open(context),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  minHeight: AppLayout.minTapTarget,
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpace.page,
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      AppCurrencyBadge(
-                        code: selected,
-                        mode: AppCurrencyBadgeMode.standard,
-                        flagWidth: AppIconSize.sm,
-                      ),
-                      const SizedBox(width: AppSpace.xs),
-                      Icon(
-                        Icons.expand_more_rounded,
-                        size: AppIconSize.sm,
-                        color: colorScheme.onSurfaceVariant,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
+          const SizedBox(width: AppSpace.xs),
+          Icon(
+            Icons.expand_more_rounded,
+            size: AppIconSize.sm,
+            color: colorScheme.onSurfaceVariant,
           ),
-        ),
+        ],
       ),
     );
   }
@@ -518,7 +429,6 @@ class _AppCurrencyPickerSheetState extends State<_AppCurrencyPickerSheet> {
               currencyName(code).toLowerCase().contains(query),
         )
         .toList();
-    final accent = Theme.of(context).colorScheme.primary;
     return LayoutBuilder(
       builder: (context, constraints) {
         final keyboard = MediaQuery.viewInsetsOf(context).bottom;
@@ -558,46 +468,29 @@ class _AppCurrencyPickerSheetState extends State<_AppCurrencyPickerSheet> {
                   for (final code in choices)
                     Padding(
                       padding: const EdgeInsets.only(bottom: AppSpace.xs),
-                      child: Semantics(
+                      child: AppSelectionChip(
+                        optionKey: ValueKey('currency-result-$code'),
                         selected: code == widget.selected,
-                        button: true,
-                        child: AnimatedContainer(
-                          key: ValueKey('currency-result-$code'),
-                          duration: MediaQuery.disableAnimationsOf(context)
-                              ? Duration.zero
-                              : AppMotion.fast,
-                          curve: AppMotion.standard,
-                          decoration: BoxDecoration(
-                            color: AppSelectionStyles.background(
-                              context,
-                              selected: code == widget.selected,
-                              accent: accent,
-                            ),
-                            borderRadius: AppBorderRadius.sm,
-                            border: Border.all(
-                              color: AppSelectionStyles.border(
-                                context,
-                                selected: code == widget.selected,
-                                accent: accent,
-                              ),
-                              width: AppSelectionStyles.borderWidth(
-                                selected: code == widget.selected,
+                        borderRadius: AppBorderRadius.md,
+                        expand: true,
+                        semanticLabel: currencyDisplayLabel(code),
+                        onTap: () => Navigator.pop(context, code),
+                        child: Row(
+                          children: [
+                            CurrencyFlag(code: code),
+                            const SizedBox(width: AppSpace.sm),
+                            Expanded(
+                              child: Text(
+                                currencyDisplayLabel(code),
+                                style: Theme.of(context).textTheme.bodyLarge,
                               ),
                             ),
-                          ),
-                          child: Material(
-                            color: Colors.transparent,
-                            borderRadius: AppBorderRadius.sm,
-                            clipBehavior: Clip.antiAlias,
-                            child: ListTile(
-                              leading: CurrencyFlag(code: code),
-                              title: Text(currencyDisplayLabel(code)),
-                              trailing: code == widget.selected
-                                  ? const Icon(Icons.check_rounded)
-                                  : null,
-                              onTap: () => Navigator.pop(context, code),
-                            ),
-                          ),
+                            if (code == widget.selected)
+                              Icon(
+                                Icons.check_rounded,
+                                color: Theme.of(context).colorScheme.primary,
+                              ),
+                          ],
                         ),
                       ),
                     ),

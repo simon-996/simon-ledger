@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/app_buttons.dart';
 import '../../../../core/widgets/app_components.dart';
+import '../../../../core/widgets/app_sheets.dart';
 import '../../../../core/widgets/app_inputs.dart';
+import '../../../../core/widgets/app_selection.dart';
 import '../../../../core/widgets/currency_widgets.dart';
 
 export 'transaction_split_summary.dart';
@@ -24,7 +26,7 @@ class TransactionTypeSelector extends StatelessWidget {
     super.key,
     required this.selectedType,
     required this.onChanged,
-    this.borderRadius = AppBorderRadius.sm,
+    this.borderRadius = AppBorderRadius.pill,
     this.usePrimaryAccent = false,
   });
 
@@ -35,140 +37,39 @@ class TransactionTypeSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final primary = Theme.of(context).colorScheme.primary;
+    const options = <(int, String, IconData)>[
+      (0, '支出', Icons.remove_rounded),
+      (1, '收入', Icons.add_rounded),
+      (2, '结清', Icons.handshake_outlined),
+    ];
     return Row(
       children: [
-        Expanded(
-          child: _TransactionTypeButton(
-            label: '支出',
-            icon: Icons.remove_rounded,
-            selected: selectedType == 0,
-            value: 0,
-            borderRadius: borderRadius,
-            usePrimaryAccent: usePrimaryAccent,
-            onChanged: onChanged,
-          ),
-        ),
-        const SizedBox(width: 6),
-        Expanded(
-          child: _TransactionTypeButton(
-            label: '收入',
-            icon: Icons.add_rounded,
-            selected: selectedType == 1,
-            value: 1,
-            borderRadius: borderRadius,
-            usePrimaryAccent: usePrimaryAccent,
-            onChanged: onChanged,
-          ),
-        ),
-        const SizedBox(width: 6),
-        Expanded(
-          child: _TransactionTypeButton(
-            label: '结清',
-            icon: Icons.handshake_outlined,
-            selected: selectedType == 2,
-            value: 2,
-            borderRadius: borderRadius,
-            usePrimaryAccent: usePrimaryAccent,
-            onChanged: onChanged,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _TransactionTypeButton extends StatelessWidget {
-  const _TransactionTypeButton({
-    required this.label,
-    required this.icon,
-    required this.selected,
-    required this.value,
-    required this.borderRadius,
-    required this.usePrimaryAccent,
-    required this.onChanged,
-  });
-
-  final String label;
-  final IconData icon;
-  final bool selected;
-  final int value;
-  final BorderRadius borderRadius;
-  final bool usePrimaryAccent;
-  final ValueChanged<int> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final accent = usePrimaryAccent
-        ? Theme.of(context).colorScheme.primary
-        : transactionAccentColor(context, value);
-    final mutedColor = AppSelectionStyles.foreground(
-      context,
-      selected: selected,
-      accent: accent,
-    );
-    final background = AppSelectionStyles.background(
-      context,
-      selected: selected,
-      accent: accent,
-    );
-    final borderColor = AppSelectionStyles.border(
-      context,
-      selected: selected,
-      accent: accent,
-    );
-
-    return Semantics(
-      button: true,
-      selected: selected,
-      child: AnimatedContainer(
-        key: ValueKey('transaction-type-option-$value'),
-        duration: MediaQuery.disableAnimationsOf(context)
-            ? Duration.zero
-            : AppMotion.fast,
-        curve: AppMotion.standard,
-        height: 48,
-        decoration: BoxDecoration(
-          color: background,
-          borderRadius: borderRadius,
-          border: Border.all(
-            color: borderColor,
-            width: AppSelectionStyles.borderWidth(selected: selected),
-          ),
-        ),
-        child: Material(
-          color: AppPalette.transparent,
-          borderRadius: borderRadius,
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: selected ? null : () => onChanged(value),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(icon, size: 20, color: selected ? accent : mutedColor),
-                const SizedBox(width: 8),
-                Flexible(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpace.xs,
-                    ),
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                        color: selected ? accent : mutedColor,
-                        fontWeight: selected
-                            ? AppTheme.emphasisWeight
-                            : FontWeight.w500,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
+        for (var index = 0; index < options.length; index++) ...[
+          if (index > 0) const SizedBox(width: AppSpace.xsPlus),
+          Expanded(
+            child: Builder(
+              builder: (context) {
+                final (value, label, icon) = options[index];
+                final selected = selectedType == value;
+                return AppSelectionChip(
+                  optionKey: ValueKey('transaction-type-option-$value'),
+                  label: label,
+                  icon: icon,
+                  selected: selected,
+                  accent: usePrimaryAccent
+                      ? primary
+                      : transactionAccentColor(context, value),
+                  borderRadius: borderRadius,
+                  compact: true,
+                  expand: true,
+                  onTap: selected ? null : () => onChanged(value),
+                );
+              },
             ),
           ),
-        ),
-      ),
+        ],
+      ],
     );
   }
 }
@@ -194,29 +95,15 @@ class PaymentModePanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final options = <Widget>[
-      _PaymentModeOption(
-        selected: mode == TransactionPaymentMode.shared,
-        icon: Icons.account_balance_wallet_outlined,
-        label: isIncome ? '共同收入' : '共同支出',
-        dense: !isIncome,
-        onTap: () => onChanged(TransactionPaymentMode.shared),
+    final options = <(TransactionPaymentMode, String, IconData)>[
+      (
+        TransactionPaymentMode.shared,
+        isIncome ? '共同收入' : '共同支出',
+        Icons.account_balance_wallet_outlined,
       ),
       if (!isIncome)
-        _PaymentModeOption(
-          selected: mode == TransactionPaymentMode.advance,
-          icon: Icons.person_outline_rounded,
-          label: '个人垫付',
-          dense: true,
-          onTap: () => onChanged(TransactionPaymentMode.advance),
-        ),
-      _PaymentModeOption(
-        selected: mode == TransactionPaymentMode.recordOnly,
-        icon: Icons.receipt_long_outlined,
-        label: '纯记账',
-        dense: !isIncome,
-        onTap: () => onChanged(TransactionPaymentMode.recordOnly),
-      ),
+        (TransactionPaymentMode.advance, '个人垫付', Icons.person_outline_rounded),
+      (TransactionPaymentMode.recordOnly, '纯记账', Icons.receipt_long_outlined),
     ];
 
     return Column(
@@ -225,12 +112,33 @@ class PaymentModePanel extends StatelessWidget {
         Row(
           children: [
             for (var index = 0; index < options.length; index++) ...[
-              if (index > 0) const SizedBox(width: 6),
-              Expanded(child: options[index]),
+              if (index > 0) const SizedBox(width: AppSpace.xsPlus),
+              Expanded(
+                child: Builder(
+                  builder: (context) {
+                    final (value, label, icon) = options[index];
+                    final selected = mode == value;
+                    final dense = !isIncome;
+                    return AppSelectionChip(
+                      optionKey: ValueKey('payment-mode-option-$label'),
+                      label: label,
+                      icon: icon,
+                      selected: selected,
+                      compact: dense,
+                      borderRadius: AppBorderRadius.md,
+                      expand: true,
+                      textStyle: dense
+                          ? Theme.of(context).textTheme.labelMedium
+                          : Theme.of(context).textTheme.labelLarge,
+                      onTap: selected ? null : () => onChanged(value),
+                    );
+                  },
+                ),
+              ),
             ],
           ],
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: AppSpace.compactInset),
         AnimatedSwitcher(
           duration: AppMotion.fast,
           child: Text(
@@ -242,100 +150,6 @@ class PaymentModePanel extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _PaymentModeOption extends StatelessWidget {
-  const _PaymentModeOption({
-    required this.selected,
-    required this.icon,
-    required this.label,
-    required this.onTap,
-    this.dense = false,
-  });
-
-  final bool selected;
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-  final bool dense;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final accent = colorScheme.primary;
-    final mutedColor = AppSelectionStyles.foreground(
-      context,
-      selected: selected,
-      accent: accent,
-    );
-    final background = AppSelectionStyles.background(
-      context,
-      selected: selected,
-      accent: accent,
-    );
-    final borderColor = AppSelectionStyles.border(
-      context,
-      selected: selected,
-      accent: accent,
-    );
-
-    return Semantics(
-      button: true,
-      selected: selected,
-      child: AnimatedContainer(
-        key: ValueKey('payment-mode-option-$label'),
-        duration: MediaQuery.disableAnimationsOf(context)
-            ? Duration.zero
-            : AppMotion.fast,
-        curve: AppMotion.standard,
-        constraints: const BoxConstraints(minHeight: AppLayout.minTapTarget),
-        decoration: BoxDecoration(
-          color: background,
-          borderRadius: AppBorderRadius.sm,
-          border: Border.all(
-            color: borderColor,
-            width: AppSelectionStyles.borderWidth(selected: selected),
-          ),
-        ),
-        child: Material(
-          color: AppPalette.transparent,
-          borderRadius: AppBorderRadius.sm,
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: selected ? null : onTap,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  icon,
-                  size: dense ? 17 : 18,
-                  color: selected ? accent : mutedColor,
-                ),
-                SizedBox(width: dense ? AppSpace.xs : 7),
-                Flexible(
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style:
-                        (dense
-                                ? Theme.of(context).textTheme.labelMedium
-                                : Theme.of(context).textTheme.labelLarge)
-                            ?.copyWith(
-                              color: selected ? accent : mutedColor,
-                              fontWeight: selected
-                                  ? AppTheme.emphasisWeight
-                                  : FontWeight.w500,
-                            ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
     );
   }
 }
@@ -463,7 +277,7 @@ class CategorySelector extends StatelessWidget {
       builder: (context, constraints) {
         final available = constraints.maxWidth.isFinite
             ? constraints.maxWidth
-            : MediaQuery.sizeOf(context).width - AppSpace.page * 2;
+            : MediaQuery.sizeOf(context).width - AppTheme.pagePadding * 2;
         final cellWidth = available <= 0
             ? 0.0
             : ((available - _spacing * (columns - 1)) / columns)
@@ -503,7 +317,7 @@ Future<String?> showTransactionCategoryCreateSheet({
   required List<String> categories,
   required bool isIncome,
 }) {
-  return showModalBottomSheet<String>(
+  return showAppSheet<String>(
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
@@ -522,6 +336,7 @@ class _AddCategoryQuickItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final accent = transactionAccentColor(context, isIncome ? 1 : 0);
+    final colorScheme = Theme.of(context).colorScheme;
 
     return Tooltip(
       message: '添加自定义分类',
@@ -531,10 +346,7 @@ class _AddCategoryQuickItem extends StatelessWidget {
         curve: AppMotion.standard,
         constraints: const BoxConstraints(minHeight: AppLayout.minTapTarget),
         decoration: BoxDecoration(
-          color: Color.alphaBlend(
-            accent.withValues(alpha: 0.10),
-            Theme.of(context).colorScheme.surfaceContainerLowest,
-          ),
+          color: colorScheme.soft(accent),
           borderRadius: AppBorderRadius.sm,
         ),
         child: Material(
@@ -545,7 +357,7 @@ class _AddCategoryQuickItem extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.symmetric(
                 horizontal: AppSpace.xs,
-                vertical: AppSpace.sm - AppSpace.xxs,
+                vertical: AppSpace.xsPlus,
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -558,10 +370,9 @@ class _AddCategoryQuickItem extends StatelessWidget {
                     maxLines: 1,
                     textAlign: TextAlign.center,
                     overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                      color: accent,
-                      fontWeight: AppTheme.emphasisWeight,
-                    ),
+                    style: Theme.of(
+                      context,
+                    ).textTheme.labelMedium?.copyWith(color: accent),
                   ),
                 ],
               ),
@@ -608,71 +419,56 @@ class _CategoryCreateSheetState extends State<_CategoryCreateSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
     final accent = transactionAccentColor(context, widget.isIncome ? 1 : 0);
     final normalized = _value.trim();
     final duplicated = widget.categories.contains(normalized);
     final canSubmit = normalized.isNotEmpty && !duplicated;
 
-    return Padding(
-      padding: EdgeInsets.only(bottom: bottomInset),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpace.lg,
-            0,
-            AppSpace.lg,
-            AppSpace.lg,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+    return AppSheetScaffold(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      '添加${widget.isIncome ? '收入' : '支出'}分类',
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: AppTheme.headingWeight,
-                      ),
-                    ),
-                  ),
-                  AppIconButton(
-                    tooltip: '关闭',
-                    icon: Icons.close_rounded,
-                    onPressed: () => Navigator.of(context).pop(),
-                  ),
-                ],
+              Expanded(
+                child: Text(
+                  '添加${widget.isIncome ? '收入' : '支出'}分类',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
               ),
-              const SizedBox(height: 8),
-              AppTextField(
-                key: const ValueKey('category-create-input'),
-                controller: _controller,
-                focusNode: _focusNode,
-                label: '分类名称',
-                hint: widget.isIncome ? '例如 奖金' : '例如 咖啡',
-                prefixIcon: Icons.category_outlined,
-                prefixIconColor: accent,
-                errorText: duplicated ? '这个分类已经存在' : null,
-                autofocus: true,
-                maxLength: 8,
-                textInputAction: TextInputAction.done,
-                onChanged: (value) => setState(() => _value = value),
-                onSubmitted: (_) => _submit(canSubmit, normalized),
-              ),
-              const SizedBox(height: 12),
-              AppButton.primary(
-                key: const ValueKey('category-create-submit'),
-                onPressed: canSubmit ? () => _submit(true, normalized) : null,
-                icon: Icons.add_rounded,
-                label: '添加分类',
-                expand: true,
+              AppIconButton(
+                tooltip: '关闭',
+                icon: Icons.close_rounded,
+                onPressed: () => Navigator.of(context).pop(),
               ),
             ],
           ),
-        ),
+          const SizedBox(height: AppSpace.sm),
+          AppTextField(
+            key: const ValueKey('category-create-input'),
+            controller: _controller,
+            focusNode: _focusNode,
+            label: '分类名称',
+            hint: widget.isIncome ? '例如 奖金' : '例如 咖啡',
+            prefixIcon: Icons.category_outlined,
+            prefixIconColor: accent,
+            errorText: duplicated ? '这个分类已经存在' : null,
+            autofocus: true,
+            maxLength: 8,
+            textInputAction: TextInputAction.done,
+            onChanged: (value) => setState(() => _value = value),
+            onSubmitted: (_) => _submit(canSubmit, normalized),
+          ),
+          const SizedBox(height: AppSpace.md),
+          AppButton.primary(
+            key: const ValueKey('category-create-submit'),
+            onPressed: canSubmit ? () => _submit(true, normalized) : null,
+            icon: Icons.add_rounded,
+            label: '添加分类',
+            expand: true,
+          ),
+        ],
       ),
     );
   }
@@ -701,75 +497,15 @@ class _CategoryQuickItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final accent = transactionAccentColor(context, isIncome ? 1 : 0);
-    final mutedColor = AppSelectionStyles.foreground(
-      context,
+    return AppSelectionChip(
+      optionKey: ValueKey('category-option-$category'),
+      label: category,
+      icon: icon,
+      axis: Axis.vertical,
       selected: selected,
       accent: accent,
-    );
-    final background = AppSelectionStyles.background(
-      context,
-      selected: selected,
-      accent: accent,
-    );
-    final borderColor = AppSelectionStyles.border(
-      context,
-      selected: selected,
-      accent: accent,
-    );
-
-    return Semantics(
-      button: true,
-      selected: selected,
-      child: AnimatedContainer(
-        key: ValueKey('category-option-$category'),
-        duration: MediaQuery.disableAnimationsOf(context)
-            ? Duration.zero
-            : AppMotion.fast,
-        curve: AppMotion.standard,
-        constraints: const BoxConstraints(minHeight: AppLayout.minTapTarget),
-        decoration: BoxDecoration(
-          color: background,
-          borderRadius: AppBorderRadius.sm,
-          border: Border.all(
-            color: borderColor,
-            width: AppSelectionStyles.borderWidth(selected: selected),
-          ),
-        ),
-        child: Material(
-          color: AppPalette.transparent,
-          borderRadius: AppBorderRadius.sm,
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpace.xs,
-                vertical: AppSpace.sm - AppSpace.xxs,
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(icon, size: 18, color: selected ? accent : mutedColor),
-                  const SizedBox(height: AppSpace.xs),
-                  Text(
-                    category,
-                    maxLines: 1,
-                    textAlign: TextAlign.center,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                      color: selected ? accent : mutedColor,
-                      fontWeight: selected
-                          ? AppTheme.emphasisWeight
-                          : FontWeight.w500,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
+      borderRadius: AppBorderRadius.md,
+      onTap: onTap,
     );
   }
 }
@@ -820,7 +556,11 @@ class TransactionResponsivePair extends StatelessWidget {
         if (constraints.maxWidth < breakpoint) {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [first, const SizedBox(height: 12), second],
+            children: [
+              first,
+              const SizedBox(height: AppSpace.md),
+              second,
+            ],
           );
         }
 
@@ -828,7 +568,7 @@ class TransactionResponsivePair extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(child: first),
-            const SizedBox(width: 12),
+            const SizedBox(width: AppSpace.md),
             Expanded(child: second),
           ],
         );

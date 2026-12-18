@@ -9,6 +9,7 @@ import '../../../../core/models/transaction_date_precision.dart';
 import '../../../../core/models/transaction_record.dart';
 import '../../../../core/network/friendly_error.dart';
 import '../../../../core/preferences/transaction_category_preference.dart';
+import '../../../../core/widgets/app_buttons.dart';
 import '../../../../core/widgets/app_components.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../people_pool/presentation/providers/person_provider.dart';
@@ -16,6 +17,7 @@ import '../providers/transaction_provider.dart';
 import 'transaction_form_components.dart';
 import 'transaction_split_draft.dart';
 import 'transaction_split_editor.dart';
+import '../../../../core/widgets/app_inputs.dart';
 
 class EditTransactionSheet extends ConsumerStatefulWidget {
   const EditTransactionSheet({
@@ -406,8 +408,8 @@ class _EditTransactionSheetState extends ConsumerState<EditTransactionSheet> {
 
     return Padding(
       padding: EdgeInsets.only(
-        left: AppSpace.lg,
-        right: AppSpace.lg,
+        left: AppSpace.modal,
+        right: AppSpace.modal,
         top: AppSpace.sm,
         bottom: bottomInset + AppSpace.lg,
       ),
@@ -419,7 +421,7 @@ class _EditTransactionSheetState extends ConsumerState<EditTransactionSheet> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               _EditSheetHeader(ledger: widget.ledger),
-              const SizedBox(height: 14),
+              const SizedBox(height: AppSpace.controlInset),
               Flexible(
                 child: SingleChildScrollView(
                   clipBehavior: Clip.hardEdge,
@@ -434,49 +436,41 @@ class _EditTransactionSheetState extends ConsumerState<EditTransactionSheet> {
                               selectedType: _transactionType,
                               onChanged: _setTransactionType,
                             ),
-                            const SizedBox(height: 14),
+                            const SizedBox(height: AppSpace.controlInset),
                             TransactionResponsivePair(
                               breakpoint: 0,
                               first: SizedBox(
                                 height: _amountError == null
                                     ? transactionAmountControlHeight
                                     : 118,
-                                child: TextField(
-                                  key: _amountAnchor,
+                                child: AppTextField(
+                                  fieldKey: _amountAnchor,
                                   focusNode: _amountFocus,
                                   controller: _amountController,
                                   keyboardType:
                                       const TextInputType.numberWithOptions(
                                         decimal: true,
                                       ),
-                                  style: Theme.of(context)
+                                  style: Theme.of(
+                                    context,
+                                  ).textTheme.headlineSmall,
+                                  label: '金额',
+                                  errorText: _amountError,
+                                  errorMaxLines: 3,
+                                  hint: '0.00',
+                                  hintStyle: Theme.of(context)
                                       .textTheme
-                                      .headlineSmall
+                                      .titleMedium
                                       ?.copyWith(
-                                        fontWeight: AppTheme.emphasisWeight,
+                                        color: colorScheme.onSurfaceVariant,
                                       ),
-                                  decoration: InputDecoration(
-                                    labelText: '金额',
-                                    errorText: _amountError,
-                                    errorMaxLines: 3,
-                                    hintText: '0.00',
-                                    hintStyle: Theme.of(context)
-                                        .textTheme
-                                        .titleMedium
-                                        ?.copyWith(
-                                          color: colorScheme.onSurfaceVariant
-                                              .withValues(alpha: 0.62),
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                    prefixText: '$_selectedCurrency ',
-                                    prefixStyle: Theme.of(context)
-                                        .textTheme
-                                        .labelLarge
-                                        ?.copyWith(
-                                          color: colorScheme.onSurfaceVariant,
-                                          fontWeight: AppTheme.emphasisWeight,
-                                        ),
-                                  ),
+                                  prefixText: '$_selectedCurrency ',
+                                  prefixStyle: Theme.of(context)
+                                      .textTheme
+                                      .labelLarge
+                                      ?.copyWith(
+                                        color: colorScheme.onSurfaceVariant,
+                                      ),
                                   onChanged: (value) {
                                     _limitAmountPrecision(value);
                                     if (_usesCustomSplit) _syncSplitInputs();
@@ -497,7 +491,7 @@ class _EditTransactionSheetState extends ConsumerState<EditTransactionSheet> {
                           ],
                         ),
                       ),
-                      const SizedBox(height: 14),
+                      const SizedBox(height: AppSpace.controlInset),
                       AppSectionCard(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -519,7 +513,7 @@ class _EditTransactionSheetState extends ConsumerState<EditTransactionSheet> {
                                 ),
                               ),
                             ),
-                            const SizedBox(height: 12),
+                            const SizedBox(height: AppSpace.md),
                             CategorySelector(
                               key: _categoryAnchor,
                               categories: _currentCategories,
@@ -536,12 +530,12 @@ class _EditTransactionSheetState extends ConsumerState<EditTransactionSheet> {
                           ],
                         ),
                       ),
-                      const SizedBox(height: 14),
+                      const SizedBox(height: AppSpace.controlInset),
                       peopleAsyncValue.when(
                         loading: () => const AppSectionCard(
                           child: Center(
                             child: SizedBox.square(
-                              dimension: 22,
+                              dimension: AppSpace.modal,
                               child: CircularProgressIndicator(strokeWidth: 2),
                             ),
                           ),
@@ -603,7 +597,13 @@ class _EditTransactionSheetState extends ConsumerState<EditTransactionSheet> {
                                         : _transactionType == 0
                                         ? '谁分摊'
                                         : '谁收款',
-                                    trailing: TextButton(
+                                    trailing: AppButton.text(
+                                      label:
+                                          _selectedPersonIds.length ==
+                                              visiblePersonIds.length
+                                          ? '取消全选'
+                                          : '全选',
+                                      alignment: Alignment.centerRight,
                                       onPressed: () {
                                         setState(() {
                                           if (_selectedPersonIds.length ==
@@ -617,15 +617,9 @@ class _EditTransactionSheetState extends ConsumerState<EditTransactionSheet> {
                                           _syncSplitInputs();
                                         });
                                       },
-                                      child: Text(
-                                        _selectedPersonIds.length ==
-                                                visiblePersonIds.length
-                                            ? '取消全选'
-                                            : '全选',
-                                      ),
                                     ),
                                   ),
-                                  const SizedBox(height: 10),
+                                  const SizedBox(height: AppSpace.compactInset),
                                   AppPersonChoiceGrid(
                                     items: personChoices,
                                     selectedIds: _selectedPersonIds,
@@ -702,8 +696,7 @@ class _EditTransactionSheetState extends ConsumerState<EditTransactionSheet> {
                                               colorScheme.surfaceContainerLow,
                                           borderRadius: AppBorderRadius.control,
                                           border: Border.all(
-                                            color: colorScheme.outlineVariant
-                                                .withValues(alpha: 0.72),
+                                            color: colorScheme.borderSubtle,
                                           ),
                                         ),
                                         child: Padding(
@@ -720,7 +713,9 @@ class _EditTransactionSheetState extends ConsumerState<EditTransactionSheet> {
                                                   context,
                                                 ).textTheme.titleSmall,
                                               ),
-                                              const SizedBox(height: 8),
+                                              const SizedBox(
+                                                height: AppSpace.sm,
+                                              ),
                                               AppPersonChoiceGrid(
                                                 items: personChoices,
                                                 selectedId: _payerPersonUuid,
@@ -742,7 +737,7 @@ class _EditTransactionSheetState extends ConsumerState<EditTransactionSheet> {
                           );
                         },
                       ),
-                      const SizedBox(height: 14),
+                      const SizedBox(height: AppSpace.controlInset),
                       TransactionDateControl(
                         date: _date,
                         hasTime: !TransactionDatePrecision.isDay(
@@ -759,31 +754,27 @@ class _EditTransactionSheetState extends ConsumerState<EditTransactionSheet> {
                       ),
                       KeyedSubtree(
                         key: _noteAnchor,
-                        child: TextField(
+                        child: AppTextField(
                           controller: _noteController,
                           maxLength: 512,
                           maxLengthEnforcement: MaxLengthEnforcement.none,
-                          decoration: InputDecoration(
-                            labelText: '备注（选填）',
-                            errorText: _noteError,
-                            prefixIcon: const Icon(Icons.notes_outlined),
-                          ),
+                          label: '备注（选填）',
+                          errorText: _noteError,
+                          prefixIcon: Icons.notes_outlined,
                           maxLines: 2,
                           minLines: 1,
                         ),
                       ),
-                      const SizedBox(height: 18),
+                      const SizedBox(height: AppSpace.page),
                     ],
                   ),
                 ),
               ),
               DecoratedBox(
                 decoration: BoxDecoration(
-                  color: colorScheme.surface.withValues(alpha: 0.96),
+                  color: colorScheme.surfaceCard,
                   border: Border(
-                    top: BorderSide(
-                      color: colorScheme.outlineVariant.withValues(alpha: 0.7),
-                    ),
+                    top: BorderSide(color: colorScheme.borderSubtle),
                   ),
                 ),
                 child: SafeArea(
@@ -852,20 +843,14 @@ class _EditSheetHeader extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
-                '编辑明细',
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  fontWeight: AppTheme.headingWeight,
-                ),
-              ),
-              const SizedBox(height: 2),
+              Text('编辑明细', style: Theme.of(context).textTheme.titleLarge),
+              const SizedBox(height: AppSpace.xxs),
               Text(
                 '${ledger.name} · ${ledger.isLocalOnly ? '本机账本' : '多端同步'}',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: Theme.of(context).textTheme.labelSmall?.copyWith(
                   color: colorScheme.onSurfaceVariant,
-                  fontWeight: FontWeight.w700,
                 ),
               ),
             ],

@@ -1,3 +1,4 @@
+import '../../../../core/widgets/app_selection.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/cupertino.dart';
@@ -5,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:simon_ledger_flutter/core/theme/app_tokens.dart';
 
 import '../../../../core/widgets/app_buttons.dart';
+import '../../../../core/widgets/app_sheets.dart';
 
 /// Changing the day keeps the displayed time and finer precision.
 DateTime transactionDateOnDay(DateTime day, DateTime previous) {
@@ -111,10 +113,11 @@ class TransactionDateControl extends StatelessWidget {
         ),
       );
     } else {
-      selection = await showModalBottomSheet<_DateSelection>(
+      selection = await showAppSheet<_DateSelection>(
         context: context,
         isScrollControlled: true,
         useSafeArea: true,
+        showDragHandle: false,
         builder: (context) => Padding(
           padding: EdgeInsets.only(
             bottom: MediaQuery.viewInsetsOf(context).bottom,
@@ -214,9 +217,9 @@ class _TransactionDatePickerState extends State<_TransactionDatePicker> {
       child: Padding(
         key: const ValueKey('transaction-date-picker'),
         padding: const EdgeInsets.fromLTRB(
-          AppSpace.xl - AppSpace.xs,
-          AppSpace.xl - AppSpace.xs,
-          AppSpace.xl - AppSpace.xs,
+          AppSpace.modal,
+          AppSpace.modal,
+          AppSpace.modal,
           AppSpace.md,
         ),
         child: Column(
@@ -224,7 +227,7 @@ class _TransactionDatePickerState extends State<_TransactionDatePicker> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text('记账时间', style: Theme.of(context).textTheme.titleLarge),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.md),
             Flexible(
               child: SingleChildScrollView(
                 child: Column(
@@ -235,13 +238,13 @@ class _TransactionDatePickerState extends State<_TransactionDatePicker> {
                       runSpacing: 8,
                       children: [
                         for (var offset = 0; offset < 3; offset++)
-                          ChoiceChip(
-                            label: Text(const ['今天', '昨天', '前天'][offset]),
+                          AppSelectionChip(
+                            label: const ['今天', '昨天', '前天'][offset],
                             selected: DateUtils.isSameDay(
                               _date,
                               DateUtils.addDaysToDate(today, -offset),
                             ),
-                            onSelected: (_) => _chooseDay(
+                            onTap: () => _chooseDay(
                               DateUtils.addDaysToDate(today, -offset),
                             ),
                           ),
@@ -301,7 +304,7 @@ class _TransactionDatePickerState extends State<_TransactionDatePicker> {
                 ),
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.md),
             Row(
               children: [
                 Expanded(
@@ -311,7 +314,7 @@ class _TransactionDatePickerState extends State<_TransactionDatePicker> {
                     onPressed: () => Navigator.pop(context),
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: AppSpace.md),
                 Expanded(
                   child: AppButton.primary(
                     label: '完成',

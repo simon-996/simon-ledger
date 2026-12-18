@@ -1,3 +1,4 @@
+import '../../../../core/widgets/app_selection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -13,6 +14,7 @@ import '../../../../core/theme/app_theme.dart';
 import 'transaction_form_components.dart';
 import 'ai_person_resolution.dart';
 import '../../../../core/services/ai_draft_identity_mapper.dart';
+import '../../../../core/widgets/app_inputs.dart';
 
 class AiDraftReview extends StatefulWidget {
   const AiDraftReview({
@@ -452,7 +454,7 @@ class _AiDraftReviewState extends State<AiDraftReview> {
           children: [
             Text(_issueMessage(issue)),
             if (selectableRole) ...[
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpace.sm),
               DropdownButtonFormField<String>(
                 key: ValueKey('ai-issue-choice-${issue.id}'),
                 decoration: InputDecoration(
@@ -650,17 +652,12 @@ class _AiDraftReviewState extends State<AiDraftReview> {
   }
 
   Widget _section(String title, Widget child) => Padding(
-    padding: const EdgeInsets.only(top: AppSpace.xl - AppSpace.xs),
+    padding: const EdgeInsets.only(top: AppSpace.modal),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          title,
-          style: Theme.of(
-            context,
-          ).textTheme.titleSmall?.copyWith(fontWeight: AppTheme.headingWeight),
-        ),
-        const SizedBox(height: 10),
+        Text(title, style: Theme.of(context).textTheme.titleSmall),
+        const SizedBox(height: AppSpace.compactInset),
         child,
       ],
     ),
@@ -684,9 +681,9 @@ class _AiDraftReviewState extends State<AiDraftReview> {
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(
-            AppSpace.xl - AppSpace.xs,
+            AppSpace.modal,
             AppSpace.sm,
-            AppSpace.xl - AppSpace.xs,
+            AppSpace.modal,
             AppSpace.md,
           ),
           child: Column(
@@ -697,35 +694,34 @@ class _AiDraftReviewState extends State<AiDraftReview> {
                   Expanded(
                     child: Text(
                       '第 ${widget.position}/${widget.total} 笔',
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: AppTheme.emphasisWeight,
-                      ),
+                      style: Theme.of(context).textTheme.titleMedium,
                     ),
                   ),
                   if (widget.onBackToSummary != null)
-                    TextButton.icon(
+                    AppButton.text(
+                      label: '返回摘要',
+                      icon: Icons.arrow_back_rounded,
                       onPressed: widget.busy ? null : widget.onBackToSummary,
-                      icon: const Icon(Icons.arrow_back_rounded, size: 18),
-                      label: const Text('返回摘要'),
                     ),
                 ],
               ),
               if (widget.initialField != null && !_showAllFields)
                 Align(
                   alignment: Alignment.centerLeft,
-                  child: TextButton(
+                  child: AppButton.text(
+                    label: '展开全部字段',
+                    alignment: Alignment.centerLeft,
                     onPressed: widget.busy
                         ? null
                         : () => setState(() => _showAllFields = true),
-                    child: const Text('展开全部字段'),
                   ),
                 ),
-              const SizedBox(height: 10),
+              const SizedBox(height: AppSpace.compactInset),
               LinearProgressIndicator(
                 value: (widget.position / widget.total).clamp(0.0, 1.0),
               ),
               if (widget.draft.sourceText?.isNotEmpty == true) ...[
-                const SizedBox(height: 10),
+                const SizedBox(height: AppSpace.compactInset),
                 DecoratedBox(
                   decoration: BoxDecoration(
                     color: Theme.of(context).colorScheme.surfaceContainerLow,
@@ -743,23 +739,23 @@ class _AiDraftReviewState extends State<AiDraftReview> {
                           style: Theme.of(context).textTheme.bodyMedium,
                         ),
                         if (widget.draft.sourceText!.length > 60)
-                          TextButton(
+                          AppButton.text(
+                            label: '查看完整原文',
                             onPressed: () => showDialog<void>(
                               context: context,
-                              builder: (context) => AlertDialog(
+                              builder: (context) => AppAlertDialog(
                                 title: const Text('本笔原文'),
                                 content: SingleChildScrollView(
                                   child: Text(widget.draft.sourceText!),
                                 ),
                                 actions: [
-                                  TextButton(
+                                  AppButton.text(
+                                    label: '关闭',
                                     onPressed: () => Navigator.pop(context),
-                                    child: const Text('关闭'),
                                   ),
                                 ],
                               ),
                             ),
-                            child: const Text('查看完整原文'),
                           ),
                       ],
                     ),
@@ -773,9 +769,9 @@ class _AiDraftReviewState extends State<AiDraftReview> {
         Expanded(
           child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(
-              AppSpace.xl - AppSpace.xs,
+              AppSpace.modal,
               0,
-              AppSpace.xl - AppSpace.xs,
+              AppSpace.modal,
               AppSpace.xl,
             ),
             child: Column(
@@ -813,26 +809,24 @@ class _AiDraftReviewState extends State<AiDraftReview> {
                           },
                         ),
                         TransactionFieldError(message: _typeError),
-                        const SizedBox(height: 12),
-                        TextField(
-                          key: _amountAnchor,
+                        const SizedBox(height: AppSpace.md),
+                        AppTextField(
+                          fieldKey: _amountAnchor,
                           focusNode: _amountFocus,
                           controller: _amount,
                           enabled: !widget.busy,
                           keyboardType: const TextInputType.numberWithOptions(
                             decimal: true,
                           ),
+                          label: '金额',
+                          errorText: _amountError,
                           onChanged: (_) {
                             _fieldSources['amount'] = 'USER';
                             _clearIssues(['amount']);
                             _changed();
                           },
-                          decoration: InputDecoration(
-                            labelText: '金额',
-                            errorText: _amountError,
-                          ),
                         ),
-                        const SizedBox(height: 12),
+                        const SizedBox(height: AppSpace.md),
                         CurrencySelector(
                           currencies: currencies,
                           selectedCurrency: selectedCurrency,
@@ -893,15 +887,13 @@ class _AiDraftReviewState extends State<AiDraftReview> {
                         ),
                         TransactionFieldError(message: _categoryError),
                         Padding(
-                          padding: const EdgeInsets.only(
-                            top: AppSpace.sm - AppSpace.xxs,
-                          ),
+                          padding: const EdgeInsets.only(top: AppSpace.xsPlus),
                           child: Text(
                             _category == null ? '尚未选择分类' : '已选分类：$_category',
                             style: Theme.of(context).textTheme.bodySmall,
                           ),
                         ),
-                        const SizedBox(height: 12),
+                        const SizedBox(height: AppSpace.md),
                         TransactionDateControl(
                           key: _dateAnchor,
                           date: _date,
@@ -933,7 +925,7 @@ class _AiDraftReviewState extends State<AiDraftReview> {
                       children: [
                         if (_issues.isNotEmpty) ...[
                           for (final issue in [..._issues]) _issueCard(issue),
-                          const SizedBox(height: 8),
+                          const SizedBox(height: AppSpace.sm),
                         ],
                         SizedBox(key: _unknownAnchor),
                         for (final match in _personMatches)
@@ -974,7 +966,7 @@ class _AiDraftReviewState extends State<AiDraftReview> {
                             ),
                         if (_unresolved.isNotEmpty) ...[
                           const Text('旧草稿没有记录人员身份，请先确认分摊成员或付款人。'),
-                          const SizedBox(height: 8),
+                          const SizedBox(height: AppSpace.sm),
                           for (final name in [..._unresolved])
                             Padding(
                               padding: const EdgeInsets.only(
@@ -1044,7 +1036,9 @@ class _AiDraftReviewState extends State<AiDraftReview> {
                                   ),
                                   Align(
                                     alignment: Alignment.centerLeft,
-                                    child: TextButton(
+                                    child: AppButton.text(
+                                      label: '忽略$name',
+                                      alignment: Alignment.centerLeft,
                                       onPressed: widget.busy
                                           ? null
                                           : () {
@@ -1053,7 +1047,6 @@ class _AiDraftReviewState extends State<AiDraftReview> {
                                               });
                                               _changed();
                                             },
-                                      child: Text('忽略$name'),
                                     ),
                                   ),
                                 ],
@@ -1066,11 +1059,12 @@ class _AiDraftReviewState extends State<AiDraftReview> {
                             _people.isNotEmpty)
                           Align(
                             alignment: Alignment.centerLeft,
-                            child: TextButton(
+                            child: AppButton.text(
+                              label: '按当前名单确认分摊成员',
+                              alignment: Alignment.centerLeft,
                               onPressed: widget.busy
                                   ? null
                                   : _confirmParticipantSnapshot,
-                              child: const Text('按当前名单确认分摊成员'),
                             ),
                           ),
                         AppPersonChoiceGrid(
@@ -1102,31 +1096,29 @@ class _AiDraftReviewState extends State<AiDraftReview> {
                         ),
                         TransactionFieldError(message: _peopleError),
                         if (_type == 0) ...[
-                          const SizedBox(height: 12),
+                          const SizedBox(height: AppSpace.md),
                           Text('付款方式', key: _paymentAnchor),
-                          const SizedBox(height: 8),
+                          const SizedBox(height: AppSpace.sm),
                           Wrap(
                             spacing: 8,
                             children: [
-                              ChoiceChip(
-                                label: const Text('个人垫付'),
+                              AppSelectionChip(
+                                label: '个人垫付',
                                 selected: _paymentMode == 'PERSON_PAID',
-                                onSelected: widget.busy
-                                    ? null
-                                    : (_) => _selectPaymentMode('PERSON_PAID'),
+                                enabled: !widget.busy,
+                                onTap: () => _selectPaymentMode('PERSON_PAID'),
                               ),
-                              ChoiceChip(
-                                label: const Text('共同支出'),
+                              AppSelectionChip(
+                                label: '共同支出',
                                 selected: _paymentMode == 'SHARED_POOL',
-                                onSelected: widget.busy
-                                    ? null
-                                    : (_) => _selectPaymentMode('SHARED_POOL'),
+                                enabled: !widget.busy,
+                                onTap: () => _selectPaymentMode('SHARED_POOL'),
                               ),
                             ],
                           ),
                           TransactionFieldError(message: _paymentError),
                           if (_paymentMode == 'PERSON_PAID') ...[
-                            const SizedBox(height: 8),
+                            const SizedBox(height: AppSpace.sm),
                             const Text('选择付款人；付款人不会自动加入分摊成员。'),
                             AppPersonChoiceGrid(
                               items: widget.people
@@ -1172,8 +1164,9 @@ class _AiDraftReviewState extends State<AiDraftReview> {
                           const Text(
                             'AI 暂不能自动拆分这笔流水；可改为均摊后保存，或到记账页手动选择按金额/按份数。',
                           ),
-                          const SizedBox(height: 8),
-                          OutlinedButton(
+                          const SizedBox(height: AppSpace.sm),
+                          AppButton.secondary(
+                            label: '我确认改为均摊',
                             onPressed: widget.busy
                                 ? null
                                 : () {
@@ -1184,7 +1177,6 @@ class _AiDraftReviewState extends State<AiDraftReview> {
                                     });
                                     _changed();
                                   },
-                            child: const Text('我确认改为均摊'),
                           ),
                         ],
                       ],
@@ -1193,21 +1185,19 @@ class _AiDraftReviewState extends State<AiDraftReview> {
                 if (_showSection('note'))
                   _section(
                     '备注',
-                    TextField(
-                      key: _noteAnchor,
+                    AppTextField(
+                      fieldKey: _noteAnchor,
                       controller: _note,
                       enabled: !widget.busy,
                       maxLength: 512,
                       maxLengthEnforcement: MaxLengthEnforcement.none,
                       maxLines: 2,
+                      label: '备注（选填）',
+                      errorText: _noteError,
                       onChanged: (_) {
                         _fieldSources['note'] = 'USER';
                         _changed();
                       },
-                      decoration: InputDecoration(
-                        labelText: '备注（选填）',
-                        errorText: _noteError,
-                      ),
                     ),
                   ),
               ],
@@ -1217,9 +1207,9 @@ class _AiDraftReviewState extends State<AiDraftReview> {
         const Divider(height: 1),
         Padding(
           padding: const EdgeInsets.fromLTRB(
-            AppSpace.xl - AppSpace.xs,
+            AppSpace.modal,
             AppSpace.compactInset,
-            AppSpace.xl - AppSpace.xs,
+            AppSpace.modal,
             AppSpace.md,
           ),
           child: Row(
@@ -1228,7 +1218,7 @@ class _AiDraftReviewState extends State<AiDraftReview> {
                 label: '跳过此笔',
                 onPressed: widget.busy ? null : widget.onSkip,
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppSpace.md),
               Expanded(
                 child: AppButton.primary(
                   label: '确认记账',

@@ -36,10 +36,9 @@ class BookkeepingAmountKeypad extends StatelessWidget {
                   preview,
                   key: const ValueKey('bookkeeping-expression-preview'),
                   textAlign: TextAlign.right,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: colorScheme.primary,
-                    fontWeight: FontWeight.w700,
-                  ),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.bodySmall?.copyWith(color: colorScheme.primary),
                 ),
               );
             },
@@ -51,7 +50,7 @@ class BookkeepingAmountKeypad extends StatelessWidget {
             _key(context, '÷', () => _insert('÷'), keyId: 'divide'),
           ],
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: AppSpace.xsPlus),
         _KeyRow(
           children: [
             _digit(context, '7'),
@@ -60,7 +59,7 @@ class BookkeepingAmountKeypad extends StatelessWidget {
             _key(context, '×', () => _insert('×'), keyId: 'multiply'),
           ],
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: AppSpace.xsPlus),
         _KeyRow(
           children: [
             _digit(context, '4'),
@@ -69,7 +68,7 @@ class BookkeepingAmountKeypad extends StatelessWidget {
             _key(context, '−', () => _insert('−'), keyId: 'minus'),
           ],
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: AppSpace.xsPlus),
         _KeyRow(
           children: [
             _digit(context, '1'),
@@ -78,7 +77,7 @@ class BookkeepingAmountKeypad extends StatelessWidget {
             _key(context, '+', () => _insert('+'), keyId: 'plus'),
           ],
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: AppSpace.xsPlus),
         _KeyRow(
           children: [
             _key(context, '.', () => _insert('.'), keyId: 'dot'),
@@ -187,7 +186,7 @@ class _KeyRow extends StatelessWidget {
     return Row(
       children: [
         for (var index = 0; index < children.length; index++) ...[
-          if (index > 0) const SizedBox(width: 6),
+          if (index > 0) const SizedBox(width: AppSpace.xsPlus),
           children[index],
         ],
       ],

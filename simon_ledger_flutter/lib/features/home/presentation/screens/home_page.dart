@@ -13,6 +13,8 @@ import '../../../../core/preferences/last_selected_ledger_preference.dart';
 import '../../../../core/preferences/onboarding_preference.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/app_components.dart';
+import '../../../../core/widgets/app_sheets.dart';
+import '../../../../core/widgets/app_dialogs.dart';
 import '../../../../core/widgets/app_floating_tab_bar.dart';
 import '../../../../core/widgets/app_glass.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
@@ -466,7 +468,7 @@ class _HomePageState extends ConsumerState<HomePage> {
   }
 
   void _openCreateLedger({bool returnToBookkeeping = false}) async {
-    final result = await showModalBottomSheet<CreateLedgerResult>(
+    final result = await showAppSheet<CreateLedgerResult>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -541,7 +543,7 @@ class _HomePageState extends ConsumerState<HomePage> {
   }
 
   void _editLedger(Ledger ledger) async {
-    final result = await showModalBottomSheet<CreateLedgerResult>(
+    final result = await showAppSheet<CreateLedgerResult>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -658,24 +660,13 @@ class _HomePageState extends ConsumerState<HomePage> {
 
   Future<void> _syncLedger(Ledger ledger) async {
     if (ledger.isGuestLocal) {
-      final confirmed = await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: const Text('同步到当前账号？'),
-          content: const Text('同步后，这个账本将归当前账号所有。退出登录或切换账号后，其他账号将无法看到它。'),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(false),
-              child: const Text('取消'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.of(context).pop(true),
-              child: const Text('确认同步'),
-            ),
-          ],
-        ),
+      final confirmed = await showAppConfirmDialog(
+        context,
+        title: '同步到当前账号？',
+        message: '同步后，这个账本将归当前账号所有。退出登录或切换账号后，其他账号将无法看到它。',
+        confirmLabel: '确认同步',
       );
-      if (!mounted || confirmed != true) return;
+      if (!mounted || !confirmed) return;
     }
     try {
       final result = await ref
@@ -955,4 +946,3 @@ class _TabPageMotion extends StatelessWidget {
     );
   }
 }
-

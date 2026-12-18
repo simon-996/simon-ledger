@@ -31,7 +31,7 @@ class AppContentFrame extends StatelessWidget {
   const AppContentFrame({
     super.key,
     required this.child,
-    this.maxWidth = AppTheme.contentMaxWidth,
+    this.maxWidth = AppTheme.contentWidthWide,
   });
 
   final Widget child;
@@ -48,6 +48,69 @@ class AppContentFrame extends StatelessWidget {
           child: child,
         ),
       ),
+    );
+  }
+}
+
+/// 全局弹窗外壳：在 Material 3 `AlertDialog` 基础上统一 20dp 弹层水平基线。
+/// 业务页不得直接使用 `AlertDialog`，统一通过本组件构建弹窗。
+class AppAlertDialog extends StatelessWidget {
+  const AppAlertDialog({
+    super.key,
+    this.icon,
+    this.title,
+    this.content,
+    this.actions,
+    this.scrollable = false,
+    this.insetPadding,
+    this.titlePadding,
+    this.contentPadding,
+    this.actionsPadding,
+  });
+
+  final Widget? icon;
+  final Widget? title;
+  final Widget? content;
+  final List<Widget>? actions;
+  final bool scrollable;
+  final EdgeInsets? insetPadding;
+  final EdgeInsets? titlePadding;
+  final EdgeInsets? contentPadding;
+  final EdgeInsets? actionsPadding;
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      icon: icon,
+      title: title,
+      content: content,
+      actions: actions,
+      scrollable: scrollable,
+      insetPadding: insetPadding,
+      titlePadding:
+          titlePadding ??
+          const EdgeInsets.fromLTRB(
+            AppSpace.modal,
+            AppSpace.xl,
+            AppSpace.modal,
+            0,
+          ),
+      contentPadding:
+          contentPadding ??
+          const EdgeInsets.fromLTRB(
+            AppSpace.modal,
+            AppSpace.lg,
+            AppSpace.modal,
+            AppSpace.modal,
+          ),
+      actionsPadding:
+          actionsPadding ??
+          const EdgeInsets.fromLTRB(
+            AppSpace.modal,
+            0,
+            AppSpace.modal,
+            AppSpace.lg,
+          ),
     );
   }
 }
@@ -742,7 +805,7 @@ class AppLoadingState extends StatelessWidget {
                         color: colorScheme.primaryContainer.withValues(
                           alpha: 0.42,
                         ),
-                        borderRadius: BorderRadius.circular(16),
+                        borderRadius: BorderRadius.circular(AppRadius.md),
                         border: Border.all(
                           color: colorScheme.primary.withValues(alpha: 0.14),
                         ),
@@ -870,7 +933,7 @@ class AppEmptyState extends StatelessWidget {
                   height: 88,
                   decoration: BoxDecoration(
                     color: colorScheme.primaryContainer.withValues(alpha: 0.72),
-                    borderRadius: BorderRadius.circular(28),
+                    borderRadius: BorderRadius.circular(AppRadius.card),
                   ),
                   child: Icon(icon, size: 44, color: colorScheme.primary),
                 ),
@@ -957,7 +1020,13 @@ class AppSectionCard extends StatelessWidget {
             ),
           ],
         ),
-        child: child,
+        child: Material(
+          color: AppPalette.transparent,
+          type: MaterialType.transparency,
+          borderRadius: BorderRadius.circular(radius),
+          clipBehavior: Clip.antiAlias,
+          child: child,
+        ),
       ),
     );
   }
@@ -1112,7 +1181,7 @@ class AppPersonBalanceCard extends StatelessWidget {
       color: isSelected
           ? colorScheme.primary.withValues(alpha: 0.12)
           : colorScheme.surface.withValues(alpha: 0.62),
-      borderRadius: 18,
+      borderRadius: AppRadius.md,
       borderSide: BorderSide(
         width: isSelected ? 1.2 : 0.8,
         color: isSelected
@@ -1364,7 +1433,7 @@ class _LedgerPersonChip extends StatelessWidget {
           color: isShared
               ? AppColors.of(context).success.withValues(alpha: 0.08)
               : colorScheme.surfaceContainerHigh.withValues(alpha: 0.68),
-          borderRadius: BorderRadius.circular(999),
+          borderRadius: BorderRadius.circular(AppRadius.pill),
           border: Border.all(
             color: isShared
                 ? AppColors.of(context).success.withValues(alpha: 0.72)
@@ -1424,7 +1493,7 @@ class AppSettlementTile extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: colorScheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         border: Border.all(
           color: colorScheme.outlineVariant.withValues(alpha: 0.72),
         ),
@@ -1470,7 +1539,7 @@ class AppSettlementTile extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
               decoration: BoxDecoration(
                 color: colorScheme.primary.withValues(alpha: 0.08),
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(AppRadius.sm),
               ),
               child: Row(
                 children: [
@@ -1570,7 +1639,7 @@ class _PersonChoiceTile extends StatelessWidget {
       color: selected
           ? colorScheme.primary.withValues(alpha: 0.12)
           : colorScheme.surfaceContainerHigh.withValues(alpha: 0.52),
-      borderRadius: 16,
+      borderRadius: AppRadius.md,
       onTap: onTap,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
@@ -1835,7 +1904,7 @@ class AppTransactionTile extends StatelessWidget {
         color: selected
             ? colorScheme.primaryContainer.withValues(alpha: 0.58)
             : colorScheme.surfaceContainerLowest,
-        borderRadius: 18,
+        borderRadius: AppRadius.md,
         borderSide: BorderSide(
           color: selected
               ? colorScheme.primary.withValues(alpha: 0.45)
@@ -1914,7 +1983,7 @@ class _TransactionSyncChip extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
         decoration: BoxDecoration(
           color: color.withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(999),
+          borderRadius: BorderRadius.circular(AppRadius.pill),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -2013,7 +2082,7 @@ class _TypeBadge extends StatelessWidget {
       height: 42,
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(17),
+        borderRadius: BorderRadius.circular(AppRadius.md),
       ),
       child: Icon(
         switch (transactionType) {

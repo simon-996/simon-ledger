@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'app_fonts.dart';
+export 'app_surfaces.dart';
 
 /// Spacing scale. Business pages must compose layout from these values instead
 /// of writing raw numeric padding or gaps.
@@ -8,10 +9,17 @@ abstract final class AppSpace {
   static const double hairline = 1;
   static const double xxs = 2;
   static const double xs = 4;
+
+  /// 4 与 8 之间的半步，用于微距与紧凑控件内距。
+  static const double xsPlus = 6;
   static const double sm = 8;
   static const double md = 12;
   static const double lg = 16;
   static const double page = 18;
+
+  /// 16 与 24 之间的半步，同时是弹层/弹窗左右统一基线。
+  static const double lgPlus = 20;
+  static const double modal = lgPlus;
   static const double xl = 24;
   static const double xxl = 32;
 
@@ -20,7 +28,7 @@ abstract final class AppSpace {
   );
   static const EdgeInsets pageAll = EdgeInsets.all(page);
   static const EdgeInsets card = EdgeInsets.all(lg);
-  static const EdgeInsets sheet = EdgeInsets.fromLTRB(page, md, page, page);
+  static const EdgeInsets sheet = EdgeInsets.fromLTRB(modal, md, modal, page);
   static const EdgeInsets listItem = EdgeInsets.symmetric(
     horizontal: controlInset,
     vertical: compactInset,
@@ -35,11 +43,11 @@ abstract final class AppRadius {
   static const double hairline = 2;
   static const double xs = 4;
   static const double sm = 12;
-  static const double control = 14;
+  static const double control = sm;
   static const double md = 20;
   static const double card = 28;
-  static const double dialog = 30;
-  static const double sheet = 34;
+  static const double dialog = card;
+  static const double sheet = card;
   static const double pill = 999;
 }
 

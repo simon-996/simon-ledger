@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simon_ledger_flutter/core/theme/app_theme.dart';
+import 'package:simon_ledger_flutter/core/widgets/app_selection.dart';
 import 'package:simon_ledger_flutter/features/people_pool/presentation/widgets/person_edit_dialog.dart';
 
 void main() {
@@ -22,12 +23,11 @@ void main() {
     expect(find.text('确定'), findsNothing);
     expect(find.widgetWithText(FilledButton, '保存'), findsOneWidget);
 
-    final avatarChips = tester.widgetList<ChoiceChip>(find.byType(ChoiceChip));
+    final avatarChips = tester.widgetList<AppSelectionChip>(
+      find.byType(AppSelectionChip),
+    );
     expect(avatarChips, isNotEmpty);
-    for (final chip in avatarChips) {
-      expect(chip.side, BorderSide.none);
-      expect(chip.showCheckmark, isFalse);
-    }
+    expect(avatarChips.where((chip) => chip.selected), hasLength(1));
   });
 
   testWidgets('person dialog keeps actions on screen above the keyboard', (

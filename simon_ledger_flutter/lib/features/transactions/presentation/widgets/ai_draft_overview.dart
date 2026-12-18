@@ -6,6 +6,7 @@ import '../../../../core/models/money.dart';
 import '../../../../core/models/person.dart';
 import '../../../../core/services/ai_draft_queue.dart';
 import '../../../../core/services/ai_draft_readiness.dart';
+import '../../../../core/widgets/app_buttons.dart';
 
 class AiDraftOverview extends StatelessWidget {
   const AiDraftOverview({
@@ -70,10 +71,10 @@ class AiDraftOverview extends StatelessWidget {
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(
-            AppSpace.xl - AppSpace.xs,
+            AppSpace.modal,
             AppSpace.sm,
-            AppSpace.xl - AppSpace.xs,
-            AppSpace.sm - AppSpace.xxs,
+            AppSpace.modal,
+            AppSpace.xsPlus,
           ),
           child: Row(
             children: [
@@ -84,11 +85,11 @@ class AiDraftOverview extends StatelessWidget {
                 ),
               ),
               if (onConfirmAll != null)
-                TextButton.icon(
-                  key: const ValueKey('ai-confirm-all'),
+                AppButton.text(
+                  buttonKey: const ValueKey('ai-confirm-all'),
+                  label: '一键确认 $readyCount 笔',
+                  icon: Icons.task_alt_rounded,
                   onPressed: readyCount > 0 && !busy ? onConfirmAll : null,
-                  icon: const Icon(Icons.task_alt_rounded, size: 18),
-                  label: Text('一键确认 $readyCount 笔'),
                 ),
             ],
           ),
@@ -97,14 +98,14 @@ class AiDraftOverview extends StatelessWidget {
           height: 108,
           child: ListView.separated(
             padding: const EdgeInsets.fromLTRB(
-              AppSpace.xl - AppSpace.xs,
+              AppSpace.modal,
               0,
-              AppSpace.xl - AppSpace.xs,
+              AppSpace.modal,
               AppSpace.compactInset,
             ),
             scrollDirection: Axis.horizontal,
             itemCount: items.length,
-            separatorBuilder: (_, _) => const SizedBox(width: 8),
+            separatorBuilder: (_, _) => const SizedBox(width: AppSpace.sm),
             itemBuilder: (context, index) {
               final item = items[index];
               final selected = item.uuid == selectedUuid;
@@ -160,7 +161,7 @@ class AiDraftOverview extends StatelessWidget {
                               ),
                             ],
                           ),
-                          const SizedBox(height: 3),
+                          const SizedBox(height: AppSpace.xs),
                           Text(
                             item.draft.note?.trim().isNotEmpty == true
                                 ? item.draft.note!.trim()
@@ -169,8 +170,7 @@ class AiDraftOverview extends StatelessWidget {
                                       '未命名事项',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: Theme.of(context).textTheme.bodyMedium
-                                ?.copyWith(fontWeight: FontWeight.w700),
+                            style: Theme.of(context).textTheme.bodyMedium,
                           ),
                           const Spacer(),
                           Row(
@@ -183,7 +183,7 @@ class AiDraftOverview extends StatelessWidget {
                                   style: Theme.of(context).textTheme.labelSmall,
                                 ),
                               ),
-                              const SizedBox(width: 4),
+                              const SizedBox(width: AppSpace.xs),
                               Text(
                                 status,
                                 style: Theme.of(context).textTheme.labelSmall

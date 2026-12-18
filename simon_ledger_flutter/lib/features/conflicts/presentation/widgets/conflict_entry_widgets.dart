@@ -19,7 +19,7 @@ class ConflictNoticeBanner extends StatelessWidget {
       duration: AppMotion.normal,
       curve: AppMotion.standard,
       child: Material(
-        color: colorScheme.tertiaryContainer.withValues(alpha: 0.46),
+        color: colorScheme.warningSoft,
         borderRadius: radius,
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -27,7 +27,7 @@ class ConflictNoticeBanner extends StatelessWidget {
           borderRadius: radius,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(
-              AppSpace.md + AppSpace.hairline,
+              AppSpace.md,
               AppSpace.compactInset,
               AppSpace.compactInset,
               AppSpace.compactInset,
@@ -38,7 +38,7 @@ class ConflictNoticeBanner extends StatelessWidget {
                   width: 34,
                   height: 34,
                   decoration: BoxDecoration(
-                    color: colorScheme.tertiary.withValues(alpha: 0.1),
+                    color: colorScheme.soft(colorScheme.tertiary),
                     borderRadius: AppBorderRadius.sm,
                   ),
                   child: Icon(
@@ -47,22 +47,20 @@ class ConflictNoticeBanner extends StatelessWidget {
                     color: colorScheme.onTertiaryContainer,
                   ),
                 ),
-                const SizedBox(width: 11),
+                const SizedBox(width: AppSpace.md),
                 Expanded(
                   child: Text(
                     '$count 项待确认',
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                       color: colorScheme.onTertiaryContainer,
-                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpace.sm),
                 Text(
                   '处理',
                   style: Theme.of(context).textTheme.labelLarge?.copyWith(
                     color: colorScheme.onTertiaryContainer,
-                    fontWeight: FontWeight.w600,
                   ),
                 ),
                 Icon(
@@ -94,13 +92,13 @@ class LedgerConflictChip extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpace.compactInset,
-          vertical: AppSpace.xs + AppSpace.hairline,
+          vertical: AppSpace.xs,
         ),
         decoration: BoxDecoration(
-          color: colorScheme.tertiaryContainer.withValues(alpha: 0.62),
+          color: colorScheme.warningSoft,
           borderRadius: AppBorderRadius.pill,
           border: Border.all(
-            color: colorScheme.tertiary.withValues(alpha: 0.2),
+            color: colorScheme.borderTint(colorScheme.tertiary),
           ),
         ),
         child: Text(
@@ -109,7 +107,6 @@ class LedgerConflictChip extends StatelessWidget {
           softWrap: false,
           style: Theme.of(context).textTheme.labelSmall?.copyWith(
             color: colorScheme.onTertiaryContainer,
-            fontWeight: FontWeight.w600,
           ),
         ),
       ),

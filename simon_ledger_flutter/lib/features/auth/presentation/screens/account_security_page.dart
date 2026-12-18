@@ -4,7 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/di/providers.dart';
 import '../../../../core/network/friendly_error.dart';
+import '../../../../core/widgets/app_buttons.dart';
 import '../../../../core/widgets/app_components.dart';
+import '../../../../core/widgets/app_inputs.dart';
 import '../../../../core/widgets/app_glass.dart';
 import '../providers/auth_provider.dart';
 import 'account_deletion_page.dart';
@@ -35,7 +37,7 @@ class AccountSecurityPage extends ConsumerWidget {
                 actionLabel: '修改',
                 onAction: () => _changePassword(context, ref),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: AppSpace.controlInset),
               _SecurityCard(
                 icon: Icons.manage_accounts_outlined,
                 title: '登录账号',
@@ -46,48 +48,39 @@ class AccountSecurityPage extends ConsumerWidget {
                 actionLabel: null,
                 onAction: null,
               ),
-              const SizedBox(height: 26),
+              const SizedBox(height: AppSpace.xl),
               Text(
                 '危险区',
-                style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                  color: colorScheme.error,
-                  fontWeight: FontWeight.w600,
-                ),
+                style: Theme.of(
+                  context,
+                ).textTheme.titleSmall?.copyWith(color: colorScheme.error),
               ),
-              const SizedBox(height: 8),
-              Container(
-                decoration: BoxDecoration(
-                  color: colorScheme.errorContainer.withValues(alpha: 0.06),
-                  borderRadius: AppBorderRadius.md,
-                  border: Border.all(
-                    color: colorScheme.error.withValues(alpha: 0.18),
+              const SizedBox(height: AppSpace.sm),
+              AppSectionCard(
+                padding: EdgeInsets.zero,
+                color: colorScheme.soft(colorScheme.error),
+                borderColor: colorScheme.borderTint(colorScheme.error),
+                child: ListTile(
+                  key: const ValueKey('account-deletion-entry'),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: AppSpace.lg,
+                    vertical: AppSpace.sm,
                   ),
-                ),
-                child: Material(
-                  color: AppPalette.transparent,
-                  child: ListTile(
-                    key: const ValueKey('account-deletion-entry'),
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: AppSpace.lg,
-                      vertical: AppSpace.sm,
-                    ),
-                    leading: Icon(
-                      Icons.person_off_outlined,
-                      color: colorScheme.error,
-                    ),
-                    title: Text(
-                      '注销账号',
-                      style: TextStyle(
-                        color: colorScheme.error,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    subtitle: const Text('永久删除账号与数据，请先查看影响预览'),
-                    trailing: const Icon(Icons.chevron_right_rounded),
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (context) => const AccountDeletionPage(),
-                      ),
+                  leading: Icon(
+                    Icons.person_off_outlined,
+                    color: colorScheme.error,
+                  ),
+                  title: Text(
+                    '注销账号',
+                    style: Theme.of(
+                      context,
+                    ).textTheme.titleMedium?.copyWith(color: colorScheme.error),
+                  ),
+                  subtitle: const Text('永久删除账号与数据，请先查看影响预览'),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (context) => const AccountDeletionPage(),
                     ),
                   ),
                 ),
@@ -129,30 +122,20 @@ class _SecurityCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    return Container(
-      decoration: BoxDecoration(
-        color: colorScheme.surface,
-        borderRadius: AppBorderRadius.md,
-        border: Border.all(color: colorScheme.outlineVariant),
-      ),
-      child: Material(
-        color: AppPalette.transparent,
-        child: ListTile(
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: AppSpace.lg,
-            vertical: AppSpace.sm,
-          ),
-          leading: Icon(icon, color: colorScheme.primary),
-          title: Text(
-            title,
-            style: const TextStyle(fontWeight: FontWeight.w600),
-          ),
-          subtitle: Text(description),
-          trailing: actionLabel == null
-              ? null
-              : TextButton(onPressed: onAction, child: Text(actionLabel!)),
-          onTap: onAction,
+    return AppSectionCard(
+      padding: EdgeInsets.zero,
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: AppSpace.lg,
+          vertical: AppSpace.sm,
         ),
+        leading: Icon(icon, color: colorScheme.primary),
+        title: Text(title, style: Theme.of(context).textTheme.titleMedium),
+        subtitle: Text(description),
+        trailing: actionLabel == null
+            ? null
+            : AppButton.text(label: actionLabel!, onPressed: onAction),
+        onTap: onAction,
       ),
     );
   }
@@ -184,65 +167,65 @@ class _PasswordChangeDialogState extends ConsumerState<_PasswordChangeDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
+    return AppAlertDialog(
       title: const Text('修改密码'),
       content: Form(
         key: _formKey,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            TextFormField(
-              key: const ValueKey('password-old-field'),
+            AppTextField(
+              fieldKey: const ValueKey('password-old-field'),
               controller: _oldController,
+              label: '当前密码',
               obscureText: true,
               autofillHints: const [AutofillHints.password],
-              decoration: const InputDecoration(labelText: '当前密码'),
               validator: (value) =>
                   value == null || value.isEmpty ? '请输入当前密码' : null,
             ),
-            const SizedBox(height: 12),
-            TextFormField(
-              key: const ValueKey('password-new-field'),
+            const SizedBox(height: AppSpace.md),
+            AppTextField(
+              fieldKey: const ValueKey('password-new-field'),
               controller: _newController,
+              label: '新密码',
+              helperText: '至少 8 位，且不能与当前密码相同',
               obscureText: true,
               autofillHints: const [AutofillHints.newPassword],
-              decoration: const InputDecoration(
-                labelText: '新密码',
-                helperText: '至少 8 位，且不能与当前密码相同',
-              ),
               validator: (value) {
                 if (value == null || value.length < 8) return '新密码至少 8 位';
                 if (value == _oldController.text) return '新密码不能与当前密码相同';
                 return null;
               },
             ),
-            const SizedBox(height: 12),
-            TextFormField(
-              key: const ValueKey('password-confirm-field'),
+            const SizedBox(height: AppSpace.md),
+            AppTextField(
+              fieldKey: const ValueKey('password-confirm-field'),
               controller: _confirmController,
+              label: '确认新密码',
               obscureText: true,
-              decoration: const InputDecoration(labelText: '确认新密码'),
               validator: (value) =>
                   value != _newController.text ? '两次输入的新密码不一致' : null,
             ),
             if (_errorText != null) ...[
-              const SizedBox(height: 10),
+              const SizedBox(height: AppSpace.compactInset),
               Text(
                 _errorText!,
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: Theme.of(context).colorScheme.error,
+                ),
               ),
             ],
           ],
         ),
       ),
       actions: [
-        TextButton(
+        AppButton.text(
+          label: '取消',
           onPressed: _submitting ? null : () => Navigator.pop(context, false),
-          child: const Text('取消'),
         ),
-        FilledButton(
+        AppButton.primary(
+          label: _submitting ? '提交中…' : '确认修改',
           onPressed: _submitting ? null : _submit,
-          child: Text(_submitting ? '提交中…' : '确认修改'),
         ),
       ],
     );

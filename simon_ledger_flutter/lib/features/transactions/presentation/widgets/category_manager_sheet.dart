@@ -4,6 +4,7 @@ import 'package:simon_ledger_flutter/core/theme/app_tokens.dart';
 
 import '../../../../core/network/friendly_error.dart';
 import '../../../../core/widgets/app_components.dart';
+import '../../../../core/widgets/app_sheets.dart';
 import '../../../../core/widgets/app_inputs.dart';
 
 const int maxCustomCategoryNameLength = 24;
@@ -21,7 +22,7 @@ Future<void> showTransactionCategoryManagerSheet({
   required Future<void> Function(List<String>) onChanged,
   String? ledgerName,
 }) {
-  return showModalBottomSheet<void>(
+  return showAppSheet<void>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
@@ -75,7 +76,7 @@ class _CategoryNameDialogState extends State<_CategoryNameDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
+    return AppAlertDialog(
       title: Text(widget.title),
       content: AppTextField(
         key: const ValueKey('category-manager-name-input'),
@@ -118,175 +119,170 @@ class _CategoryManagerSheetState extends State<_CategoryManagerSheet> {
 
     return PopScope(
       canPop: !_saving,
-      child: Padding(
-        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            maxHeight: MediaQuery.sizeOf(context).height * 0.78,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpace.xl - AppSpace.xs,
-                  0,
-                  AppSpace.controlInset,
-                  AppSpace.compactInset,
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            title,
-                            style: Theme.of(context).textTheme.titleLarge
-                                ?.copyWith(fontWeight: FontWeight.w600),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            subtitle,
-                            style: Theme.of(context).textTheme.bodySmall
-                                ?.copyWith(color: colorScheme.onSurfaceVariant),
-                          ),
-                        ],
-                      ),
-                    ),
-                    if (_saving)
-                      Padding(
-                        padding: const EdgeInsets.only(left: AppSpace.sm),
-                        child: Semantics(
-                          liveRegion: true,
-                          label: '保存中',
-                          child: SizedBox.square(
-                            dimension: 16,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2.2,
-                              color: colorScheme.primary,
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
+      child: AppSheetScaffold(
+        padding: EdgeInsets.zero,
+        maxHeightFactor: 0.78,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpace.modal,
+                0,
+                AppSpace.controlInset,
+                AppSpace.compactInset,
               ),
-              Flexible(
-                child: _categories.isEmpty
-                    ? Padding(
-                        padding: const EdgeInsets.fromLTRB(
-                          AppSpace.xl - AppSpace.xs,
-                          AppSpace.lg,
-                          AppSpace.xl - AppSpace.xs,
-                          AppSpace.xl,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          style: Theme.of(context).textTheme.titleLarge,
                         ),
-                        child: Text(
-                          '还没有自定义分类。用下面的按钮添加第一个。',
-                          key: const ValueKey('category-manager-empty'),
-                          style: Theme.of(context).textTheme.bodyMedium
+                        const SizedBox(height: AppSpace.xs),
+                        Text(
+                          subtitle,
+                          style: Theme.of(context).textTheme.bodySmall
                               ?.copyWith(color: colorScheme.onSurfaceVariant),
                         ),
-                      )
-                    : ReorderableListView.builder(
-                        key: const ValueKey('category-manager-list'),
-                        shrinkWrap: true,
-                        buildDefaultDragHandles: false,
-                        padding: const EdgeInsets.fromLTRB(
-                          AppSpace.lg,
-                          0,
-                          AppSpace.lg,
-                          AppSpace.sm,
+                      ],
+                    ),
+                  ),
+                  if (_saving)
+                    Padding(
+                      padding: const EdgeInsets.only(left: AppSpace.sm),
+                      child: Semantics(
+                        liveRegion: true,
+                        label: '保存中',
+                        child: SizedBox.square(
+                          dimension: AppSpace.lg,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.2,
+                            color: colorScheme.primary,
+                          ),
                         ),
-                        itemCount: _categories.length,
-                        onReorderItem: _reorder,
-                        itemBuilder: (context, index) {
-                          final category = _categories[index];
-                          return Padding(
-                            key: ValueKey('category-manager-item-$category'),
-                            padding: const EdgeInsets.only(bottom: AppSpace.sm),
-                            child: Material(
-                              color: colorScheme.surfaceContainerLow,
-                              borderRadius: AppBorderRadius.control,
-                              child: ListTile(
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: AppBorderRadius.control,
-                                ),
-                                leading: _saving
-                                    ? Icon(
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            Flexible(
+              child: _categories.isEmpty
+                  ? Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpace.modal,
+                        AppSpace.lg,
+                        AppSpace.modal,
+                        AppSpace.xl,
+                      ),
+                      child: Text(
+                        '还没有自定义分类。用下面的按钮添加第一个。',
+                        key: const ValueKey('category-manager-empty'),
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    )
+                  : ReorderableListView.builder(
+                      key: const ValueKey('category-manager-list'),
+                      shrinkWrap: true,
+                      buildDefaultDragHandles: false,
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpace.modal,
+                        0,
+                        AppSpace.modal,
+                        AppSpace.sm,
+                      ),
+                      itemCount: _categories.length,
+                      onReorderItem: _reorder,
+                      itemBuilder: (context, index) {
+                        final category = _categories[index];
+                        return Padding(
+                          key: ValueKey('category-manager-item-$category'),
+                          padding: const EdgeInsets.only(bottom: AppSpace.sm),
+                          child: Material(
+                            color: colorScheme.surfaceContainerLow,
+                            borderRadius: AppBorderRadius.control,
+                            child: ListTile(
+                              shape: RoundedRectangleBorder(
+                                borderRadius: AppBorderRadius.control,
+                              ),
+                              leading: _saving
+                                  ? Icon(
+                                      Icons.drag_indicator_rounded,
+                                      color: colorScheme.onSurfaceVariant,
+                                    )
+                                  : ReorderableDragStartListener(
+                                      key: ValueKey(
+                                        'category-manager-drag-$category',
+                                      ),
+                                      index: index,
+                                      child: Icon(
                                         Icons.drag_indicator_rounded,
-                                        color: colorScheme.onSurfaceVariant
-                                            .withValues(alpha: 0.38),
-                                      )
-                                    : ReorderableDragStartListener(
-                                        key: ValueKey(
-                                          'category-manager-drag-$category',
-                                        ),
-                                        index: index,
-                                        child: Icon(
-                                          Icons.drag_indicator_rounded,
-                                          color: colorScheme.onSurfaceVariant,
-                                        ),
-                                      ),
-                                title: Text(category),
-                                trailing: PopupMenuButton<String>(
-                                  key: ValueKey(
-                                    'category-manager-menu-$category',
-                                  ),
-                                  tooltip: '分类操作',
-                                  enabled: !_saving,
-                                  onSelected: (action) {
-                                    if (action == 'rename') {
-                                      _rename(category);
-                                    } else if (action == 'delete') {
-                                      _delete(category);
-                                    }
-                                  },
-                                  itemBuilder: (context) => [
-                                    PopupMenuItem(
-                                      value: 'rename',
-                                      child: Text(
-                                        '重命名',
-                                        key: ValueKey(
-                                          'category-manager-rename-$category',
-                                        ),
+                                        color: colorScheme.onSurfaceVariant,
                                       ),
                                     ),
-                                    PopupMenuItem(
-                                      value: 'delete',
-                                      child: Text(
-                                        '删除',
-                                        key: ValueKey(
-                                          'category-manager-delete-$category',
-                                        ),
-                                      ),
-                                    ),
-                                  ],
+                              title: Text(category),
+                              trailing: PopupMenuButton<String>(
+                                key: ValueKey(
+                                  'category-manager-menu-$category',
                                 ),
+                                tooltip: '分类操作',
+                                enabled: !_saving,
+                                onSelected: (action) {
+                                  if (action == 'rename') {
+                                    _rename(category);
+                                  } else if (action == 'delete') {
+                                    _delete(category);
+                                  }
+                                },
+                                itemBuilder: (context) => [
+                                  PopupMenuItem(
+                                    value: 'rename',
+                                    child: Text(
+                                      '重命名',
+                                      key: ValueKey(
+                                        'category-manager-rename-$category',
+                                      ),
+                                    ),
+                                  ),
+                                  PopupMenuItem(
+                                    value: 'delete',
+                                    child: Text(
+                                      '删除',
+                                      key: ValueKey(
+                                        'category-manager-delete-$category',
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
-                          );
-                        },
-                      ),
+                          ),
+                        );
+                      },
+                    ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpace.modal,
+                AppSpace.sm,
+                AppSpace.modal,
+                AppSpace.modal,
               ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpace.xl - AppSpace.xs,
-                  AppSpace.sm,
-                  AppSpace.xl - AppSpace.xs,
-                  AppSpace.xl - AppSpace.xs,
-                ),
-                child: AppButton.secondary(
-                  key: const ValueKey('category-manager-add'),
-                  label: '添加自定义分类',
-                  icon: Icons.add_rounded,
-                  expand: true,
-                  onPressed: _saving ? null : _add,
-                ),
+              child: AppButton.secondary(
+                key: const ValueKey('category-manager-add'),
+                label: '添加自定义分类',
+                icon: Icons.add_rounded,
+                expand: true,
+                onPressed: _saving ? null : _add,
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -372,7 +368,7 @@ class _CategoryManagerSheetState extends State<_CategoryManagerSheet> {
     if (_saving) return;
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AppAlertDialog(
         title: const Text('删除分类？'),
         content: Text('删除「$category」不会改动已经记录的历史流水，只影响以后选择分类。'),
         actions: [

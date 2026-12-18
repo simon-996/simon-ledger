@@ -214,7 +214,7 @@ class _ConflictDetailPageState extends ConsumerState<ConflictDetailPage> {
     final result = await showDialog<bool>(
       context: context,
       builder: (context) {
-        return AlertDialog(
+        return AppAlertDialog(
           title: Text(title),
           content: Text(message),
           actions: [
@@ -329,26 +329,24 @@ class ConflictDetailContent extends StatelessWidget {
         _ConflictSummary(record: record),
         if (record.state == ConflictState.queuedLocal ||
             record.state == ConflictState.failed) ...[
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpace.md),
           _ConflictStateNotice(record: record),
         ],
-        const SizedBox(height: 18),
+        const SizedBox(height: AppSpace.page),
         Text(
           changed.isEmpty ? '版本差异' : '不同字段 ${changed.length} 项',
-          style: Theme.of(
-            context,
-          ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+          style: Theme.of(context).textTheme.titleMedium,
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: AppSpace.compactInset),
         if (changed.isEmpty)
           const AppSectionCard(child: Text('业务字段内容相同，但多端版本已经变化。仍需选择要采用的版本。'))
         else
           for (final field in changed) ...[
             _FieldComparisonCard(field: field, changed: true),
-            const SizedBox(height: 10),
+            const SizedBox(height: AppSpace.compactInset),
           ],
         if (identical.isNotEmpty) ...[
-          const SizedBox(height: 2),
+          const SizedBox(height: AppSpace.xxs),
           Align(
             alignment: Alignment.centerLeft,
             child: AppButton.text(
@@ -360,10 +358,10 @@ class ConflictDetailContent extends StatelessWidget {
             ),
           ),
           if (showIdentical) ...[
-            const SizedBox(height: 4),
+            const SizedBox(height: AppSpace.xs),
             for (final field in identical) ...[
               _FieldComparisonCard(field: field, changed: false),
-              const SizedBox(height: 10),
+              const SizedBox(height: AppSpace.compactInset),
             ],
           ],
         ],
@@ -401,11 +399,7 @@ class ConflictResolutionActions extends StatelessWidget {
         ),
         child: DecoratedBox(
           decoration: BoxDecoration(
-            border: Border(
-              top: BorderSide(
-                color: colorScheme.outlineVariant.withValues(alpha: 0.58),
-              ),
-            ),
+            border: Border(top: BorderSide(color: colorScheme.borderSubtle)),
           ),
           child: Padding(
             padding: const EdgeInsets.only(top: AppSpace.compactInset),
@@ -419,7 +413,7 @@ class ConflictResolutionActions extends StatelessWidget {
                   label: '使用多端版本',
                   expand: true,
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpace.sm),
                 AppButton.primary(
                   onPressed: busy ? null : onKeepLocal,
                   icon: Icons.phone_iphone_rounded,
@@ -452,7 +446,7 @@ class _ConflictSummary extends StatelessWidget {
         : '本机和多端都发生了变化。请比较不同字段后，明确选择一个版本。';
     return AppSectionCard(
       color: colorScheme.primaryContainer,
-      borderColor: colorScheme.primary.withValues(alpha: 0.12),
+      borderColor: colorScheme.borderTint(colorScheme.primary),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -460,13 +454,8 @@ class _ConflictSummary extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  '需要你的选择',
-                  style: Theme.of(
-                    context,
-                  ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
-                ),
-                const SizedBox(height: 4),
+                Text('需要你的选择', style: Theme.of(context).textTheme.titleSmall),
+                const SizedBox(height: AppSpace.xs),
                 Text(
                   message,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
@@ -494,9 +483,7 @@ class _ConflictStateNotice extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(AppSpace.md),
       decoration: BoxDecoration(
-        color: failed
-            ? colorScheme.errorContainer.withValues(alpha: 0.48)
-            : colorScheme.tertiaryContainer.withValues(alpha: 0.48),
+        color: failed ? colorScheme.dangerSoft : colorScheme.warningSoft,
         borderRadius: AppBorderRadius.control,
       ),
       child: Row(
@@ -507,7 +494,7 @@ class _ConflictStateNotice extends StatelessWidget {
                 ? colorScheme.onErrorContainer
                 : colorScheme.onTertiaryContainer,
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: AppSpace.compactInset),
           Expanded(
             child: Text(
               failed
@@ -537,7 +524,7 @@ class _FieldComparisonCard extends StatelessWidget {
       color: changed
           ? colorScheme.primaryContainer
           : colorScheme.surfaceContainerLowest,
-      borderColor: changed ? colorScheme.primary.withValues(alpha: 0.16) : null,
+      borderColor: changed ? colorScheme.borderTint(colorScheme.primary) : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -546,26 +533,23 @@ class _FieldComparisonCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   field.label,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+                  style: Theme.of(context).textTheme.titleSmall,
                 ),
               ),
               if (changed)
                 Text(
                   '有差异',
-                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    color: colorScheme.primary,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.labelSmall?.copyWith(color: colorScheme.primary),
                 ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpace.md),
           _VersionValue(label: '本机版本', value: field.localValue),
-          const SizedBox(height: 9),
+          const SizedBox(height: AppSpace.sm),
           Divider(height: 1, color: colorScheme.outlineVariant),
-          const SizedBox(height: 9),
+          const SizedBox(height: AppSpace.sm),
           _VersionValue(label: '多端版本', value: field.remoteValue),
         ],
       ),
@@ -591,17 +575,11 @@ class _VersionValue extends StatelessWidget {
             label,
             style: Theme.of(context).textTheme.labelMedium?.copyWith(
               color: colorScheme.onSurfaceVariant,
-              fontWeight: FontWeight.w700,
             ),
           ),
         ),
         Expanded(
-          child: Text(
-            value,
-            style: Theme.of(
-              context,
-            ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
-          ),
+          child: Text(value, style: Theme.of(context).textTheme.bodyMedium),
         ),
       ],
     );

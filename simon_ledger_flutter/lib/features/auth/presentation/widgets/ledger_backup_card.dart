@@ -25,31 +25,21 @@ class LedgerBackupCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    return Container(
-      decoration: BoxDecoration(
-        color: colorScheme.surface,
-        borderRadius: AppBorderRadius.md,
-        border: Border.all(color: colorScheme.outlineVariant),
-      ),
-      child: Material(
-        color: AppPalette.transparent,
-        child: ListTile(
-          key: const ValueKey('account-ledger-backup-entry'),
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: AppSpace.lg,
-            vertical: AppSpace.sm - AppSpace.xxs,
-          ),
-          leading: Icon(Icons.backup_outlined, color: colorScheme.primary),
-          title: const Text(
-            '备份与恢复',
-            style: TextStyle(fontWeight: FontWeight.w600),
-          ),
-          subtitle: const Text('导出 / 导入本机账本快照'),
-          trailing: const Icon(Icons.chevron_right_rounded),
-          onTap: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              builder: (context) => const LedgerBackupPage(),
-            ),
+    return AppSectionCard(
+      padding: EdgeInsets.zero,
+      child: ListTile(
+        key: const ValueKey('account-ledger-backup-entry'),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: AppSpace.lg,
+          vertical: AppSpace.xsPlus,
+        ),
+        leading: Icon(Icons.backup_outlined, color: colorScheme.primary),
+        title: Text('备份与恢复', style: Theme.of(context).textTheme.titleMedium),
+        subtitle: const Text('导出 / 导入本机账本快照'),
+        trailing: const Icon(Icons.chevron_right_rounded),
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (context) => const LedgerBackupPage(),
           ),
         ),
       ),
@@ -361,9 +351,9 @@ class _BackupNotice extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(AppSpace.md),
       decoration: BoxDecoration(
-        color: colorScheme.tertiaryContainer.withValues(alpha: 0.46),
+        color: colorScheme.warningSoft,
         borderRadius: AppBorderRadius.md,
-        border: Border.all(color: colorScheme.tertiary.withValues(alpha: 0.2)),
+        border: Border.all(color: colorScheme.borderTint(colorScheme.tertiary)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -373,7 +363,7 @@ class _BackupNotice extends StatelessWidget {
             size: AppIconSize.md,
             color: colorScheme.onTertiaryContainer,
           ),
-          const SizedBox(width: AppSpace.sm + AppSpace.xxs),
+          const SizedBox(width: AppSpace.compactInset),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -382,7 +372,6 @@ class _BackupNotice extends StatelessWidget {
                   title,
                   style: Theme.of(context).textTheme.titleSmall?.copyWith(
                     color: colorScheme.onTertiaryContainer,
-                    fontWeight: FontWeight.w600,
                   ),
                 ),
                 const SizedBox(height: AppSpace.xxs),
@@ -413,11 +402,9 @@ class _RestoreBoundaryNote extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(AppSpace.md),
       decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerLow.withValues(alpha: 0.58),
+        color: colorScheme.surfaceSubtle,
         borderRadius: AppBorderRadius.control,
-        border: Border.all(
-          color: colorScheme.outlineVariant.withValues(alpha: 0.52),
-        ),
+        border: Border.all(color: colorScheme.borderSubtle),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -451,7 +438,7 @@ class _RestoreConfirmDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
+    return AppAlertDialog(
       title: const Text('确认恢复备份'),
       content: SingleChildScrollView(
         child: Column(
@@ -493,14 +480,14 @@ class _RestoreConfirmDialog extends StatelessWidget {
         ),
       ),
       actions: [
-        TextButton(
+        AppButton.text(
+          label: '取消',
           onPressed: () => Navigator.pop(context, false),
-          child: const Text('取消'),
         ),
-        FilledButton(
-          key: const ValueKey('ledger-backup-confirm-restore'),
+        AppButton.primary(
+          buttonKey: const ValueKey('ledger-backup-confirm-restore'),
+          label: '恢复备份',
           onPressed: () => Navigator.pop(context, true),
-          child: const Text('恢复备份'),
         ),
       ],
     );
@@ -522,21 +509,14 @@ class _PreviewStatTile extends StatelessWidget {
         vertical: AppSpace.compactInset,
       ),
       decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerLow.withValues(alpha: 0.6),
+        color: colorScheme.surfaceSubtle,
         borderRadius: AppBorderRadius.control,
-        border: Border.all(
-          color: colorScheme.outlineVariant.withValues(alpha: 0.6),
-        ),
+        border: Border.all(color: colorScheme.borderSubtle),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            value,
-            style: Theme.of(
-              context,
-            ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
-          ),
+          Text(value, style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: AppSpace.xxs),
           Text(
             label,
@@ -568,7 +548,7 @@ TextStyle? _secondaryBodyStyle(BuildContext context) {
 TextStyle? _captionStyle(BuildContext context) {
   final colorScheme = Theme.of(context).colorScheme;
   return Theme.of(context).textTheme.bodySmall?.copyWith(
-    color: colorScheme.onSurfaceVariant.withValues(alpha: 0.82),
+    color: colorScheme.onSurfaceVariant,
     height: 1.4,
   );
 }

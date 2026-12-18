@@ -15,7 +15,7 @@ void main() {
     final colors = theme.extension<AppColors>()!;
 
     expect(AppPalette.primary, const Color(0xFF2F54EB));
-    expect(AppColors.light.income, const Color(0xFF0E8A6D));
+    expect(AppColors.light.income, const Color(0xFF0B7A5F));
     expect(AppColors.light.expense, const Color(0xFF181B24));
     expect(AppColors.light.settlement, const Color(0xFF5B4BE0));
     expect(colors.success, const Color(0xFF15803D));
@@ -307,14 +307,14 @@ void main() {
     final bottomSheetShape =
         theme.bottomSheetTheme.shape! as RoundedRectangleBorder;
     final bottomSheetRadius = bottomSheetShape.borderRadius as BorderRadius;
-    expect(bottomSheetRadius.topLeft.x, 34);
-    expect(bottomSheetRadius.topRight.x, 34);
+    expect(bottomSheetRadius.topLeft.x, 28);
+    expect(bottomSheetRadius.topRight.x, 28);
 
     expect(theme.dialogTheme.backgroundColor, AppPalette.surface);
     final dialogShape = theme.dialogTheme.shape! as RoundedRectangleBorder;
     final dialogRadius = dialogShape.borderRadius as BorderRadius;
-    expect(dialogRadius.topLeft.x, 30);
-    expect(dialogRadius.bottomRight.x, 30);
+    expect(dialogRadius.topLeft.x, 28);
+    expect(dialogRadius.bottomRight.x, 28);
   });
 
   testWidgets('one theme override reaches forms, balances, and share images', (
@@ -461,11 +461,13 @@ void main() {
         reason: '${pair.$1} on ${pair.$2}',
       );
     }
-    expect(
-      contrast(colors.income, colors.onIncome),
-      greaterThanOrEqualTo(4.3),
-      reason: 'plan-A green is reserved for large bold amounts',
-    );
+    for (final background in [colors.onIncome, scheme.surfaceContainerLow]) {
+      expect(
+        contrast(colors.income, background),
+        greaterThanOrEqualTo(4.5),
+        reason: 'income text on $background',
+      );
+    }
 
     for (final color in colors.chartColors) {
       expect(

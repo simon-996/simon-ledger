@@ -3,6 +3,7 @@ import 'package:simon_ledger_flutter/core/theme/app_tokens.dart';
 
 import '../../../../core/models/ai_draft.dart';
 import '../../../../core/models/person.dart';
+import '../../../../core/widgets/app_buttons.dart';
 
 /// Keep original speech and resolution actions out of input labels.
 class AiPersonResolution extends StatelessWidget {
@@ -40,7 +41,7 @@ class AiPersonResolution extends StatelessWidget {
         children: [
           Text('“${match.sourceName}”的$role尚未确认，请选择账本人员。'),
           if (missingIdentity) const Text('这位人员当前不在账本中，请重新选择'),
-          const SizedBox(height: 6),
+          const SizedBox(height: AppSpace.xsPlus),
           DropdownButtonFormField<String>(
             isExpanded: true,
             decoration: InputDecoration(labelText: '选择$role'),
@@ -65,10 +66,12 @@ class AiPersonResolution extends StatelessWidget {
               children: [
                 if (onCreatePerson != null &&
                     (match.personUuid == null || missingIdentity))
-                  TextButton.icon(
-                    key: ValueKey(
+                  AppButton.text(
+                    buttonKey: ValueKey(
                       'ai-person-create-${match.role}-${match.sourceName}',
                     ),
+                    label: '新建“${match.sourceName}”',
+                    icon: Icons.person_add_alt_1_rounded,
                     onPressed: busy
                         ? null
                         : () async {
@@ -79,12 +82,10 @@ class AiPersonResolution extends StatelessWidget {
                               onSelected(person.uuid);
                             }
                           },
-                    icon: const Icon(Icons.person_add_alt_1_rounded, size: 18),
-                    label: Text('新建“${match.sourceName}”'),
                   ),
-                TextButton(
+                AppButton.text(
+                  label: '忽略本次识别',
                   onPressed: busy ? null : onIgnore,
-                  child: const Text('忽略本次识别'),
                 ),
               ],
             ),

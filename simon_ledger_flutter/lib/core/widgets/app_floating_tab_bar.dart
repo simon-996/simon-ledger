@@ -93,7 +93,7 @@ class AppFloatingTabBar extends StatelessWidget {
                     final capsule = IgnorePointer(
                       child: AppLiquidLens(
                         key: const ValueKey('floating-tab-selection'),
-                        borderRadius: 28,
+                        borderRadius: AppRadius.card,
                         child: const SizedBox.expand(),
                       ),
                     );
@@ -155,9 +155,10 @@ class AppFloatingTabBar extends StatelessWidget {
                     return SizedBox(
                       width: barWidth,
                       child: AppGlassSurface(
-                        borderRadius: 999,
+                        borderRadius: AppRadius.pill,
                         padding: const EdgeInsets.all(5),
                         blurSigma: 10,
+                        variant: AppGlassVariant.clear,
                         enableBlur: visible,
                         child: SizedBox(
                           height: 56,
@@ -299,69 +300,70 @@ class AppGlassSidebar extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(8, 12, 4, 12),
         child: AppGlassSurface(
-          borderRadius: 28,
+          borderRadius: AppRadius.card,
           padding: const EdgeInsets.fromLTRB(7, 14, 7, 14),
           blurSigma: 10,
+          variant: AppGlassVariant.clear,
           enableBlur: true,
           child: SizedBox(
-          width: 54,
-          child: Column(
-            children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      colorScheme.primary,
-                      colorScheme.primary.withValues(alpha: 0.72),
+            width: 54,
+            child: Column(
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        colorScheme.primary,
+                        colorScheme.primary.withValues(alpha: 0.72),
+                      ],
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: colorScheme.primary.withValues(alpha: 0.28),
+                        blurRadius: 18,
+                        spreadRadius: -6,
+                        offset: const Offset(0, 6),
+                      ),
                     ],
                   ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: colorScheme.primary.withValues(alpha: 0.28),
-                      blurRadius: 18,
-                      spreadRadius: -6,
-                      offset: const Offset(0, 6),
-                    ),
-                  ],
-                ),
-                child: const Icon(
-                  CupertinoIcons.book,
-                  size: 19,
-                  color: Colors.white,
-                ),
-              ),
-              const SizedBox(height: 22),
-              for (var i = 0; i < destinations.length; i++)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 3),
-                  child: _SidebarTabItem(
-                    destination: destinations[i],
-                    selected: i == selectedIndex,
-                    onTap: () {
-                      if (i == selectedIndex) return;
-                      HapticFeedback.selectionClick();
-                      onSelected(i);
-                    },
+                  child: const Icon(
+                    CupertinoIcons.book,
+                    size: 19,
+                    color: Colors.white,
                   ),
                 ),
-              const Spacer(),
-              Container(
-                width: 6,
-                height: 6,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: colorScheme.primary.withValues(alpha: 0.45),
+                const SizedBox(height: 22),
+                for (var i = 0; i < destinations.length; i++)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 3),
+                    child: _SidebarTabItem(
+                      destination: destinations[i],
+                      selected: i == selectedIndex,
+                      onTap: () {
+                        if (i == selectedIndex) return;
+                        HapticFeedback.selectionClick();
+                        onSelected(i);
+                      },
+                    ),
+                  ),
+                const Spacer(),
+                Container(
+                  width: 6,
+                  height: 6,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: colorScheme.primary.withValues(alpha: 0.45),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
-      ),
       ),
     );
   }
@@ -394,7 +396,7 @@ class _SidebarTabItem extends StatelessWidget {
           onTap: onTap,
           child: AppLiquidLens(
             selected: selected,
-            borderRadius: 20,
+            borderRadius: AppRadius.md,
             child: SizedBox(
               width: 54,
               height: 52,

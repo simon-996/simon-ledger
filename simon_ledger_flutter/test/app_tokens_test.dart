@@ -9,10 +9,15 @@ void main() {
       expect(AppSpace.hairline, 1);
       expect(AppSpace.xxs, 2);
       expect(AppSpace.xs, 4);
+      expect(AppSpace.xsPlus, 6);
       expect(AppSpace.sm, 8);
+      expect(AppSpace.compactInset, 10);
       expect(AppSpace.md, 12);
+      expect(AppSpace.controlInset, 14);
       expect(AppSpace.lg, 16);
       expect(AppSpace.page, 18);
+      expect(AppSpace.lgPlus, 20);
+      expect(AppSpace.modal, 20);
       expect(AppSpace.xl, 24);
       expect(AppSpace.xxl, 32);
     });
@@ -24,7 +29,7 @@ void main() {
       );
       expect(AppSpace.pageAll, const EdgeInsets.all(18));
       expect(AppSpace.card, const EdgeInsets.all(16));
-      expect(AppSpace.sheet, const EdgeInsets.fromLTRB(18, 12, 18, 18));
+      expect(AppSpace.sheet, const EdgeInsets.fromLTRB(20, 12, 20, 18));
       expect(
         AppSpace.listItem,
         const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
@@ -37,11 +42,11 @@ void main() {
       expect(AppRadius.hairline, 2);
       expect(AppRadius.xs, 4);
       expect(AppRadius.sm, 12);
-      expect(AppRadius.control, 14);
+      expect(AppRadius.control, AppRadius.sm);
       expect(AppRadius.md, 20);
       expect(AppRadius.card, 28);
-      expect(AppRadius.dialog, 30);
-      expect(AppRadius.sheet, 34);
+      expect(AppRadius.dialog, AppRadius.card);
+      expect(AppRadius.sheet, AppRadius.card);
       expect(AppRadius.pill, 999);
     });
 
@@ -49,15 +54,15 @@ void main() {
       expect(AppBorderRadius.hairline, BorderRadius.circular(2));
       expect(AppBorderRadius.xs, BorderRadius.circular(4));
       expect(AppBorderRadius.sm, BorderRadius.circular(12));
-      expect(AppBorderRadius.control, BorderRadius.circular(14));
+      expect(AppBorderRadius.control, BorderRadius.circular(12));
       expect(AppBorderRadius.md, BorderRadius.circular(20));
       expect(AppBorderRadius.card, BorderRadius.circular(28));
-      expect(AppBorderRadius.dialog, BorderRadius.circular(30));
-      expect(AppBorderRadius.sheet, BorderRadius.circular(34));
+      expect(AppBorderRadius.dialog, BorderRadius.circular(28));
+      expect(AppBorderRadius.sheet, BorderRadius.circular(28));
       expect(AppBorderRadius.pill, BorderRadius.circular(999));
       expect(
         AppBorderRadius.sheetTop,
-        const BorderRadius.vertical(top: Radius.circular(34)),
+        const BorderRadius.vertical(top: Radius.circular(28)),
       );
     });
 

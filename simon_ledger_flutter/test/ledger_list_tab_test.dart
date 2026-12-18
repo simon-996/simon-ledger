@@ -14,6 +14,7 @@ import 'package:simon_ledger_flutter/core/network/token_store.dart';
 import 'package:simon_ledger_flutter/core/preferences/feature_tip_preference.dart';
 import 'package:simon_ledger_flutter/core/preferences/onboarding_preference.dart';
 import 'package:simon_ledger_flutter/features/ledgers/presentation/widgets/ledger_list_tab.dart';
+import 'package:simon_ledger_flutter/core/theme/app_surfaces.dart';
 
 void main() {
   testWidgets('ledger sync button shows progress and blocks repeated taps', (
@@ -573,10 +574,7 @@ void main() {
     final context = tester.element(
       find.byKey(const ValueKey('ledger-card-surface-apple-ledger')),
     );
-    expect(
-      border.top.color,
-      Theme.of(context).colorScheme.outlineVariant.withValues(alpha: 0.64),
-    );
+    expect(border.top.color, Theme.of(context).colorScheme.borderSubtle);
     expect(decoration.boxShadow, isNotEmpty);
   });
 

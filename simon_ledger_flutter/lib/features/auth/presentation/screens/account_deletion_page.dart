@@ -6,6 +6,7 @@ import '../../../../core/models/account_deletion.dart';
 import '../../../../core/network/friendly_error.dart';
 import '../../../../core/repositories/auth_repository.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/app_buttons.dart';
 import '../../../../core/widgets/app_components.dart';
 import '../../../../core/widgets/app_inputs.dart';
 import '../../../../core/widgets/app_glass.dart';
@@ -95,10 +96,7 @@ class _AccountDeletionPageState extends ConsumerState<AccountDeletionPage> {
                   icon: Icons.error_outline_rounded,
                   title: '预览加载失败',
                   message: _loadError!,
-                  action: FilledButton(
-                    onPressed: _load,
-                    child: const Text('重试'),
-                  ),
+                  action: AppButton.secondary(label: '重试', onPressed: _load),
                 )
               : _buildBody(context, colorScheme),
         ),
@@ -122,24 +120,19 @@ class _AccountDeletionPageState extends ConsumerState<AccountDeletionPage> {
         AppSpace.xxl,
       ),
       children: [
-        Container(
-          padding: AppSpace.card,
-          decoration: BoxDecoration(
-            color: colorScheme.errorContainer.withValues(alpha: 0.08),
-            borderRadius: AppBorderRadius.md,
-            border: Border.all(color: colorScheme.error.withValues(alpha: 0.2)),
-          ),
+        AppSectionCard(
+          color: colorScheme.dangerSoft,
+          borderColor: colorScheme.borderTint(colorScheme.error),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
                 '这是不可撤销的操作',
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  color: colorScheme.error,
-                  fontWeight: FontWeight.w600,
-                ),
+                style: Theme.of(
+                  context,
+                ).textTheme.titleMedium?.copyWith(color: colorScheme.error),
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: AppSpace.xsPlus),
               Text(
                 '账号 ${preview.account.isEmpty ? preview.nickname : preview.account} 将被永久删除。与你有关的独享账本会被清理；'
                 '共享账本会转交给指定成员或保留历史流水后移除你的成员身份。',
@@ -151,18 +144,13 @@ class _AccountDeletionPageState extends ConsumerState<AccountDeletionPage> {
             ],
           ),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: AppSpace.controlInset),
         _SummaryGrid(summary: preview.summary),
         if (preview.ownedLedgers.isNotEmpty ||
             preview.joinedLedgers.isNotEmpty) ...[
-          const SizedBox(height: 22),
-          Text(
-            '账本影响',
-            style: Theme.of(
-              context,
-            ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
-          ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpace.lgPlus),
+          Text('账本影响', style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: AppSpace.sm),
           for (final ledger in ownedTransfers) ...[
             _TransferCard(
               ledger: ledger,
@@ -170,7 +158,7 @@ class _AccountDeletionPageState extends ConsumerState<AccountDeletionPage> {
               onSelected: (uuid) =>
                   setState(() => _successors[ledger.uuid] = uuid),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: AppSpace.compactInset),
           ],
           for (final ledger in ownedDeletes) ...[
             _ImpactCard(
@@ -181,7 +169,7 @@ class _AccountDeletionPageState extends ConsumerState<AccountDeletionPage> {
               description:
                   '共 ${ledger.memberCount} 位成员、${ledger.transactionCount} 笔流水，独享账本会随账号一起删除。',
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: AppSpace.compactInset),
           ],
           for (final ledger in preview.joinedLedgers) ...[
             _ImpactCard(
@@ -192,17 +180,12 @@ class _AccountDeletionPageState extends ConsumerState<AccountDeletionPage> {
               description:
                   '你将被移除成员身份，${ledger.transactionCount} 笔历史流水仍保留，昵称会匿名为“已注销用户”。',
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: AppSpace.compactInset),
           ],
         ],
-        const SizedBox(height: 18),
-        Text(
-          '安全确认',
-          style: Theme.of(
-            context,
-          ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
-        ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpace.page),
+        Text('安全确认', style: Theme.of(context).textTheme.titleMedium),
+        const SizedBox(height: AppSpace.sm),
         AppTextField(
           key: const ValueKey('account-deletion-password'),
           controller: _passwordController,
@@ -212,7 +195,7 @@ class _AccountDeletionPageState extends ConsumerState<AccountDeletionPage> {
           obscureText: true,
           onChanged: (_) => setState(() {}),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpace.sm),
         CheckboxListTile(
           key: const ValueKey('account-deletion-confirm-check'),
           value: _confirmed,
@@ -221,12 +204,11 @@ class _AccountDeletionPageState extends ConsumerState<AccountDeletionPage> {
           controlAffinity: ListTileControlAffinity.leading,
           title: const Text('我已了解上述影响，确认永久注销账号'),
         ),
-        const SizedBox(height: 10),
-        FilledButton(
-          key: const ValueKey('account-deletion-submit'),
-          style: AppTheme.destructiveFilledButtonStyle(colorScheme),
+        const SizedBox(height: AppSpace.compactInset),
+        AppButton.destructive(
+          buttonKey: const ValueKey('account-deletion-submit'),
+          label: _submitting ? '注销中…' : '永久注销账号',
           onPressed: _canSubmit ? _deleteAccount : null,
-          child: Text(_submitting ? '注销中…' : '永久注销账号'),
         ),
       ],
     );
@@ -281,14 +263,7 @@ class _SummaryGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return Container(
-      padding: AppSpace.card,
-      decoration: BoxDecoration(
-        color: colorScheme.surface,
-        borderRadius: AppBorderRadius.md,
-        border: Border.all(color: colorScheme.outlineVariant),
-      ),
+    return AppSectionCard(
       child: Wrap(
         spacing: 22,
         runSpacing: 16,
@@ -317,13 +292,8 @@ class _SummaryItem extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            '$value',
-            style: Theme.of(
-              context,
-            ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600),
-          ),
-          const SizedBox(height: 2),
+          Text('$value', style: Theme.of(context).textTheme.titleLarge),
+          const SizedBox(height: AppSpace.xxs),
           Text(
             label,
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
@@ -350,30 +320,24 @@ class _TransferCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    return Container(
+    return AppSectionCard(
       key: ValueKey('account-deletion-transfer-${ledger.uuid}'),
-      padding: AppSpace.card,
-      decoration: BoxDecoration(
-        color: colorScheme.surface,
-        borderRadius: AppBorderRadius.md,
-        border: Border.all(color: colorScheme.outlineVariant),
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
               Icon(Icons.swap_horiz_rounded, color: colorScheme.primary),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpace.sm),
               Expanded(
                 child: Text(
                   '${ledger.name} · 需指定接手人',
-                  style: const TextStyle(fontWeight: FontWeight.w600),
+                  style: Theme.of(context).textTheme.titleSmall,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: AppSpace.xsPlus),
           Text(
             '你是群主，账本中有 ${ledger.transactionCount} 笔历史流水。'
             '注销前必须把群主转交给一位有效成员。',
@@ -382,7 +346,7 @@ class _TransferCard extends StatelessWidget {
               height: 1.4,
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpace.md),
           DropdownButtonFormField<String>(
             key: ValueKey('account-deletion-successor-${ledger.uuid}'),
             initialValue: selectedUuid,
@@ -427,28 +391,19 @@ class _ImpactCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return AppSectionCard(
       key: ValueKey('account-deletion-impact-${ledger.uuid}'),
-      padding: const EdgeInsets.all(AppSpace.controlInset),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        borderRadius: AppBorderRadius.control,
-        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
-      ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(icon, color: color),
-          const SizedBox(width: 10),
+          const SizedBox(width: AppSpace.compactInset),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  title,
-                  style: const TextStyle(fontWeight: FontWeight.w700),
-                ),
-                const SizedBox(height: 4),
+                Text(title, style: Theme.of(context).textTheme.titleSmall),
+                const SizedBox(height: AppSpace.xs),
                 Text(
                   description,
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(

@@ -159,7 +159,7 @@ class _ShareLedgerImageContent extends StatelessWidget {
                       letterSpacing: 0,
                     ),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: AppSpace.xs),
                   Text(
                     ledger.displayCode,
                     textAlign: TextAlign.center,
@@ -172,7 +172,7 @@ class _ShareLedgerImageContent extends StatelessWidget {
                   ),
                   if (filterSummary != null &&
                       filterSummary!.trim().isNotEmpty) ...[
-                    const SizedBox(height: 10),
+                    const SizedBox(height: AppSpace.compactInset),
                     Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 10,
@@ -194,7 +194,7 @@ class _ShareLedgerImageContent extends StatelessWidget {
                       ),
                     ),
                   ],
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpace.md),
                   Text(
                     '结余 ($displayCurrency)',
                     style: TextStyle(
@@ -204,7 +204,7 @@ class _ShareLedgerImageContent extends StatelessWidget {
                       letterSpacing: 0,
                     ),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: AppSpace.xs),
                   Text(
                     balance.toStringAsFixed(2),
                     style: TextStyle(
@@ -214,7 +214,7 @@ class _ShareLedgerImageContent extends StatelessWidget {
                       letterSpacing: 0,
                     ),
                   ),
-                  const SizedBox(height: 18),
+                  const SizedBox(height: AppSpace.page),
                   Row(
                     children: [
                       Expanded(
@@ -225,7 +225,7 @@ class _ShareLedgerImageContent extends StatelessWidget {
                           color: colors.income,
                         ),
                       ),
-                      const SizedBox(width: 10),
+                      const SizedBox(width: AppSpace.compactInset),
                       Expanded(
                         child: _ShareSummaryItem(
                           label: '总支出',
@@ -238,7 +238,7 @@ class _ShareLedgerImageContent extends StatelessWidget {
                   ),
                   if (rateSummary != null &&
                       rateSummary!.trim().isNotEmpty) ...[
-                    const SizedBox(height: 12),
+                    const SizedBox(height: AppSpace.md),
                     Text(
                       rateSummary!,
                       textAlign: TextAlign.center,
@@ -252,7 +252,7 @@ class _ShareLedgerImageContent extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.md),
             if (peopleInImage.isNotEmpty)
               _ShareCard(
                 padding: const EdgeInsets.all(12),
@@ -278,7 +278,7 @@ class _ShareLedgerImageContent extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(p.avatar, style: const TextStyle(fontSize: 21)),
-                          const SizedBox(height: 5),
+                          const SizedBox(height: AppSpace.xs),
                           Text(
                             p.name,
                             overflow: TextOverflow.ellipsis,
@@ -288,7 +288,7 @@ class _ShareLedgerImageContent extends StatelessWidget {
                               fontWeight: FontWeight.w700,
                             ),
                           ),
-                          const SizedBox(height: 3),
+                          const SizedBox(height: AppSpace.xs),
                           Text(
                             formatMoney(
                               displayCurrency,
@@ -308,7 +308,7 @@ class _ShareLedgerImageContent extends StatelessWidget {
                 ),
               ),
             if (settlements.isNotEmpty) ...[
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpace.md),
               _ShareSettlementCard(
                 settlements: settlements,
                 personMap: personMap,
@@ -318,15 +318,15 @@ class _ShareLedgerImageContent extends StatelessWidget {
             ],
           ],
           if (includeTransactions) ...[
-            const SizedBox(height: 14),
+            const SizedBox(height: AppSpace.controlInset),
             _ShareTransactionsCard(
               transactions: transactions,
               personMap: personMap,
             ),
           ],
-          const SizedBox(height: 22),
+          const SizedBox(height: AppSpace.lgPlus),
           _ShareFooter(pageIndex: pageIndex, totalPages: totalPages),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpace.sm),
         ],
       ),
     );
@@ -405,7 +405,7 @@ class _ShareSettlementCard extends StatelessWidget {
           Row(
             children: [
               Icon(Icons.swap_horiz_rounded, size: 18, color: colors.info),
-              const SizedBox(width: 6),
+              const SizedBox(width: AppSpace.xsPlus),
               Text(
                 '代付结算 · ${minimum ? '最少转账' : '按代付明细'}',
                 style: TextStyle(
@@ -425,7 +425,7 @@ class _ShareSettlementCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpace.sm),
           ...settlements.map((settlement) {
             final from = personOrFallback(personMap, settlement.fromPersonUuid);
             final to = personOrFallback(personMap, settlement.toPersonUuid);
@@ -445,7 +445,7 @@ class _ShareSettlementCard extends StatelessWidget {
                       ),
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: AppSpace.sm),
                   Text(
                     formatMoney(currency, settlement.amount),
                     style: TextStyle(
@@ -543,7 +543,7 @@ class _ShareTransactionsCard extends StatelessWidget {
                                   ),
                                 ),
                                 if (t.isRecordOnly) ...[
-                                  const SizedBox(width: 6),
+                                  const SizedBox(width: AppSpace.xsPlus),
                                   Text(
                                     '纯记账',
                                     style: TextStyle(
@@ -556,7 +556,7 @@ class _ShareTransactionsCard extends StatelessWidget {
                                   ),
                                 ],
                                 if (peopleAvatars.isNotEmpty) ...[
-                                  const SizedBox(width: 8),
+                                  const SizedBox(width: AppSpace.sm),
                                   Expanded(
                                     child: Text(
                                       peopleAvatars,
@@ -570,7 +570,7 @@ class _ShareTransactionsCard extends StatelessWidget {
                                 ],
                               ],
                             ),
-                            const SizedBox(height: 4),
+                            const SizedBox(height: AppSpace.xs),
                             Text(
                               dateStr,
                               style: TextStyle(
@@ -579,7 +579,7 @@ class _ShareTransactionsCard extends StatelessWidget {
                               ),
                             ),
                             if (t.note.isNotEmpty) ...[
-                              const SizedBox(height: 3),
+                              const SizedBox(height: AppSpace.xs),
                               Text(
                                 t.note,
                                 maxLines: 2,
@@ -593,7 +593,7 @@ class _ShareTransactionsCard extends StatelessWidget {
                           ],
                         ),
                       ),
-                      const SizedBox(width: 12),
+                      const SizedBox(width: AppSpace.md),
                       ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 112),
                         child: FittedBox(
@@ -650,7 +650,7 @@ class _ShareSummaryItem extends StatelessWidget {
               fontWeight: FontWeight.w800,
             ),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: AppSpace.xs),
           FittedBox(
             fit: BoxFit.scaleDown,
             child: Text(

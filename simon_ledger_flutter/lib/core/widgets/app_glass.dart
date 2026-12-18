@@ -91,8 +91,40 @@ class _AmbientBackdropPainter extends CustomPainter {
       oldDelegate.dark != dark;
 }
 
+/// Glass intensity tier. [clear] is the iOS 26-style lighter capsule used by
+/// floating navigation; [regular] is the default for transient overlays.
+enum AppGlassVariant { regular, clear }
+
+/// Host-supplied accessibility override for Reduce Transparency.
+///
+/// Flutter exposes high contrast directly through `MediaQuery` but not the
+/// iOS "Reduce Transparency" switch. Native shells can wrap the app with this
+/// scope and forward `UIAccessibility.isReduceTransparencyEnabled`; tests can
+/// inject it to verify the opaque fallback.
+class AppGlassAccessibility extends InheritedWidget {
+  const AppGlassAccessibility({
+    super.key,
+    required this.reduceTransparency,
+    required super.child,
+  });
+
+  final bool reduceTransparency;
+
+  static bool reduceTransparencyOf(BuildContext context) =>
+      context
+          .dependOnInheritedWidgetOfExactType<AppGlassAccessibility>()
+          ?.reduceTransparency ??
+      false;
+
+  @override
+  bool updateShouldNotify(AppGlassAccessibility oldWidget) =>
+      oldWidget.reduceTransparency != reduceTransparency;
+}
+
 /// Frosted glass surface with a hairline specular edge. Use it sparingly:
-/// navigation, notices and bottom sheets. Normal content cards stay opaque.
+/// navigation, transient overlays and AI masking. Normal content cards stay
+/// opaque. When Reduce Transparency / high contrast is active it degrades to
+/// a solid surface without mounting a [BackdropFilter].
 class AppGlassSurface extends StatelessWidget {
   const AppGlassSurface({
     super.key,
@@ -100,13 +132,17 @@ class AppGlassSurface extends StatelessWidget {
     this.padding = const EdgeInsets.all(16),
     this.margin = EdgeInsets.zero,
     this.borderRadius = 28,
-    this.blurSigma = 24,
+    this.blurSigma = AppGlassSurface.maxBlurSigma,
     this.enableBlur = false,
+    this.variant = AppGlassVariant.regular,
     this.tint,
     this.borderColor,
     this.showHighlight = true,
     this.shadow = true,
   });
+
+  /// Performance red line: effective blur sigma never exceeds 10.
+  static const double maxBlurSigma = 10;
 
   final Widget child;
   final EdgeInsetsGeometry padding;
@@ -114,6 +150,7 @@ class AppGlassSurface extends StatelessWidget {
   final double borderRadius;
   final double blurSigma;
   final bool enableBlur;
+  final AppGlassVariant variant;
   final Color? tint;
   final Color? borderColor;
   final bool showHighlight;
@@ -125,9 +162,12 @@ class AppGlassSurface extends StatelessWidget {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final baseTint = tint ?? (dark ? AppPalette.darkSurface : Colors.white);
     final highContrast = MediaQuery.highContrastOf(context);
+    final reduceTransparency =
+        highContrast || AppGlassAccessibility.reduceTransparencyOf(context);
     final isRouteCurrent = ModalRoute.isCurrentOf(context) ?? true;
     final shouldBlur =
-        enableBlur && isRouteCurrent && !highContrast && blurSigma > 0;
+        enableBlur && isRouteCurrent && !reduceTransparency && blurSigma > 0;
+    final clear = variant == AppGlassVariant.clear;
     final boxShadow = shadow
         ? [
             BoxShadow(
@@ -147,6 +187,7 @@ class AppGlassSurface extends StatelessWidget {
             : Colors.white.withValues(alpha: 0.92));
 
     if (!shouldBlur) {
+      final solid = AppGlassAccessibility.reduceTransparencyOf(context);
       return Container(
         margin: margin,
         padding: padding,
@@ -157,10 +198,14 @@ class AppGlassSurface extends StatelessWidget {
             end: Alignment.bottomRight,
             colors: [
               baseTint.withValues(
-                alpha: highContrast ? 0.96 : (dark ? 0.90 : 0.92),
+                alpha: solid
+                    ? 1.0
+                    : (highContrast ? 0.96 : (dark ? 0.90 : 0.92)),
               ),
               baseTint.withValues(
-                alpha: highContrast ? 0.96 : (dark ? 0.82 : 0.84),
+                alpha: solid
+                    ? 1.0
+                    : (highContrast ? 0.96 : (dark ? 0.82 : 0.84)),
               ),
             ],
           ),
@@ -173,7 +218,7 @@ class AppGlassSurface extends StatelessWidget {
       );
     }
 
-    final effectiveSigma = math.min(blurSigma, 10.0);
+    final effectiveSigma = math.min(blurSigma, AppGlassSurface.maxBlurSigma);
     return Container(
       margin: margin,
       decoration: BoxDecoration(borderRadius: radius, boxShadow: boxShadow),
@@ -189,10 +234,15 @@ class AppGlassSurface extends StatelessWidget {
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [
-                  baseTint.withValues(alpha: dark ? 0.62 : 0.68),
-                  baseTint.withValues(alpha: dark ? 0.42 : 0.48),
-                ],
+                colors: clear
+                    ? [
+                        baseTint.withValues(alpha: dark ? 0.44 : 0.50),
+                        baseTint.withValues(alpha: dark ? 0.26 : 0.30),
+                      ]
+                    : [
+                        baseTint.withValues(alpha: dark ? 0.62 : 0.68),
+                        baseTint.withValues(alpha: dark ? 0.42 : 0.48),
+                      ],
               ),
               borderRadius: radius,
               border: showHighlight || borderColor != null
@@ -289,10 +339,10 @@ class AppLiquidLens extends StatelessWidget {
         border: Border.all(
           color: selected
               ? (dark
-                  ? colorScheme.primary.withValues(alpha: 0.62)
-                  : Colors.white.withValues(alpha: 0.96))
+                    ? colorScheme.primary.withValues(alpha: 0.62)
+                    : Colors.white.withValues(alpha: 0.96))
               : (dark ? AppPalette.darkCardBorder : AppPalette.cardBorder)
-                  .withValues(alpha: 0.72),
+                    .withValues(alpha: 0.72),
           width: selected ? 1.2 : 0.8,
         ),
         boxShadow: selected
@@ -304,8 +354,9 @@ class AppLiquidLens extends StatelessWidget {
                   offset: const Offset(0, 6),
                 ),
                 BoxShadow(
-                  color: (dark ? Colors.black : AppPalette.content)
-                      .withValues(alpha: dark ? 0.18 : 0.06),
+                  color: (dark ? Colors.black : AppPalette.content).withValues(
+                    alpha: dark ? 0.18 : 0.06,
+                  ),
                   blurRadius: 10,
                   spreadRadius: -4,
                   offset: const Offset(0, 2),
@@ -399,7 +450,7 @@ class AppGlassIconButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     return AppGlassSurface(
-      borderRadius: 999,
+      borderRadius: AppRadius.pill,
       padding: EdgeInsets.zero,
       blurSigma: 18,
       shadow: false,

@@ -115,7 +115,7 @@ Future<void> _useAllRemote(
 ) async {
   final confirmed = await showDialog<bool>(
     context: context,
-    builder: (dialogContext) => AlertDialog(
+    builder: (dialogContext) => AppAlertDialog(
       title: const Text('全部以多端为准？'),
       content: Text('将把 ${records.length} 项待核对数据全部采用多端版本，本机版本会被覆盖。'),
       actions: [
@@ -194,7 +194,7 @@ class ConflictCenterContent extends StatelessWidget {
           ),
         ),
         if (accountRecords.isNotEmpty) ...[
-          const SizedBox(height: 18),
+          const SizedBox(height: AppSpace.page),
           _ConflictGroupCard(
             title: '账户资料',
             records: accountRecords,
@@ -202,7 +202,7 @@ class ConflictCenterContent extends StatelessWidget {
           ),
         ],
         for (final entry in ledgerGroups.entries) ...[
-          const SizedBox(height: 18),
+          const SizedBox(height: AppSpace.page),
           _ConflictGroupCard(
             title: entry.key == _ungroupedLedgerKey
                 ? '其他数据'
@@ -239,23 +239,21 @@ class _ConflictGroupCard extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.fromLTRB(
                 AppSpace.lg,
-                AppSpace.lg - AppSpace.hairline,
+                AppSpace.md,
                 AppSpace.lg,
-                AppSpace.md - AppSpace.hairline,
+                AppSpace.md,
               ),
               child: Row(
                 children: [
                   Expanded(
                     child: Text(
                       title,
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
+                      style: Theme.of(context).textTheme.titleMedium,
                     ),
                   ),
                   Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpace.sm + AppSpace.hairline,
+                      horizontal: AppSpace.sm,
                       vertical: AppSpace.xs,
                     ),
                     decoration: BoxDecoration(
@@ -266,7 +264,6 @@ class _ConflictGroupCard extends StatelessWidget {
                       '${records.length} 项',
                       style: Theme.of(context).textTheme.labelSmall?.copyWith(
                         color: colorScheme.onSurfaceVariant,
-                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ),
@@ -282,11 +279,7 @@ class _ConflictGroupCard extends StatelessWidget {
                     : () => onRecordTap!(records[index]),
               ),
               if (index < records.length - 1)
-                Divider(
-                  height: 1,
-                  indent: 58,
-                  color: colorScheme.outlineVariant.withValues(alpha: 0.64),
-                ),
+                Divider(height: 1, indent: 58, color: colorScheme.borderSubtle),
             ],
           ],
         ),
@@ -316,7 +309,7 @@ class _ConflictRecordTile extends StatelessWidget {
           width: 38,
           height: 38,
           decoration: BoxDecoration(
-            color: colorScheme.tertiaryContainer.withValues(alpha: 0.5),
+            color: colorScheme.warningSoft,
             borderRadius: AppBorderRadius.sm,
           ),
           child: Icon(
@@ -329,9 +322,7 @@ class _ConflictRecordTile extends StatelessWidget {
           _recordTitle(record),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: Theme.of(
-            context,
-          ).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w700),
+          style: Theme.of(context).textTheme.bodyLarge,
         ),
         subtitle: Text(
           '${_operationLabel(record.operation)} · ${_detectedAtLabel(record.detectedAt)}',
@@ -347,13 +338,12 @@ class _ConflictRecordTile extends StatelessWidget {
                 color: record.state == ConflictState.failed
                     ? colorScheme.error
                     : colorScheme.onSurfaceVariant,
-                fontWeight: FontWeight.w700,
               ),
             ),
-            const SizedBox(width: 2),
+            const SizedBox(width: AppSpace.xxs),
             Icon(
               Icons.chevron_right_rounded,
-              color: colorScheme.onSurfaceVariant.withValues(alpha: 0.54),
+              color: colorScheme.onSurfaceVariant,
             ),
           ],
         ),

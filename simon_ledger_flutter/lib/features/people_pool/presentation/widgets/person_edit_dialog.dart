@@ -1,8 +1,10 @@
+import '../../../../core/widgets/app_selection.dart';
 import 'package:flutter/material.dart';
 import 'package:simon_ledger_flutter/core/theme/app_tokens.dart';
 
 import '../../../../core/config/avatar_config.dart';
 import '../../../../core/models/person.dart';
+import '../../../../core/widgets/app_buttons.dart';
 import '../../../../core/widgets/app_inputs.dart';
 
 class PersonEditDialog extends StatefulWidget {
@@ -43,9 +45,9 @@ class _PersonEditDialogState extends State<PersonEditDialog> {
       // Dialog already lifts itself by MediaQuery.viewInsets; adding the
       // keyboard height again would collapse the scrollable body to zero.
       insetPadding: const EdgeInsets.fromLTRB(
-        AppSpace.xl - AppSpace.xs,
+        AppSpace.modal,
         AppSpace.xl,
-        AppSpace.xl - AppSpace.xs,
+        AppSpace.modal,
         AppSpace.xl,
       ),
       clipBehavior: Clip.antiAlias,
@@ -60,7 +62,7 @@ class _PersonEditDialogState extends State<PersonEditDialog> {
             Padding(
               padding: const EdgeInsets.fromLTRB(
                 AppSpace.xl,
-                AppSpace.xl - AppSpace.xxs,
+                AppSpace.modal,
                 AppSpace.lg,
                 AppSpace.compactInset,
               ),
@@ -69,9 +71,7 @@ class _PersonEditDialogState extends State<PersonEditDialog> {
                   Expanded(
                     child: Text(
                       widget.person == null ? '新增人员' : '编辑人员',
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
+                      style: Theme.of(context).textTheme.titleLarge,
                     ),
                   ),
                   IconButton(
@@ -101,19 +101,17 @@ class _PersonEditDialogState extends State<PersonEditDialog> {
                         height: 76,
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
-                          color: colorScheme.primary.withValues(alpha: 0.1),
+                          color: colorScheme.soft(colorScheme.primary),
                           shape: BoxShape.circle,
                         ),
                         child: Text(
                           _selectedAvatar,
-                          style: const TextStyle(
-                            fontSize: AppAvatarSize.lg,
-                            height: 1,
-                          ),
+                          style: Theme.of(context).textTheme.titleMedium
+                              ?.copyWith(fontSize: AppAvatarSize.lg, height: 1),
                         ),
                       ),
                     ),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: AppSpace.controlInset),
                     AppTextField(
                       controller: _nameController,
                       label: '人员名称',
@@ -122,37 +120,21 @@ class _PersonEditDialogState extends State<PersonEditDialog> {
                       autofocus: widget.person == null,
                       onChanged: (_) => setState(() {}),
                     ),
-                    const SizedBox(height: 16),
-                    Text(
-                      '选择头像',
-                      style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: AppSpace.lg),
+                    Text('选择头像', style: Theme.of(context).textTheme.labelLarge),
+                    const SizedBox(height: AppSpace.compactInset),
                     Wrap(
                       spacing: 8,
                       runSpacing: 8,
                       children: AvatarConfig.avatars.map((avatar) {
-                        return ChoiceChip(
-                          label: SizedBox(
-                            width: 30,
-                            height: 30,
-                            child: Center(
-                              child: Text(
-                                avatar,
-                                style: const TextStyle(
-                                  fontSize: AppAvatarSize.md,
-                                  height: 1,
-                                ),
-                              ),
-                            ),
-                          ),
-                          showCheckmark: false,
-                          side: BorderSide.none,
+                        return AppSelectionChip(
+                          label: avatar,
+                          compact: true,
+                          borderRadius: AppBorderRadius.md,
                           selected: avatar == _selectedAvatar,
-                          onSelected: (_) =>
-                              setState(() => _selectedAvatar = avatar),
+                          textStyle: Theme.of(context).textTheme.titleLarge
+                              ?.copyWith(fontSize: AppAvatarSize.md, height: 1),
+                          onTap: () => setState(() => _selectedAvatar = avatar),
                         );
                       }).toList(),
                     ),
@@ -160,29 +142,29 @@ class _PersonEditDialogState extends State<PersonEditDialog> {
                 ),
               ),
             ),
-            Divider(
-              height: 1,
-              color: colorScheme.outlineVariant.withValues(alpha: 0.6),
-            ),
+            Divider(height: 1, color: colorScheme.borderSubtle),
             Padding(
               key: const ValueKey('person-dialog-actions'),
               padding: const EdgeInsets.fromLTRB(
-                AppSpace.xl - AppSpace.xs,
+                AppSpace.modal,
                 AppSpace.md,
-                AppSpace.xl - AppSpace.xs,
+                AppSpace.modal,
                 AppSpace.lg,
               ),
               child: Row(
                 children: [
                   Expanded(
-                    child: TextButton(
+                    child: AppButton.text(
+                      label: '取消',
                       onPressed: () => Navigator.of(context).pop(),
-                      child: const Text('取消'),
+                      expand: true,
                     ),
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: AppSpace.compactInset),
                   Expanded(
-                    child: FilledButton(
+                    child: AppButton.primary(
+                      label: '保存',
+                      expand: true,
                       onPressed: canSubmit
                           ? () {
                               final name = _nameController.text.trim();
@@ -203,7 +185,6 @@ class _PersonEditDialogState extends State<PersonEditDialog> {
                               }
                             }
                           : null,
-                      child: const Text('保存'),
                     ),
                   ),
                 ],

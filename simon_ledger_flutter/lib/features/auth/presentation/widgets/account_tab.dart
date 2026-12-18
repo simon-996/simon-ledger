@@ -15,7 +15,9 @@ import '../../../../core/services/sync_overview_service.dart';
 import '../../../../core/services/invite_link_service.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/app_components.dart';
+import '../../../../core/widgets/app_sheets.dart';
 import '../../../../core/widgets/app_inputs.dart';
+import '../../../../core/widgets/app_selection.dart';
 import '../../../../core/widgets/app_floating_tab_bar.dart';
 import '../../../conflicts/presentation/screens/conflict_center_page.dart';
 import '../../../ledgers/presentation/providers/ledger_provider.dart';
@@ -98,18 +100,18 @@ class _SignedInPanel extends ConsumerWidget {
           account: account,
           syncingProfile: syncingProfile,
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpace.lg),
         const _AppearanceSettingsCard(),
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpace.lg),
         const LedgerBackupCard(),
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpace.lg),
         const _SyncCenterCard(),
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpace.lg),
         const _JoinInviteCard(),
         const _CloudImportCard(),
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpace.lg),
         const _AccountSecurityCard(),
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpace.lg),
         const _AccountActionsSection(),
       ],
     );
@@ -128,32 +130,22 @@ class _AppearanceSettingsCard extends ConsumerWidget {
       ThemeMode.system => '跟随系统',
     };
     final colorScheme = Theme.of(context).colorScheme;
-    return Container(
+    return AppSectionCard(
       key: const ValueKey('account-appearance-card'),
-      decoration: BoxDecoration(
-        color: colorScheme.surface,
-        borderRadius: AppBorderRadius.md,
-        border: Border.all(color: colorScheme.outlineVariant),
-      ),
-      child: Material(
-        color: AppPalette.transparent,
-        child: ListTile(
-          key: const ValueKey('account-appearance-entry'),
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: AppSpace.lg,
-            vertical: AppSpace.sm - AppSpace.xxs,
-          ),
-          leading: Icon(Icons.contrast_rounded, color: colorScheme.primary),
-          title: const Text(
-            '外观设置',
-            style: TextStyle(fontWeight: FontWeight.w600),
-          ),
-          subtitle: Text('深色模式 · 当前$label'),
-          trailing: const Icon(Icons.chevron_right_rounded),
-          onTap: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              builder: (context) => const AppearanceSettingsPage(),
-            ),
+      padding: EdgeInsets.zero,
+      child: ListTile(
+        key: const ValueKey('account-appearance-entry'),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: AppSpace.lg,
+          vertical: AppSpace.xsPlus,
+        ),
+        leading: Icon(Icons.contrast_rounded, color: colorScheme.primary),
+        title: Text('外观设置', style: Theme.of(context).textTheme.titleMedium),
+        subtitle: Text('深色模式 · 当前$label'),
+        trailing: const Icon(Icons.chevron_right_rounded),
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (context) => const AppearanceSettingsPage(),
           ),
         ),
       ),
@@ -167,31 +159,21 @@ class _AccountSecurityCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    return Container(
-      decoration: BoxDecoration(
-        color: colorScheme.surface,
-        borderRadius: AppBorderRadius.md,
-        border: Border.all(color: colorScheme.outlineVariant),
-      ),
-      child: Material(
-        color: AppPalette.transparent,
-        child: ListTile(
-          key: const ValueKey('account-security-entry'),
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: AppSpace.lg,
-            vertical: AppSpace.sm - AppSpace.xxs,
-          ),
-          leading: Icon(Icons.shield_outlined, color: colorScheme.primary),
-          title: const Text(
-            '账号与安全',
-            style: TextStyle(fontWeight: FontWeight.w600),
-          ),
-          subtitle: const Text('修改密码、注销账号'),
-          trailing: const Icon(Icons.chevron_right_rounded),
-          onTap: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              builder: (context) => const AccountSecurityPage(),
-            ),
+    return AppSectionCard(
+      padding: EdgeInsets.zero,
+      child: ListTile(
+        key: const ValueKey('account-security-entry'),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: AppSpace.lg,
+          vertical: AppSpace.xsPlus,
+        ),
+        leading: Icon(Icons.shield_outlined, color: colorScheme.primary),
+        title: Text('账号与安全', style: Theme.of(context).textTheme.titleMedium),
+        subtitle: const Text('修改密码、注销账号'),
+        trailing: const Icon(Icons.chevron_right_rounded),
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (context) => const AccountSecurityPage(),
           ),
         ),
       ),
@@ -216,7 +198,7 @@ class _AccountActionsSection extends ConsumerWidget {
   Future<void> _confirmLogout(BuildContext context, WidgetRef ref) async {
     final pendingCount =
         ref.read(syncOverviewProvider).value?.pendingCount ?? 0;
-    final confirmed = await showModalBottomSheet<bool>(
+    final confirmed = await showAppSheet<bool>(
       context: context,
       showDragHandle: true,
       builder: (context) => _LogoutConfirmSheet(pendingCount: pendingCount),
@@ -246,87 +228,74 @@ class _LogoutConfirmSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
 
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpace.xl - AppSpace.xs,
-          0,
-          AppSpace.xl - AppSpace.xs,
-          AppSpace.xl - AppSpace.xs,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              '退出登录？',
-              style: Theme.of(
-                context,
-              ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+    return AppSheetScaffold(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('退出登录？', style: Theme.of(context).textTheme.titleLarge),
+          const SizedBox(height: AppSpace.sm),
+          Text(
+            '本机数据会保留。',
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: colorScheme.onSurfaceVariant,
             ),
-            const SizedBox(height: 8),
-            Text(
-              '本机数据会保留。',
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: colorScheme.onSurfaceVariant,
-              ),
-            ),
-            if (pendingCount > 0) ...[
-              const SizedBox(height: 12),
-              Container(
-                key: const ValueKey('logout-pending-warning'),
-                padding: const EdgeInsets.all(AppSpace.md),
-                decoration: BoxDecoration(
-                  color: colorScheme.errorContainer.withValues(alpha: 0.28),
-                  borderRadius: AppBorderRadius.control,
-                  border: Border.all(
-                    color: colorScheme.error.withValues(alpha: 0.28),
-                  ),
+          ),
+          if (pendingCount > 0) ...[
+            const SizedBox(height: AppSpace.md),
+            Container(
+              key: const ValueKey('logout-pending-warning'),
+              padding: const EdgeInsets.all(AppSpace.md),
+              decoration: BoxDecoration(
+                color: colorScheme.dangerSoft,
+                borderRadius: AppBorderRadius.control,
+                border: Border.all(
+                  color: colorScheme.borderTint(colorScheme.error),
                 ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(
-                      Icons.sync_problem_rounded,
-                      size: 18,
-                      color: colorScheme.error,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        '还有 $pendingCount 项数据未同步。退出后需重新登录并联网才能继续上传。',
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: colorScheme.onErrorContainer,
-                        ),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    Icons.sync_problem_rounded,
+                    size: 18,
+                    color: colorScheme.error,
+                  ),
+                  const SizedBox(width: AppSpace.sm),
+                  Expanded(
+                    child: Text(
+                      '还有 $pendingCount 项数据未同步。退出后需重新登录并联网才能继续上传。',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: colorScheme.onErrorContainer,
                       ),
                     ),
-                  ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+          const SizedBox(height: AppSpace.page),
+          Row(
+            children: [
+              Expanded(
+                child: AppButton.secondary(
+                  onPressed: () => Navigator.pop(context, false),
+                  label: '取消',
+                  expand: true,
+                ),
+              ),
+              const SizedBox(width: AppSpace.compactInset),
+              Expanded(
+                child: AppButton.destructive(
+                  onPressed: () => Navigator.pop(context, true),
+                  icon: Icons.logout_rounded,
+                  label: '退出登录',
+                  expand: true,
                 ),
               ),
             ],
-            const SizedBox(height: 18),
-            Row(
-              children: [
-                Expanded(
-                  child: AppButton.secondary(
-                    onPressed: () => Navigator.pop(context, false),
-                    label: '取消',
-                    expand: true,
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: AppButton.destructive(
-                    onPressed: () => Navigator.pop(context, true),
-                    icon: Icons.logout_rounded,
-                    label: '退出登录',
-                    expand: true,
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -449,10 +418,9 @@ class AccountSyncCenterContent extends StatelessWidget {
         ? Theme.of(
             context,
           ).textTheme.bodyMedium?.copyWith(color: colorScheme.onSurfaceVariant)
-        : Theme.of(context).textTheme.labelSmall?.copyWith(
-            color: colorScheme.onSurfaceVariant,
-            fontWeight: FontWeight.w500,
-          );
+        : Theme.of(
+            context,
+          ).textTheme.labelSmall?.copyWith(color: colorScheme.onSurfaceVariant);
     final statusColor = hasFailures
         ? colorScheme.error
         : hasPending
@@ -473,16 +441,14 @@ class AccountSyncCenterContent extends StatelessWidget {
             title: '同步中心',
             leading: Icon(statusIcon, color: statusColor, size: AppIconSize.md),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpace.md),
           Container(
             key: const ValueKey('sync-center-status-panel'),
             padding: const EdgeInsets.all(AppSpace.controlInset),
             decoration: BoxDecoration(
-              color: colorScheme.surfaceContainerLow.withValues(alpha: 0.58),
+              color: colorScheme.surfaceSubtle,
               borderRadius: AppBorderRadius.md,
-              border: Border.all(
-                color: colorScheme.outlineVariant.withValues(alpha: 0.52),
-              ),
+              border: Border.all(color: colorScheme.borderSubtle),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -494,27 +460,25 @@ class AccountSyncCenterContent extends StatelessWidget {
                       width: 42,
                       height: 42,
                       decoration: BoxDecoration(
-                        color: statusColor.withValues(alpha: 0.1),
+                        color: colorScheme.soft(statusColor),
                         borderRadius: AppBorderRadius.control,
                       ),
                       child: Icon(statusIcon, color: statusColor, size: 22),
                     ),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: AppSpace.md),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(statusText, style: statusStyle),
-                          const SizedBox(height: 5),
+                          const SizedBox(height: AppSpace.xs),
                           Text(
                             _lastSyncText(overview.lastSuccessfulSyncAt),
                             style: Theme.of(context).textTheme.bodySmall
                                 ?.copyWith(
                                   color: hasPending || hasFailures
                                       ? colorScheme.onSurfaceVariant
-                                      : colorScheme.onSurfaceVariant.withValues(
-                                          alpha: 0.52,
-                                        ),
+                                      : colorScheme.onSurfaceVariant,
                                 ),
                           ),
                         ],
@@ -522,7 +486,7 @@ class AccountSyncCenterContent extends StatelessWidget {
                     ),
                   ],
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpace.md),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
@@ -546,7 +510,7 @@ class AccountSyncCenterContent extends StatelessWidget {
                   ],
                 ),
                 if (overview.conflictCount > 0) ...[
-                  const SizedBox(height: 10),
+                  const SizedBox(height: AppSpace.compactInset),
                   _ConflictCenterAction(
                     key: const ValueKey('sync-center-conflict-entry'),
                     count: overview.conflictCount,
@@ -554,24 +518,25 @@ class AccountSyncCenterContent extends StatelessWidget {
                   ),
                 ],
                 if (overview.failures.isNotEmpty) ...[
-                  const SizedBox(height: 8),
+                  const SizedBox(height: AppSpace.sm),
                   Align(
                     alignment: Alignment.centerLeft,
-                    child: TextButton.icon(
+                    child: AppButton.text(
+                      label: '失败详情',
+                      icon: Icons.error_outline_rounded,
                       onPressed: syncing
                           ? null
                           : () => _showSyncFailures(context, overview.failures),
-                      icon: const Icon(Icons.error_outline_rounded),
-                      label: const Text('失败详情'),
                     ),
                   ),
                 ],
                 if (hasPending) ...[
-                  const SizedBox(height: 12),
-                  FilledButton.icon(
+                  const SizedBox(height: AppSpace.md),
+                  AppButton.primary(
+                    label: syncing ? '同步中' : '同步',
+                    icon: Icons.sync_rounded,
                     onPressed: syncing ? null : onSync,
-                    icon: const Icon(Icons.sync_rounded),
-                    label: Text(syncing ? '同步中' : '同步'),
+                    expand: true,
                   ),
                 ],
               ],
@@ -596,29 +561,24 @@ class AccountSyncCenterContent extends StatelessWidget {
     BuildContext context,
     List<SyncFailureItem> failures,
   ) {
-    return showModalBottomSheet<void>(
+    return showAppSheet<void>(
       context: context,
       showDragHandle: true,
       builder: (context) {
-        return SafeArea(
+        return AppSheetScaffold(
           child: ListView(
             shrinkWrap: true,
-            padding: const EdgeInsets.fromLTRB(
-              AppSpace.lg,
-              0,
-              AppSpace.lg,
-              AppSpace.xl - AppSpace.xs,
-            ),
+            padding: EdgeInsets.zero,
             children: [
               Text('同步失败详情', style: Theme.of(context).textTheme.titleLarge),
-              const SizedBox(height: 4),
+              const SizedBox(height: AppSpace.xs),
               Text(
                 '数据仍保存在本机，联网后可以再次同步。',
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpace.md),
               for (final failure in failures)
                 ListTile(
                   contentPadding: EdgeInsets.zero,
@@ -657,7 +617,7 @@ class _ConflictCenterAction extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final radius = AppBorderRadius.control;
     return Material(
-      color: colorScheme.tertiaryContainer.withValues(alpha: 0.42),
+      color: colorScheme.warningSoft,
       borderRadius: radius,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -675,13 +635,12 @@ class _ConflictCenterAction extends StatelessWidget {
                 size: 20,
                 color: colorScheme.onTertiaryContainer,
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: AppSpace.compactInset),
               Expanded(
                 child: Text(
                   '待核对 $count 条',
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: colorScheme.onTertiaryContainer,
-                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
@@ -689,7 +648,6 @@ class _ConflictCenterAction extends StatelessWidget {
                 '处理',
                 style: Theme.of(context).textTheme.labelMedium?.copyWith(
                   color: colorScheme.onTertiaryContainer,
-                  fontWeight: FontWeight.w600,
                 ),
               ),
               Icon(
@@ -717,20 +675,16 @@ class _SyncCountChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpace.compactInset,
-        vertical: AppSpace.sm - AppSpace.xxs,
+        vertical: AppSpace.xsPlus,
       ),
       decoration: BoxDecoration(
-        color: colorScheme.surface.withValues(alpha: 0.58),
+        color: colorScheme.surfaceCard,
         borderRadius: AppBorderRadius.pill,
-        border: Border.all(
-          color: colorScheme.outlineVariant.withValues(alpha: 0.62),
-        ),
+        border: Border.all(color: colorScheme.borderSubtle),
       ),
       child: Text(
         '$label $count',
-        style: Theme.of(
-          context,
-        ).textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w600),
+        style: Theme.of(context).textTheme.labelMedium,
       ),
     );
   }
@@ -781,7 +735,7 @@ class _AccountLoadingOverlay extends StatelessWidget {
               child: loading
                   ? ColoredBox(
                       key: ValueKey(message),
-                      color: colorScheme.surface.withValues(alpha: 0.5),
+                      color: colorScheme.surfaceCard,
                       child: Center(
                         child: Semantics(
                           liveRegion: true,
@@ -791,15 +745,13 @@ class _AccountLoadingOverlay extends StatelessWidget {
                               color: colorScheme.surfaceContainerLowest,
                               borderRadius: AppBorderRadius.pill,
                               border: Border.all(
-                                color: colorScheme.primary.withValues(
-                                  alpha: 0.2,
+                                color: colorScheme.borderTint(
+                                  colorScheme.primary,
                                 ),
                               ),
                               boxShadow: [
                                 BoxShadow(
-                                  color: colorScheme.shadow.withValues(
-                                    alpha: 0.08,
-                                  ),
+                                  color: colorScheme.shadowSoft,
                                   blurRadius: 16,
                                   offset: const Offset(0, 6),
                                 ),
@@ -808,20 +760,20 @@ class _AccountLoadingOverlay extends StatelessWidget {
                             child: Padding(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: AppSpace.lg,
-                                vertical: AppSpace.md - AppSpace.hairline,
+                                vertical: AppSpace.md,
                               ),
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   SizedBox(
-                                    width: 17,
-                                    height: 17,
+                                    width: AppSpace.lg,
+                                    height: AppSpace.lg,
                                     child: CircularProgressIndicator(
                                       strokeWidth: 2.2,
                                       color: colorScheme.primary,
                                     ),
                                   ),
-                                  const SizedBox(width: 9),
+                                  const SizedBox(width: AppSpace.sm),
                                   Text(
                                     message,
                                     style: Theme.of(context)
@@ -829,7 +781,6 @@ class _AccountLoadingOverlay extends StatelessWidget {
                                         .labelLarge
                                         ?.copyWith(
                                           color: colorScheme.onSurface,
-                                          fontWeight: FontWeight.w600,
                                         ),
                                   ),
                                 ],
@@ -862,19 +813,18 @@ class _AccountInlineLoadingRow extends StatelessWidget {
       child: Row(
         children: [
           SizedBox.square(
-            dimension: 18,
+            dimension: AppSpace.page,
             child: CircularProgressIndicator(
               strokeWidth: 2.2,
               color: colorScheme.primary,
             ),
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: AppSpace.compactInset),
           Expanded(
             child: Text(
               message,
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                 color: colorScheme.onSurfaceVariant,
-                fontWeight: FontWeight.w600,
               ),
             ),
           ),
@@ -939,11 +889,12 @@ class _JoinInviteCardState extends ConsumerState<_JoinInviteCard> {
               ),
             ),
             const SizedBox(height: AppSpace.md),
-            FilledButton.icon(
-              key: const ValueKey('invite-code-open'),
+            AppButton.primary(
+              buttonKey: const ValueKey('invite-code-open'),
+              label: _previewing ? '读取中' : '打开',
+              icon: Icons.search_rounded,
               onPressed: _previewing ? null : _preview,
-              icon: const Icon(Icons.search_rounded),
-              label: Text(_previewing ? '读取中' : '打开'),
+              expand: true,
             ),
           ],
         ),
@@ -1072,15 +1023,13 @@ class _UnifiedProfileCardState extends ConsumerState<_UnifiedProfileCard> {
                         children: [
                           CircleAvatar(
                             radius: 34,
-                            backgroundColor: colorScheme.primaryContainer
-                                .withValues(alpha: 0.72),
+                            backgroundColor: colorScheme.accentSoft,
                             child: Text(
                               profile.personAvatar,
-                              style: Theme.of(context).textTheme.headlineMedium
-                                  ?.copyWith(fontWeight: FontWeight.w700),
+                              style: Theme.of(context).textTheme.headlineMedium,
                             ),
                           ),
-                          const SizedBox(width: 16),
+                          const SizedBox(width: AppSpace.lg),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -1089,15 +1038,11 @@ class _UnifiedProfileCardState extends ConsumerState<_UnifiedProfileCard> {
                                   profile.normalizedNickname,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .headlineSmall
-                                      ?.copyWith(
-                                        fontWeight: FontWeight.w700,
-                                        height: 1.06,
-                                      ),
+                                  style: AppTextStyles.of(
+                                    context,
+                                  ).onboardingTitle.copyWith(height: 1.06),
                                 ),
-                                const SizedBox(height: 5),
+                                const SizedBox(height: AppSpace.xs),
                                 Text(
                                   widget.account ??
                                       (widget.isSignedIn ? '已登录' : '本地模式'),
@@ -1106,7 +1051,6 @@ class _UnifiedProfileCardState extends ConsumerState<_UnifiedProfileCard> {
                                   style: Theme.of(context).textTheme.bodySmall
                                       ?.copyWith(
                                         color: colorScheme.onSurfaceVariant,
-                                        fontWeight: FontWeight.w500,
                                       ),
                                 ),
                               ],
@@ -1115,7 +1059,7 @@ class _UnifiedProfileCardState extends ConsumerState<_UnifiedProfileCard> {
                         ],
                       ),
                       if (profile.pendingSync && !syncing) ...[
-                        const SizedBox(height: 14),
+                        const SizedBox(height: AppSpace.controlInset),
                         _ProfileSyncBanner(
                           errorText: profile.syncError,
                           onRetry: widget.isSignedIn ? _retrySyncProfile : null,
@@ -1234,9 +1178,9 @@ class _ProfileSyncBanner extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(AppSpace.md),
       decoration: BoxDecoration(
-        color: colorScheme.tertiaryContainer.withValues(alpha: 0.46),
+        color: colorScheme.warningSoft,
         borderRadius: AppBorderRadius.control,
-        border: Border.all(color: colorScheme.tertiary.withValues(alpha: 0.18)),
+        border: Border.all(color: colorScheme.borderTint(colorScheme.tertiary)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1246,7 +1190,7 @@ class _ProfileSyncBanner extends StatelessWidget {
             size: 20,
             color: colorScheme.onTertiaryContainer,
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: AppSpace.compactInset),
           Expanded(
             child: Text(
               errorText == null || errorText!.isEmpty
@@ -1258,8 +1202,8 @@ class _ProfileSyncBanner extends StatelessWidget {
             ),
           ),
           if (onRetry != null) ...[
-            const SizedBox(width: 8),
-            TextButton(onPressed: onRetry, child: const Text('重试')),
+            const SizedBox(width: AppSpace.sm),
+            AppButton.text(label: '重试', onPressed: onRetry),
           ],
         ],
       ),
@@ -1319,20 +1263,21 @@ class _CloudImportCardState extends ConsumerState<_CloudImportCard> {
                   icon: const Icon(Icons.refresh_rounded),
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpace.sm),
               if (snapshot.connectionState == ConnectionState.waiting)
                 const _AccountInlineLoadingRow(message: '扫描中')
               else if (snapshot.hasError)
                 const Text('扫描失败，请稍后重试。')
               else ...[
                 Text('$pendingCount 本可导入'),
-                const SizedBox(height: 12),
-                FilledButton.icon(
+                const SizedBox(height: AppSpace.md),
+                AppButton.primary(
+                  label: '导入',
+                  icon: Icons.cloud_upload_outlined,
                   onPressed: pendingCount == 0
                       ? null
                       : () => _openImportDialog(candidates),
-                  icon: const Icon(Icons.cloud_upload_outlined),
-                  label: const Text('导入'),
+                  expand: true,
                 ),
               ],
             ],
@@ -1388,7 +1333,7 @@ class _CloudImportDialogState extends ConsumerState<_CloudImportDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
+    return AppAlertDialog(
       title: const Text('导入本地账本'),
       content: ConstrainedBox(
         constraints: BoxConstraints(
@@ -1435,20 +1380,22 @@ class _CloudImportDialogState extends ConsumerState<_CloudImportDialog> {
                 ),
               ),
               if (_progress != null) ...[
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpace.md),
                 LinearProgressIndicator(
                   value: _progress!.total == 0
                       ? null
                       : _progress!.done / _progress!.total,
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpace.sm),
                 Text(_progress!.message),
               ],
               if (_errorText != null) ...[
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpace.md),
                 Text(
                   _errorText!,
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: Theme.of(context).colorScheme.error,
+                  ),
                 ),
               ],
             ],
@@ -1456,15 +1403,15 @@ class _CloudImportDialogState extends ConsumerState<_CloudImportDialog> {
         ),
       ),
       actions: [
-        TextButton(
+        AppButton.text(
+          label: '取消',
           onPressed: _importing ? null : () => Navigator.pop(context, false),
-          child: const Text('取消'),
         ),
-        FilledButton(
+        AppButton.primary(
+          label: _importing ? '导入中' : '导入',
           onPressed: _importing || _selectedLedgerUuids.isEmpty
               ? null
               : _startImport,
-          child: Text(_importing ? '导入中' : '导入'),
         ),
       ],
     );

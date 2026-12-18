@@ -14,7 +14,7 @@ class _AuthPageHeader extends StatelessWidget {
           width: 56,
           height: 56,
           decoration: BoxDecoration(
-            color: colorScheme.primaryContainer.withValues(alpha: 0.55),
+            color: colorScheme.accentSoft,
             borderRadius: AppBorderRadius.md,
           ),
           child: Icon(
@@ -23,7 +23,7 @@ class _AuthPageHeader extends StatelessWidget {
             color: colorScheme.primary,
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpace.md),
         Text(
           isRegister ? '创建账号' : '登录 Simon Ledger',
           textAlign: TextAlign.center,
@@ -31,7 +31,7 @@ class _AuthPageHeader extends StatelessWidget {
             color: colorScheme.onSurface,
           ),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: AppSpace.xsPlus),
         Text(
           '登录后即可在多台设备同步账本。',
           textAlign: TextAlign.center,
@@ -143,18 +143,17 @@ class _AuthPanelState extends ConsumerState<AuthPanel> {
               ),
               const SizedBox(height: AppSpace.md),
             ],
-            SegmentedButton<bool>(
-              showSelectedIcon: false,
-              segments: const [
-                ButtonSegment(value: false, label: Text('登录')),
-                ButtonSegment(value: true, label: Text('注册')),
+            AppSegmentedControl<bool>(
+              options: const [
+                AppSelectionOption(value: false, label: '登录'),
+                AppSelectionOption(value: true, label: '注册'),
               ],
-              selected: {_isRegister},
-              onSelectionChanged: _submitting
+              value: _isRegister,
+              onChanged: _submitting
                   ? null
                   : (value) {
                       setState(() {
-                        _isRegister = value.first;
+                        _isRegister = value;
                         _errorText = null;
                       });
                       if (_isRegister) {
@@ -177,7 +176,7 @@ class _AuthPanelState extends ConsumerState<AuthPanel> {
                         prefixIcon: Icons.badge_outlined,
                         textInputAction: TextInputAction.next,
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: AppSpace.md),
                       AppTextField(
                         controller: _emailController,
                         label: '邮箱',
@@ -185,7 +184,7 @@ class _AuthPanelState extends ConsumerState<AuthPanel> {
                         keyboardType: TextInputType.emailAddress,
                         textInputAction: TextInputAction.next,
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: AppSpace.md),
                       AppTextField(
                         controller: _phoneController,
                         label: '手机号',
@@ -201,7 +200,7 @@ class _AuthPanelState extends ConsumerState<AuthPanel> {
                         keyboardType: TextInputType.emailAddress,
                         textInputAction: TextInputAction.next,
                       ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: AppSpace.md),
                     AppTextField(
                       controller: _passwordController,
                       label: '密码',
@@ -217,10 +216,10 @@ class _AuthPanelState extends ConsumerState<AuthPanel> {
                       onSubmitted: (_) => _submit(),
                     ),
                     if (_errorText != null) ...[
-                      const SizedBox(height: 12),
+                      const SizedBox(height: AppSpace.md),
                       Text(
                         _errorText!,
-                        style: TextStyle(
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
                           color: Theme.of(context).colorScheme.error,
                         ),
                       ),
@@ -230,17 +229,14 @@ class _AuthPanelState extends ConsumerState<AuthPanel> {
               ),
             ),
             const SizedBox(height: AppTheme.spacingMedium),
-            FilledButton.icon(
-              key: const ValueKey('auth-submit'),
+            AppButton.primary(
+              buttonKey: const ValueKey('auth-submit'),
               onPressed: _submitting ? null : _submit,
-              icon: Icon(
-                _isRegister ? Icons.person_add_alt_rounded : Icons.login,
-              ),
-              label: Text(
-                _submitting
-                    ? (_isRegister ? '注册中' : '登录中')
-                    : (_isRegister ? '注册' : '登录'),
-              ),
+              icon: _isRegister ? Icons.person_add_alt_rounded : Icons.login,
+              label: _submitting
+                  ? (_isRegister ? '注册中' : '登录中')
+                  : (_isRegister ? '注册' : '登录'),
+              expand: true,
             ),
           ],
         ),
@@ -341,7 +337,7 @@ class _AuthPanelState extends ConsumerState<AuthPanel> {
 
     await AuthWelcomePreference.markShown(accountUuid);
     if (!mounted) return;
-    await showModalBottomSheet<void>(
+    await showAppSheet<void>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -360,71 +356,59 @@ class _AuthWelcomeSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
 
-    return SafeArea(
-      top: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpace.lg,
-          0,
-          AppSpace.lg,
-          AppSpace.lg,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const SizedBox(height: 4),
-            DecoratedBox(
-              decoration: BoxDecoration(
-                color: colorScheme.primary.withValues(alpha: 0.1),
-                borderRadius: AppBorderRadius.card,
-              ),
-              child: Padding(
-                padding: AppSpace.pageAll,
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            isRegister ? '账户创建完成' : '登录成功',
-                            style: Theme.of(context).textTheme.titleLarge
-                                ?.copyWith(fontWeight: FontWeight.w700),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            '本地数据会保留。',
-                            style: Theme.of(context).textTheme.bodySmall
-                                ?.copyWith(color: colorScheme.onSurfaceVariant),
-                          ),
-                        ],
-                      ),
+    return AppSheetScaffold(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SizedBox(height: AppSpace.xs),
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: colorScheme.soft(colorScheme.primary),
+              borderRadius: AppBorderRadius.card,
+            ),
+            child: Padding(
+              padding: AppSpace.pageAll,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          isRegister ? '账户创建完成' : '登录成功',
+                          style: Theme.of(context).textTheme.titleLarge,
+                        ),
+                        const SizedBox(height: AppSpace.xs),
+                        Text(
+                          '本地数据会保留。',
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(color: colorScheme.onSurfaceVariant),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
-            const SizedBox(height: 14),
-            const _AuthWelcomeItem(
-              title: '导入本地账本',
-              message: '把本机账本加入多端，已有记录不会丢失。',
-            ),
-            const _AuthWelcomeItem(
-              title: '加入共享账本',
-              message: '收到邀请后可以直接加入协作账本。',
-            ),
-            const _AuthWelcomeItem(
-              title: '离线继续使用',
-              message: '网络失败时先保存在本地，恢复后再同步。',
-            ),
-            const SizedBox(height: 14),
-            FilledButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('知道了'),
-            ),
-          ],
-        ),
+          ),
+          const SizedBox(height: AppSpace.controlInset),
+          const _AuthWelcomeItem(
+            title: '导入本地账本',
+            message: '把本机账本加入多端，已有记录不会丢失。',
+          ),
+          const _AuthWelcomeItem(title: '加入共享账本', message: '收到邀请后可以直接加入协作账本。'),
+          const _AuthWelcomeItem(
+            title: '离线继续使用',
+            message: '网络失败时先保存在本地，恢复后再同步。',
+          ),
+          const SizedBox(height: AppSpace.controlInset),
+          AppButton.primary(
+            label: '知道了',
+            onPressed: () => Navigator.of(context).pop(),
+            expand: true,
+          ),
+        ],
       ),
     );
   }
@@ -441,7 +425,7 @@ class _AuthWelcomeItem extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSpace.sm - AppSpace.xxs),
+      padding: const EdgeInsets.symmetric(vertical: AppSpace.xsPlus),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -449,18 +433,12 @@ class _AuthWelcomeItem extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  title,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
-                ),
-                const SizedBox(height: 2),
+                Text(title, style: Theme.of(context).textTheme.titleSmall),
+                const SizedBox(height: AppSpace.xxs),
                 Text(
                   message,
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     color: colorScheme.onSurfaceVariant,
-                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ],

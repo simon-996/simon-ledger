@@ -9,6 +9,8 @@ import '../../../../core/models/currency_reference.dart';
 import '../../../../core/network/friendly_error.dart';
 import '../../../../core/repositories/auth_repository.dart';
 import '../../../../core/widgets/app_components.dart';
+import '../../../../core/widgets/app_sheets.dart';
+import '../../../../core/widgets/app_selection.dart';
 import '../../../../core/widgets/app_inputs.dart';
 import '../../../../core/widgets/currency_widgets.dart';
 import '../../../../core/theme/app_theme.dart';
@@ -209,7 +211,7 @@ class _CreateLedgerSheetState extends ConsumerState<CreateLedgerSheet> {
       AppNotice.info(context, '16 种常用币种都已添加');
       return;
     }
-    final choice = await showModalBottomSheet<String>(
+    final choice = await showAppSheet<String>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -427,13 +429,13 @@ class _CreateLedgerSheetState extends ConsumerState<CreateLedgerSheet> {
   Future<void> _deletePerson(Person person) async {
     final confirm = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AppAlertDialog(
         title: const Text('删除人员'),
         content: Text('确定要删除 ${person.name} 吗？\n\n已有流水中的历史记录会保留，但新记账时不再显示该人员。'),
         actions: [
-          TextButton(
+          AppButton.text(
+            label: '取消',
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('取消'),
           ),
           AppButton.destructive(
             label: '删除',
@@ -506,13 +508,21 @@ class _CreateLedgerSheetState extends ConsumerState<CreateLedgerSheet> {
       return;
     }
 
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
-      builder: (context) => SafeArea(
+      showDragHandle: false,
+      builder: (context) => AppSheetScaffold(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpace.modal,
+          AppSpace.xs,
+          AppSpace.modal,
+          AppSpace.lg,
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
+              contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.edit),
               title: const Text('编辑'),
               onTap: () {
@@ -521,13 +531,16 @@ class _CreateLedgerSheetState extends ConsumerState<CreateLedgerSheet> {
               },
             ),
             ListTile(
+              contentPadding: EdgeInsets.zero,
               leading: Icon(
                 Icons.delete,
                 color: Theme.of(context).colorScheme.error,
               ),
               title: Text(
                 '删除',
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: Theme.of(context).colorScheme.error,
+                ),
               ),
               onTap: () {
                 Navigator.pop(context);
@@ -573,8 +586,8 @@ class _CreateLedgerSheetState extends ConsumerState<CreateLedgerSheet> {
 
     return Padding(
       padding: EdgeInsets.only(
-        left: AppSpace.lg,
-        right: AppSpace.lg,
+        left: AppSpace.modal,
+        right: AppSpace.modal,
         top: AppSpace.sm,
         bottom: bottomInset + AppSpace.lg,
       ),
@@ -587,7 +600,7 @@ class _CreateLedgerSheetState extends ConsumerState<CreateLedgerSheet> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               _SheetHeader(isEditing: widget.existingLedger != null),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpace.lg),
               Flexible(
                 child: SingleChildScrollView(
                   child: Column(
@@ -607,7 +620,7 @@ class _CreateLedgerSheetState extends ConsumerState<CreateLedgerSheet> {
                                 ).colorScheme.onSurfaceVariant,
                               ),
                             ),
-                            const SizedBox(height: 12),
+                            const SizedBox(height: AppSpace.md),
                             AppTextField(
                               controller: _nameController,
                               focusNode: _nameFocus,
@@ -617,7 +630,7 @@ class _CreateLedgerSheetState extends ConsumerState<CreateLedgerSheet> {
                               textInputAction: TextInputAction.next,
                               onChanged: (_) => setState(() {}),
                             ),
-                            const SizedBox(height: 12),
+                            const SizedBox(height: AppSpace.md),
                             _CurrencyRateFields(
                               baseCurrencyCode: _baseCurrencyCode,
                               rateController: _rateController,
@@ -630,44 +643,37 @@ class _CreateLedgerSheetState extends ConsumerState<CreateLedgerSheet> {
                                   setState(() => _rateError = null),
                               onCurrencyChanged: _changeCurrency,
                             ),
-                            const SizedBox(height: 8),
+                            const SizedBox(height: AppSpace.sm),
                             Wrap(
                               spacing: 8,
                               runSpacing: 4,
                               crossAxisAlignment: WrapCrossAlignment.center,
                               children: [
-                                OutlinedButton.icon(
-                                  key: const ValueKey('ledger-reference-rate'),
+                                AppButton.secondary(
+                                  buttonKey: const ValueKey(
+                                    'ledger-reference-rate',
+                                  ),
+                                  label: _referenceLoading ? '获取中…' : '获取参考汇率',
+                                  icon: Icons.currency_exchange_rounded,
+                                  loading: _referenceLoading,
                                   onPressed: _referenceLoading
                                       ? null
                                       : _fetchReferenceRates,
-                                  icon: _referenceLoading
-                                      ? const SizedBox(
-                                          width: 16,
-                                          height: 16,
-                                          child: CircularProgressIndicator(
-                                            strokeWidth: 2,
-                                          ),
-                                        )
-                                      : const Icon(
-                                          Icons.currency_exchange_rounded,
-                                        ),
-                                  label: Text(
-                                    _referenceLoading ? '获取中…' : '获取参考汇率',
-                                  ),
                                 ),
-                                TextButton.icon(
-                                  key: const ValueKey('ledger-add-currency'),
+                                AppButton.text(
+                                  buttonKey: const ValueKey(
+                                    'ledger-add-currency',
+                                  ),
+                                  label: '添加常用币种',
+                                  icon: Icons.add_rounded,
                                   onPressed: _pickAdditionalCurrency,
-                                  icon: const Icon(Icons.add_rounded, size: 18),
-                                  label: const Text('添加常用币种'),
                                 ),
                               ],
                             ),
                             if (_referenceNotice != null)
                               Padding(
                                 padding: const EdgeInsets.only(
-                                  top: AppSpace.sm - AppSpace.xxs,
+                                  top: AppSpace.xsPlus,
                                 ),
                                 child: Text(
                                   _referenceNotice!,
@@ -685,7 +691,7 @@ class _CreateLedgerSheetState extends ConsumerState<CreateLedgerSheet> {
                                 ),
                               ),
                             if (widget.existingLedger != null) ...[
-                              const SizedBox(height: 12),
+                              const SizedBox(height: AppSpace.md),
                               Text(
                                 '手动汇率变更会重算全部历史统计与结算',
                                 style: Theme.of(context).textTheme.bodySmall,
@@ -693,7 +699,7 @@ class _CreateLedgerSheetState extends ConsumerState<CreateLedgerSheet> {
                             ],
                             if (widget.existingLedger == null &&
                                 isCloudMode) ...[
-                              const SizedBox(height: 14),
+                              const SizedBox(height: AppSpace.controlInset),
                               _SyncToCloudSwitch(
                                 value: _syncToCloud,
                                 onChanged: (value) =>
@@ -703,13 +709,13 @@ class _CreateLedgerSheetState extends ConsumerState<CreateLedgerSheet> {
                             for (final entry
                                 in _retainedRateControllers.entries)
                               if (entry.key != _baseCurrencyCode) ...[
-                                const SizedBox(height: 12),
+                                const SizedBox(height: AppSpace.md),
                                 Row(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Expanded(
-                                      child: TextField(
-                                        key: ValueKey(
+                                      child: AppTextField(
+                                        fieldKey: ValueKey(
                                           'ledger-retained-rate-${entry.key}',
                                         ),
                                         controller: entry.value,
@@ -717,13 +723,11 @@ class _CreateLedgerSheetState extends ConsumerState<CreateLedgerSheet> {
                                             const TextInputType.numberWithOptions(
                                               decimal: true,
                                             ),
-                                        decoration: InputDecoration(
-                                          labelText: '${entry.key} 对 CNY 汇率',
-                                          prefixText: '1 ${entry.key} = ',
-                                          suffixText: 'CNY',
-                                          errorText:
-                                              _retainedRateErrors[entry.key],
-                                        ),
+                                        label: '${entry.key} 对 CNY 汇率',
+                                        prefixText: '1 ${entry.key} = ',
+                                        suffixText: 'CNY',
+                                        errorText:
+                                            _retainedRateErrors[entry.key],
                                         onChanged: (_) => setState(
                                           () => _retainedRateErrors.remove(
                                             entry.key,
@@ -748,19 +752,22 @@ class _CreateLedgerSheetState extends ConsumerState<CreateLedgerSheet> {
                             if (_historyCurrencyError != null) ...[
                               Text(
                                 _historyCurrencyError!,
-                                style: TextStyle(
-                                  color: Theme.of(context).colorScheme.error,
-                                ),
+                                style: Theme.of(context).textTheme.bodySmall
+                                    ?.copyWith(
+                                      color: Theme.of(
+                                        context,
+                                      ).colorScheme.error,
+                                    ),
                               ),
-                              TextButton(
+                              AppButton.text(
+                                label: '重试',
                                 onPressed: _loadHistoricalCurrencies,
-                                child: const Text('重试'),
                               ),
                             ],
                           ],
                         ),
                       ),
-                      const SizedBox(height: 14),
+                      const SizedBox(height: AppSpace.controlInset),
                       AppSectionCard(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -771,7 +778,7 @@ class _CreateLedgerSheetState extends ConsumerState<CreateLedgerSheet> {
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   _CountPill(count: selectedPeopleCount),
-                                  const SizedBox(width: 8),
+                                  const SizedBox(width: AppSpace.sm),
                                   IconButton.filledTonal(
                                     tooltip: '新增人员',
                                     onPressed: canManagePeople
@@ -785,7 +792,7 @@ class _CreateLedgerSheetState extends ConsumerState<CreateLedgerSheet> {
                                 ],
                               ),
                             ),
-                            const SizedBox(height: 12),
+                            const SizedBox(height: AppSpace.md),
                             if (isDraftPeopleMode)
                               _DraftPeopleSelector(
                                 people: [
@@ -848,7 +855,7 @@ class _CreateLedgerSheetState extends ConsumerState<CreateLedgerSheet> {
                   ),
                 ),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: AppSpace.controlInset),
               _SubmitButton(
                 label: widget.existingLedger == null ? '创建账本' : '保存修改',
                 submitting: _submitting,
@@ -911,17 +918,17 @@ class _CreateLedgerSheetState extends ConsumerState<CreateLedgerSheet> {
             .join('、');
         final confirmed = await showDialog<bool>(
           context: context,
-          builder: (context) => AlertDialog(
+          builder: (context) => AppAlertDialog(
             title: const Text('移除参与人？'),
             content: Text('移除参与人『$names』后不能再选其分摊，但历史流水仍会保留其名称，确认移除？'),
             actions: [
-              TextButton(
+              AppButton.text(
+                label: '保留',
                 onPressed: () => Navigator.pop(context, false),
-                child: const Text('保留'),
               ),
-              FilledButton(
+              AppButton.primary(
+                label: '确认移除',
                 onPressed: () => Navigator.pop(context, true),
-                child: const Text('确认移除'),
               ),
             ],
           ),
@@ -1216,18 +1223,15 @@ class _SheetHeader extends StatelessWidget {
                 children: [
                   Text(
                     isEditing ? '编辑账本' : '新建账本',
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      fontWeight: AppTheme.headingWeight,
-                    ),
+                    style: Theme.of(context).textTheme.titleLarge,
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: AppSpace.xxs),
                   Text(
                     isEditing ? '调整名称、币种和人员' : '设置名称、币种和初始参与人',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
                       color: colorScheme.onSurfaceVariant,
-                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ],
@@ -1256,19 +1260,18 @@ class _CountPill extends StatelessWidget {
 
     return Container(
       padding: const EdgeInsets.symmetric(
-        horizontal: AppSpace.sm + AppSpace.hairline,
-        vertical: AppSpace.xs + AppSpace.hairline,
+        horizontal: AppSpace.sm,
+        vertical: AppSpace.xs,
       ),
       decoration: BoxDecoration(
-        color: colorScheme.primary.withValues(alpha: 0.1),
+        color: colorScheme.soft(colorScheme.primary),
         borderRadius: AppBorderRadius.pill,
       ),
       child: Text(
         '$count 人',
-        style: Theme.of(context).textTheme.labelMedium?.copyWith(
-          color: colorScheme.primary,
-          fontWeight: AppTheme.headingWeight,
-        ),
+        style: Theme.of(
+          context,
+        ).textTheme.labelMedium?.copyWith(color: colorScheme.primary),
       ),
     );
   }
@@ -1384,12 +1387,12 @@ class _PersonSelectTile extends StatelessWidget {
           curve: AppMotion.standard,
           padding: const EdgeInsets.symmetric(
             horizontal: AppSpace.compactInset,
-            vertical: AppSpace.sm + AppSpace.hairline,
+            vertical: AppSpace.sm,
           ),
           decoration: BoxDecoration(
             color: selected
-                ? colorScheme.primary.withValues(alpha: 0.12)
-                : colorScheme.surfaceContainerHigh.withValues(alpha: 0.72),
+                ? colorScheme.soft(colorScheme.primary)
+                : colorScheme.surfaceMuted,
             borderRadius: AppBorderRadius.control,
           ),
           child: Row(
@@ -1397,11 +1400,11 @@ class _PersonSelectTile extends StatelessWidget {
               CircleAvatar(
                 radius: 17,
                 backgroundColor: selected
-                    ? colorScheme.primary.withValues(alpha: 0.12)
+                    ? colorScheme.soft(colorScheme.primary)
                     : colorScheme.surfaceContainerHigh,
                 child: Text(person.avatar, style: context.text.appBarTitle),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: AppSpace.compactInset),
               Expanded(
                 child: Text(
                   person.name,
@@ -1411,11 +1414,10 @@ class _PersonSelectTile extends StatelessWidget {
                     color: selected
                         ? colorScheme.primary
                         : colorScheme.onSurface,
-                    fontWeight: AppTheme.headingWeight,
                   ),
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpace.sm),
               Icon(
                 selected
                     ? Icons.check_circle_rounded
@@ -1454,13 +1456,12 @@ class _InfoStrip extends StatelessWidget {
       child: Row(
         children: [
           Icon(icon, size: 19, color: colorScheme.onSurfaceVariant),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppSpace.sm),
           Expanded(
             child: Text(
               text,
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                 color: colorScheme.onSurfaceVariant,
-                fontWeight: FontWeight.w600,
               ),
             ),
           ),
@@ -1481,8 +1482,8 @@ class _PeopleLoadingState extends StatelessWidget {
       height: 52,
       alignment: Alignment.center,
       child: SizedBox(
-        width: 22,
-        height: 22,
+        width: AppSpace.lgPlus,
+        height: AppSpace.modal,
         child: CircularProgressIndicator(
           strokeWidth: 2.3,
           color: colorScheme.primary,
@@ -1525,10 +1526,10 @@ class _SyncToCloudSwitch extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     return Material(
-      color: colorScheme.primary.withValues(alpha: 0.06),
+      color: colorScheme.soft(colorScheme.primary),
       shape: RoundedRectangleBorder(
         borderRadius: AppBorderRadius.control,
-        side: BorderSide(color: colorScheme.primary.withValues(alpha: 0.12)),
+        side: BorderSide(color: colorScheme.borderTint(colorScheme.primary)),
       ),
       clipBehavior: Clip.antiAlias,
       child: SwitchListTile(
@@ -1541,12 +1542,7 @@ class _SyncToCloudSwitch extends StatelessWidget {
         value: value,
         onChanged: onChanged,
         controlAffinity: ListTileControlAffinity.trailing,
-        title: Text(
-          '同步到多端',
-          style: Theme.of(
-            context,
-          ).textTheme.labelLarge?.copyWith(fontWeight: AppTheme.headingWeight),
-        ),
+        title: Text('同步到多端', style: Theme.of(context).textTheme.labelLarge),
         subtitle: Text(
           value ? '可多端同步并邀请同行伙伴' : '仅保存在当前设备，不上传多端',
           maxLines: 2,
@@ -1612,7 +1608,7 @@ class _CurrencyRateFields extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               currencyField,
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpace.sm),
               Text(
                 '人民币账本汇率固定为 1',
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
@@ -1628,38 +1624,30 @@ class _CurrencyRateFields extends StatelessWidget {
         final entered = _validEnteredRate(rateController.text);
         final rateField = KeyedSubtree(
           key: rateFieldKey,
-          child: TextField(
-            key: const ValueKey('ledger-exchange-rate-input'),
+          child: AppTextField(
+            fieldKey: const ValueKey('ledger-exchange-rate-input'),
             controller: rateController,
             focusNode: rateFocus,
             onChanged: onRateChanged,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: InputDecoration(
-              labelText: '$from 对 $to 汇率',
-              prefixText: '1 $from = ',
-              suffixText: to,
-              errorText: rateError,
-              helper: DefaultTextStyle(
-                style: Theme.of(context).textTheme.bodySmall!.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
-                child: Text(
-                  entered == null
-                      ? '输入大于 0 的有效汇率后显示换算结果'
-                      : _rateEquation(to, from, 1 / entered),
-                ),
-              ),
-              errorMaxLines: 2,
-            ),
+            label: '$from 对 $to 汇率',
+            prefixText: '1 $from = ',
+            suffixText: to,
+            errorText: rateError,
+            errorMaxLines: 2,
+            helperText: entered == null
+                ? '输入大于 0 的有效汇率后显示换算结果'
+                : _rateEquation(to, from, 1 / entered),
+            helperMaxLines: 3,
           ),
         );
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             currencyField,
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.md),
             Text('汇率填写方式', style: Theme.of(context).textTheme.labelLarge),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpace.sm),
             Wrap(
               spacing: 8,
               runSpacing: 8,
@@ -1678,7 +1666,7 @@ class _CurrencyRateFields extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.md),
             rateField,
           ],
         );
@@ -1701,38 +1689,12 @@ class _RateDirectionOption extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return Semantics(
+    return AppSelectionChip(
+      label: label,
       selected: selected,
-      child: OutlinedButton(
-        onPressed: onPressed,
-        style: ButtonStyle(
-          foregroundColor: WidgetStatePropertyAll(
-            selected ? colors.primary : colors.onSurfaceVariant,
-          ),
-          backgroundColor: WidgetStatePropertyAll(
-            selected ? colors.primaryContainer : colors.surfaceContainerLowest,
-          ),
-          side: const WidgetStatePropertyAll(BorderSide.none),
-          minimumSize: const WidgetStatePropertyAll(Size(0, 48)),
-          padding: const WidgetStatePropertyAll(
-            EdgeInsets.symmetric(
-              horizontal: AppSpace.lg,
-              vertical: AppSpace.md,
-            ),
-          ),
-          shape: const WidgetStatePropertyAll(
-            RoundedRectangleBorder(borderRadius: AppBorderRadius.control),
-          ),
-        ),
-        child: Text(
-          label,
-          textAlign: TextAlign.center,
-          softWrap: true,
-          overflow: TextOverflow.visible,
-          style: const TextStyle(height: 1.4),
-        ),
-      ),
+      labelWrap: true,
+      textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(height: 1.4),
+      onTap: onPressed,
     );
   }
 }
@@ -1766,31 +1728,26 @@ class _AddCurrencySheetState extends State<_AddCurrencySheet> {
           ).toLowerCase().contains(_query.trim().toLowerCase()),
         )
         .toList();
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-        AppSpace.xl - AppSpace.xs,
-        0,
-        AppSpace.xl - AppSpace.xs,
-        MediaQuery.viewInsetsOf(context).bottom + AppSpace.xl - AppSpace.xs,
-      ),
+    return AppSheetScaffold(
+      maxHeightFactor: 0.82,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text('添加常用币种', style: Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height: 4),
+          const SizedBox(height: AppSpace.xs),
           Text(
             '已添加 ${widget.existing.isEmpty ? '无' : widget.existing.join('、')}',
             style: Theme.of(context).textTheme.bodySmall,
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpace.md),
           AppSearchField(
             controller: _searchController,
             hint: '搜索币种 · 名称、代码或符号',
             autofocus: true,
             onChanged: (value) => setState(() => _query = value),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpace.sm),
           Flexible(
             child: ListView(
               shrinkWrap: true,

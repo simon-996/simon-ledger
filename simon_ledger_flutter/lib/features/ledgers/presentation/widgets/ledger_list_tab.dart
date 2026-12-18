@@ -10,6 +10,7 @@ import '../../../../core/models/person_lookup.dart';
 import '../../../../core/network/friendly_error.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/app_components.dart';
+import '../../../../core/widgets/app_sheets.dart';
 import '../../../../core/widgets/app_feature_tip.dart';
 import '../../../../core/widgets/app_inputs.dart';
 import '../../../../core/widgets/app_floating_tab_bar.dart';
@@ -149,7 +150,7 @@ class _LedgerListTabState extends ConsumerState<LedgerListTab> {
         ? Row(
             children: [
               Expanded(child: searchField),
-              const SizedBox(width: 10),
+              const SizedBox(width: AppSpace.compactInset),
               AppButton.primary(
                 key: const ValueKey('ledger-inline-create'),
                 label: '新建账本',
@@ -408,7 +409,7 @@ class _LedgerListTabState extends ConsumerState<LedgerListTab> {
       compact: isCompact,
     );
     final deleted = isCompact
-        ? await showModalBottomSheet<bool>(
+        ? await showAppSheet<bool>(
             context: context,
             isScrollControlled: true,
             useSafeArea: true,
@@ -538,10 +539,10 @@ class _DeleteLedgerConfirmPanelState extends State<_DeleteLedgerConfirmPanel> {
           child: Padding(
             key: const ValueKey('delete-ledger-panel-content'),
             padding: EdgeInsets.fromLTRB(
-              AppSpace.xl - AppSpace.xs,
-              widget.compact ? AppSpace.xs : AppSpace.xl - AppSpace.xs,
-              AppSpace.xl - AppSpace.xs,
-              AppSpace.xl - AppSpace.xs,
+              AppSpace.modal,
+              widget.compact ? AppSpace.xs : AppSpace.modal,
+              AppSpace.modal,
+              AppSpace.modal,
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -558,42 +559,38 @@ class _DeleteLedgerConfirmPanelState extends State<_DeleteLedgerConfirmPanel> {
                             title,
                             style: Theme.of(context).textTheme.titleLarge,
                           ),
-                          const SizedBox(height: 3),
+                          const SizedBox(height: AppSpace.xs),
                           Text(
                             subtitle,
-                            style: Theme.of(context).textTheme.bodySmall
-                                ?.copyWith(
-                                  color: actionColor,
-                                  fontWeight: FontWeight.w700,
-                                ),
+                            style: Theme.of(
+                              context,
+                            ).textTheme.bodySmall?.copyWith(color: actionColor),
                           ),
                         ],
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: AppSpace.lgPlus),
                 Text(
                   widget.ledger.name,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: AppTheme.emphasisWeight,
-                  ),
+                  style: Theme.of(context).textTheme.titleMedium,
                 ),
-                const SizedBox(height: 3),
+                const SizedBox(height: AppSpace.xs),
                 Text(
                   widget.ledger.displayCode,
                   style: Theme.of(context).textTheme.labelSmall?.copyWith(
                     color: colorScheme.onSurfaceVariant,
                   ),
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: AppSpace.compactInset),
                 Align(
                   alignment: Alignment.centerLeft,
                   child: _MetaChip(text: typeLabel),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: AppSpace.lg),
                 Text(
                   description,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
@@ -601,14 +598,14 @@ class _DeleteLedgerConfirmPanelState extends State<_DeleteLedgerConfirmPanel> {
                   ),
                 ),
                 if (widget.transactionCount > 0) ...[
-                  const SizedBox(height: 14),
+                  const SizedBox(height: AppSpace.controlInset),
                   Container(
                     padding: const EdgeInsets.all(AppSpace.md),
                     decoration: BoxDecoration(
-                      color: actionContainerColor.withValues(alpha: 0.54),
+                      color: actionContainerColor,
                       borderRadius: AppBorderRadius.sm,
                       border: Border.all(
-                        color: actionColor.withValues(alpha: 0.18),
+                        color: colorScheme.borderTint(actionColor),
                       ),
                     ),
                     child: Row(
@@ -619,17 +616,14 @@ class _DeleteLedgerConfirmPanelState extends State<_DeleteLedgerConfirmPanel> {
                           size: 19,
                           color: actionColor,
                         ),
-                        const SizedBox(width: 8),
+                        const SizedBox(width: AppSpace.sm),
                         Expanded(
                           child: Text(
                             isLeaveAction
                                 ? '该账本包含 ${widget.transactionCount} 条流水，退出后仅从你的列表移除，不会删除共享账本数据。'
                                 : '该账本包含 ${widget.transactionCount} 条流水，删除后无法恢复。',
                             style: Theme.of(context).textTheme.bodyMedium
-                                ?.copyWith(
-                                  color: onActionContainerColor,
-                                  fontWeight: FontWeight.w700,
-                                ),
+                                ?.copyWith(color: onActionContainerColor),
                           ),
                         ),
                       ],
@@ -637,7 +631,7 @@ class _DeleteLedgerConfirmPanelState extends State<_DeleteLedgerConfirmPanel> {
                   ),
                 ],
                 if (_errorText != null) ...[
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpace.md),
                   Text(
                     _errorText!,
                     style: Theme.of(
@@ -645,7 +639,7 @@ class _DeleteLedgerConfirmPanelState extends State<_DeleteLedgerConfirmPanel> {
                     ).textTheme.bodyMedium?.copyWith(color: colorScheme.error),
                   ),
                 ],
-                const SizedBox(height: 20),
+                const SizedBox(height: AppSpace.lgPlus),
                 Row(
                   children: [
                     Expanded(
@@ -656,7 +650,7 @@ class _DeleteLedgerConfirmPanelState extends State<_DeleteLedgerConfirmPanel> {
                             : () => Navigator.of(context).pop(false),
                       ),
                     ),
-                    const SizedBox(width: 10),
+                    const SizedBox(width: AppSpace.compactInset),
                     Expanded(
                       child: AppButton(
                         variant: isLeaveAction
@@ -774,15 +768,10 @@ class _LedgerCard extends StatelessWidget {
         .where((person) => person.linkedUserUuid == null && !person.isDeleted)
         .toList();
     final cardRadius = AppBorderRadius.card;
-    final cardColor = isBusy
-        ? Color.alphaBlend(
-            colorScheme.primary.withValues(alpha: 0.09),
-            colorScheme.surface,
-          )
-        : null;
+    final cardColor = isBusy ? colorScheme.soft(colorScheme.primary) : null;
     final borderColor = isBusy
-        ? colorScheme.primary.withValues(alpha: 0.30)
-        : colorScheme.outlineVariant.withValues(alpha: 0.64);
+        ? colorScheme.borderTint(colorScheme.primary)
+        : colorScheme.borderSubtle;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpace.md),
@@ -796,20 +785,14 @@ class _LedgerCard extends StatelessWidget {
               ? LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
-                  colors: [
-                    colorScheme.surface,
-                    Color.alphaBlend(
-                      colorScheme.surfaceContainerLow.withValues(alpha: 0.68),
-                      colorScheme.surface,
-                    ),
-                  ],
+                  colors: [colorScheme.surface, colorScheme.surfaceSubtle],
                 )
               : null,
           borderRadius: cardRadius,
           border: Border.all(color: borderColor),
           boxShadow: [
             BoxShadow(
-              color: colorScheme.shadow.withValues(alpha: isBusy ? 0.08 : 0.06),
+              color: colorScheme.shadowSoft,
               blurRadius: isBusy ? 16 : 12,
               spreadRadius: -6,
               offset: Offset(0, isBusy ? 8 : 6),
@@ -879,8 +862,7 @@ class _LedgerCard extends StatelessWidget {
                                 shape: RoundedRectangleBorder(
                                   borderRadius: AppBorderRadius.md,
                                   side: BorderSide(
-                                    color: colorScheme.outlineVariant
-                                        .withValues(alpha: 0.7),
+                                    color: colorScheme.borderSubtle,
                                   ),
                                 ),
                                 constraints: const BoxConstraints(
@@ -1004,9 +986,7 @@ class _LedgerCard extends StatelessWidget {
                           // chip can use the full card width and keep company
                           // with the sync chip on one line.
                           Wrap(
-                            key: ValueKey(
-                              'ledger-meta-chips-${ledger.uuid}',
-                            ),
+                            key: ValueKey('ledger-meta-chips-${ledger.uuid}'),
                             spacing: 8,
                             runSpacing: 6,
                             children: [
@@ -1038,7 +1018,7 @@ class _LedgerCard extends StatelessWidget {
                               LedgerConflictChip(count: conflictCount),
                             ],
                           ),
-                          const SizedBox(height: 16),
+                          const SizedBox(height: AppSpace.lg),
                           if (ledger.members.isNotEmpty ||
                               ledger.personUuids.isNotEmpty) ...[
                             AppLedgerPeopleChips(
@@ -1046,7 +1026,7 @@ class _LedgerCard extends StatelessWidget {
                               localManualPeople: localManualPeople,
                               peopleById: peopleById,
                             ),
-                            const SizedBox(height: 14),
+                            const SizedBox(height: AppSpace.controlInset),
                           ],
                           Row(
                             children: [
@@ -1057,7 +1037,7 @@ class _LedgerCard extends StatelessWidget {
                                   color: AppColors.of(context).expense,
                                 ),
                               ),
-                              const SizedBox(width: 8),
+                              const SizedBox(width: AppSpace.sm),
                               Expanded(
                                 child: _StatPill(
                                   label: '收入',
@@ -1065,7 +1045,7 @@ class _LedgerCard extends StatelessWidget {
                                   color: AppColors.of(context).income,
                                 ),
                               ),
-                              const SizedBox(width: 8),
+                              const SizedBox(width: AppSpace.sm),
                               Expanded(
                                 child: _StatPill(
                                   label: '结余',
@@ -1143,7 +1123,7 @@ class _LedgerOperationOverlay extends StatelessWidget {
     };
 
     return ColoredBox(
-      color: colorScheme.surface.withValues(alpha: 0.5),
+      color: colorScheme.surfaceCard,
       child: Center(
         child: Semantics(
           liveRegion: true,
@@ -1153,11 +1133,11 @@ class _LedgerOperationOverlay extends StatelessWidget {
               color: colorScheme.surfaceContainerLowest,
               borderRadius: AppBorderRadius.pill,
               border: Border.all(
-                color: colorScheme.primary.withValues(alpha: 0.2),
+                color: colorScheme.borderTint(colorScheme.primary),
               ),
               boxShadow: [
                 BoxShadow(
-                  color: colorScheme.shadow.withValues(alpha: 0.08),
+                  color: colorScheme.shadowSoft,
                   blurRadius: 16,
                   offset: const Offset(0, 6),
                 ),
@@ -1166,25 +1146,24 @@ class _LedgerOperationOverlay extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.symmetric(
                 horizontal: AppSpace.lg,
-                vertical: AppSpace.md - AppSpace.hairline,
+                vertical: AppSpace.md,
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   SizedBox(
-                    width: 17,
-                    height: 17,
+                    width: AppSpace.lg,
+                    height: AppSpace.lg,
                     child: CircularProgressIndicator(
                       strokeWidth: 2.2,
                       color: colorScheme.primary,
                     ),
                   ),
-                  const SizedBox(width: 9),
+                  const SizedBox(width: AppSpace.sm),
                   Text(
                     message,
                     style: Theme.of(context).textTheme.labelLarge?.copyWith(
                       color: colorScheme.onSurface,
-                      fontWeight: AppTheme.headingWeight,
                     ),
                   ),
                 ],
@@ -1213,12 +1192,12 @@ class _MetaChip extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpace.compactInset,
-          vertical: AppSpace.xs + AppSpace.hairline,
+          vertical: AppSpace.xs,
         ),
         decoration: BoxDecoration(
           color: emphasized
-              ? colorScheme.tertiaryContainer.withValues(alpha: 0.7)
-              : colorScheme.surfaceContainerHigh.withValues(alpha: 0.7),
+              ? colorScheme.warningSoft
+              : colorScheme.surfaceMuted,
           borderRadius: AppBorderRadius.pill,
         ),
         child: Text(
@@ -1230,7 +1209,6 @@ class _MetaChip extends StatelessWidget {
             color: emphasized
                 ? colorScheme.onTertiaryContainer
                 : colorScheme.onSurfaceVariant,
-            fontWeight: FontWeight.w700,
           ),
         ),
       ),
@@ -1264,12 +1242,12 @@ class _SyncMetaChip extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpace.compactInset,
-          vertical: AppSpace.xs + AppSpace.hairline,
+          vertical: AppSpace.xs,
         ),
         decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.1),
+          color: colorScheme.soft(color),
           borderRadius: AppBorderRadius.pill,
-          border: Border.all(color: color.withValues(alpha: 0.24)),
+          border: Border.all(color: colorScheme.borderTint(color)),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -1279,15 +1257,14 @@ class _SyncMetaChip extends StatelessWidget {
               size: 14,
               color: color,
             ),
-            const SizedBox(width: 4),
+            const SizedBox(width: AppSpace.xs),
             Text(
               text,
               maxLines: 1,
               softWrap: false,
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                color: color,
-                fontWeight: AppTheme.headingWeight,
-              ),
+              style: Theme.of(
+                context,
+              ).textTheme.labelSmall?.copyWith(color: color),
             ),
           ],
         ),
@@ -1310,13 +1287,10 @@ class _LedgerMenuItem extends StatelessWidget {
     return Row(
       children: [
         Icon(icon, size: 20, color: effectiveColor),
-        const SizedBox(width: 12),
+        const SizedBox(width: AppSpace.md),
         Text(
           label,
-          style: Theme.of(context).textTheme.titleSmall?.copyWith(
-            fontWeight: AppTheme.headingWeight,
-            color: color,
-          ),
+          style: Theme.of(context).textTheme.titleSmall?.copyWith(color: color),
         ),
       ],
     );
@@ -1342,17 +1316,15 @@ class _LedgerInfoDialog extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: AppBorderRadius.dialog,
-        side: BorderSide(
-          color: colorScheme.outlineVariant.withValues(alpha: 0.7),
-        ),
+        side: BorderSide(color: colorScheme.borderSubtle),
       ),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 420),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(
-            AppSpace.xl - AppSpace.xs,
+            AppSpace.modal,
             AppSpace.page,
-            AppSpace.xl - AppSpace.xs,
+            AppSpace.modal,
             AppSpace.page,
           ),
           child: Column(
@@ -1366,7 +1338,7 @@ class _LedgerInfoDialog extends StatelessWidget {
                     width: 40,
                     height: 40,
                     decoration: BoxDecoration(
-                      color: colorScheme.primary.withValues(alpha: 0.1),
+                      color: colorScheme.soft(colorScheme.primary),
                       borderRadius: AppBorderRadius.control,
                     ),
                     child: Icon(
@@ -1375,7 +1347,7 @@ class _LedgerInfoDialog extends StatelessWidget {
                       size: 22,
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: AppSpace.md),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1383,18 +1355,14 @@ class _LedgerInfoDialog extends StatelessWidget {
                         Text(
                           '账本信息',
                           style: Theme.of(context).textTheme.bodySmall
-                              ?.copyWith(
-                                color: colorScheme.onSurfaceVariant,
-                                fontWeight: AppTheme.emphasisWeight,
-                              ),
+                              ?.copyWith(color: colorScheme.onSurfaceVariant),
                         ),
-                        const SizedBox(height: 2),
+                        const SizedBox(height: AppSpace.xxs),
                         Text(
                           ledger.name,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.titleLarge
-                              ?.copyWith(fontWeight: AppTheme.emphasisWeight),
+                          style: Theme.of(context).textTheme.titleLarge,
                         ),
                       ],
                     ),
@@ -1406,37 +1374,28 @@ class _LedgerInfoDialog extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
-              Divider(
-                height: 1,
-                color: colorScheme.outlineVariant.withValues(alpha: 0.6),
-              ),
-              const SizedBox(height: 6),
+              const SizedBox(height: AppSpace.md),
+              Divider(height: 1, color: colorScheme.borderSubtle),
+              const SizedBox(height: AppSpace.xsPlus),
               _LedgerInfoRow(
                 label: '账本编号',
                 child: SelectableText(
                   ledger.displayCode,
-                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                    fontWeight: AppTheme.headingWeight,
-                  ),
+                  style: Theme.of(context).textTheme.labelLarge,
                 ),
               ),
               _LedgerInfoRow(
                 label: '默认币种',
                 child: Text(
                   ledger.baseCurrencyCode,
-                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                    fontWeight: AppTheme.headingWeight,
-                  ),
+                  style: Theme.of(context).textTheme.labelLarge,
                 ),
               ),
               _LedgerInfoRow(
                 label: '存储方式',
                 child: Text(
                   ledger.isLocalOnly ? '本机存储' : '多端同步',
-                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                    fontWeight: AppTheme.headingWeight,
-                  ),
+                  style: Theme.of(context).textTheme.labelLarge,
                 ),
               ),
               if (ledger.members.isNotEmpty)
@@ -1444,12 +1403,10 @@ class _LedgerInfoDialog extends StatelessWidget {
                   label: '共享成员',
                   child: Text(
                     '${ledger.memberCount} 人',
-                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                      fontWeight: AppTheme.headingWeight,
-                    ),
+                    style: Theme.of(context).textTheme.labelLarge,
                   ),
                 ),
-              const SizedBox(height: 14),
+              const SizedBox(height: AppSpace.controlInset),
               AppButton.secondary(
                 label: '关闭',
                 expand: true,
@@ -1473,9 +1430,7 @@ class _LedgerInfoRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.symmetric(
-        vertical: AppSpace.sm + AppSpace.hairline,
-      ),
+      padding: const EdgeInsets.symmetric(vertical: AppSpace.sm),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1490,7 +1445,9 @@ class _LedgerInfoRow extends StatelessWidget {
           ),
           Expanded(
             child: DefaultTextStyle.merge(
-              style: TextStyle(color: colorScheme.onSurface),
+              style: Theme.of(
+                context,
+              ).textTheme.bodyMedium?.copyWith(color: colorScheme.onSurface),
               child: child,
             ),
           ),
@@ -1513,13 +1470,14 @@ class _StatPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpace.compactInset,
         vertical: AppSpace.compactInset,
       ),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.08),
+        color: colorScheme.soft(color),
         borderRadius: AppBorderRadius.control,
       ),
       child: Column(
@@ -1527,12 +1485,11 @@ class _StatPill extends StatelessWidget {
         children: [
           Text(
             label,
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: color,
-              fontWeight: AppTheme.headingWeight,
-            ),
+            style: Theme.of(
+              context,
+            ).textTheme.labelSmall?.copyWith(color: color),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: AppSpace.xs),
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,

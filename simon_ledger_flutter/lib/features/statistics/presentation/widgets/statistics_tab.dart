@@ -21,6 +21,8 @@ import 'transaction_date_controls.dart';
 import 'statistics_date_preference.dart';
 import '../../../../core/widgets/app_buttons.dart';
 import '../../../../core/widgets/app_components.dart';
+import '../../../../core/widgets/app_sheets.dart';
+import '../../../../core/widgets/app_selection.dart';
 import '../../../../core/widgets/app_floating_tab_bar.dart';
 import '../../../../core/widgets/app_inputs.dart';
 import '../../../../core/widgets/currency_widgets.dart';
@@ -126,21 +128,17 @@ class _StatisticsTabState extends ConsumerState<StatisticsTab> {
 
   Future<void> _showLedgerPicker() async {
     final currentLedger = _effectiveLedger();
-    final selected = await showModalBottomSheet<String>(
+    final selected = await showAppSheet<String>(
       context: context,
       showDragHandle: true,
       builder: (context) {
-        return SafeArea(
+        return AppSheetScaffold(
           child: ListView.separated(
             shrinkWrap: true,
-            padding: const EdgeInsets.fromLTRB(
-              AppSpace.lg,
-              0,
-              AppSpace.lg,
-              AppSpace.lg,
-            ),
+            padding: EdgeInsets.zero,
             itemCount: widget.ledgers.length,
-            separatorBuilder: (context, index) => const SizedBox(height: 8),
+            separatorBuilder: (context, index) =>
+                const SizedBox(height: AppSpace.sm),
             itemBuilder: (context, index) {
               final ledger = widget.ledgers[index];
               final selected = ledger.uuid == currentLedger?.uuid;
@@ -228,7 +226,7 @@ class _StatisticsTabState extends ConsumerState<StatisticsTab> {
   };
 
   Future<void> _updateRates(Ledger ledger) async {
-    final result = await showModalBottomSheet<CreateLedgerResult>(
+    final result = await showAppSheet<CreateLedgerResult>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -666,7 +664,9 @@ class _StatisticsTabState extends ConsumerState<StatisticsTab> {
                                   ),
                                   itemCount: peopleInLedger.length,
                                   separatorBuilder: (context, index) =>
-                                      const SizedBox(width: 10),
+                                      const SizedBox(
+                                        width: AppSpace.compactInset,
+                                      ),
                                   itemBuilder: (context, index) {
                                     final p = peopleInLedger[index];
                                     final pBalance = personBalanceAmount(
@@ -708,30 +708,29 @@ class _StatisticsTabState extends ConsumerState<StatisticsTab> {
                                             context,
                                           ).textTheme.titleMedium,
                                         ),
-                                        const SizedBox(height: 8),
-                                        SegmentedButton<bool>(
+                                        const SizedBox(height: AppSpace.sm),
+                                        AppSegmentedControl<bool>(
                                           key: const ValueKey(
                                             'statistics-settlement-mode',
                                           ),
-                                          showSelectedIcon: false,
-                                          segments: const [
-                                            ButtonSegment(
+                                          options: const [
+                                            AppSelectionOption(
                                               value: true,
-                                              label: Text('最少转账'),
+                                              label: '最少转账',
                                             ),
-                                            ButtonSegment(
+                                            AppSelectionOption(
                                               value: false,
-                                              label: Text('按代付明细'),
+                                              label: '按代付明细',
                                             ),
                                           ],
-                                          selected: {_minimumSettlements},
-                                          onSelectionChanged: (selection) =>
-                                              setState(
-                                                () => _minimumSettlements =
-                                                    selection.first,
-                                              ),
+                                          value: _minimumSettlements,
+                                          onChanged: (value) => setState(
+                                            () => _minimumSettlements = value,
+                                          ),
                                         ),
-                                        const SizedBox(height: 10),
+                                        const SizedBox(
+                                          height: AppSpace.compactInset,
+                                        ),
                                         ...(_minimumSettlements
                                                 ? personStats.minimumSettlements
                                                 : personStats.settlements)
@@ -832,18 +831,18 @@ class _StatisticsTabState extends ConsumerState<StatisticsTab> {
                               syncError: t.syncError,
                               compactSyncStatus: true,
                               onTap: () async {
-                                final deleted =
-                                    await showModalBottomSheet<bool>(
-                                      context: context,
-                                      isScrollControlled: true,
-                                      backgroundColor: AppPalette.transparent,
-                                      builder: (context) =>
-                                          TransactionDetailSheet(
-                                            transaction: t,
-                                            peoplePool: peoplePool,
-                                            ledger: currentLedger,
-                                          ),
-                                    );
+                                final deleted = await showAppSheet<bool>(
+                                  context: context,
+                                  isScrollControlled: true,
+                                  useSafeArea: false,
+                                  showDragHandle: false,
+                                  transparent: true,
+                                  builder: (context) => TransactionDetailSheet(
+                                    transaction: t,
+                                    peoplePool: peoplePool,
+                                    ledger: currentLedger,
+                                  ),
+                                );
                                 if (deleted == true && context.mounted) {
                                   AppNotice.success(context, '明细已删除');
                                 }
@@ -932,7 +931,7 @@ class _SummaryChartCard extends StatelessWidget {
         AppSpace.page,
         AppSpace.page,
         AppSpace.page,
-        AppSpace.xl - AppSpace.xs,
+        AppSpace.modal,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -948,31 +947,28 @@ class _SummaryChartCard extends StatelessWidget {
                       title,
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         color: colorScheme.onSurfaceVariant,
-                        fontWeight: AppTheme.emphasisWeight,
                       ),
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: AppSpace.xsPlus),
                     FittedBox(
                       fit: BoxFit.scaleDown,
                       alignment: Alignment.centerLeft,
                       child: Text(
                         amount,
-                        style: Theme.of(context).textTheme.headlineMedium
-                            ?.copyWith(
-                              fontWeight: AppTheme.emphasisWeight,
-                              color: accent,
-                            ),
+                        style: Theme.of(
+                          context,
+                        ).textTheme.headlineMedium?.copyWith(color: accent),
                       ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppSpace.md),
               Container(
                 width: 42,
                 height: 42,
                 decoration: BoxDecoration(
-                  color: accent.withValues(alpha: 0.1),
+                  color: colorScheme.soft(accent),
                   borderRadius: AppBorderRadius.control,
                 ),
                 child: Icon(
@@ -984,7 +980,7 @@ class _SummaryChartCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpace.compactInset),
           Wrap(
             crossAxisAlignment: WrapCrossAlignment.center,
             spacing: AppSpace.xs,
@@ -1004,7 +1000,7 @@ class _SummaryChartCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: AppSpace.xsPlus),
           Text(comparison, style: Theme.of(context).textTheme.labelLarge),
           if (previousScope != null)
             Text(
@@ -1013,7 +1009,7 @@ class _SummaryChartCard extends StatelessWidget {
                 color: colorScheme.onSurfaceVariant,
               ),
             ),
-          const SizedBox(height: 14),
+          const SizedBox(height: AppSpace.controlInset),
           Row(
             children: [
               Expanded(
@@ -1023,7 +1019,7 @@ class _SummaryChartCard extends StatelessWidget {
                   color: accent,
                 ),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: AppSpace.compactInset),
               Expanded(
                 child: _SummaryMetric(
                   label: '平均',
@@ -1042,7 +1038,7 @@ class _SummaryChartCard extends StatelessWidget {
             ),
           ],
           if (transactionCount > 0 && !hasPie && trend == null) ...[
-            const SizedBox(height: 14),
+            const SizedBox(height: AppSpace.controlInset),
             Text(
               '再记一天，就能看到每日趋势。',
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
@@ -1051,7 +1047,7 @@ class _SummaryChartCard extends StatelessWidget {
             ),
           ],
           if (hasPie || trend != null) ...[
-            const SizedBox(height: 20),
+            const SizedBox(height: AppSpace.lgPlus),
             LayoutBuilder(
               builder: (context, constraints) {
                 final pie = SizedBox(
@@ -1075,7 +1071,6 @@ class _SummaryChartCard extends StatelessWidget {
                                   : '',
                               radius: 58,
                               titleStyle: context.text.micro.copyWith(
-                                fontWeight: AppTheme.headingWeight,
                                 color: AppColors.foregroundFor(
                                   color,
                                   colorScheme,
@@ -1095,14 +1090,11 @@ class _SummaryChartCard extends StatelessWidget {
                             color: accent,
                             size: 22,
                           ),
-                          const SizedBox(height: 4),
+                          const SizedBox(height: AppSpace.xs),
                           Text(
                             '分类',
                             style: Theme.of(context).textTheme.labelMedium
-                                ?.copyWith(
-                                  color: colorScheme.onSurfaceVariant,
-                                  fontWeight: AppTheme.headingWeight,
-                                ),
+                                ?.copyWith(color: colorScheme.onSurfaceVariant),
                           ),
                         ],
                       ),
@@ -1114,7 +1106,7 @@ class _SummaryChartCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       Expanded(child: pie),
-                      const SizedBox(width: 24),
+                      const SizedBox(width: AppSpace.xl),
                       Expanded(child: trend!),
                     ],
                   );
@@ -1123,7 +1115,7 @@ class _SummaryChartCard extends StatelessWidget {
                   children: [
                     if (hasPie) pie,
                     if (trend != null) ...[
-                      if (hasPie) const SizedBox(height: 12),
+                      if (hasPie) const SizedBox(height: AppSpace.md),
                       trend!,
                     ],
                   ],
@@ -1223,7 +1215,7 @@ class _DailyTrend extends StatelessWidget {
           ),
         if (originalStart.isBefore(limit))
           Text('显示所选范围的最近366天', style: Theme.of(context).textTheme.bodySmall),
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpace.md),
         Semantics(
           label: '月度金额按月份从早到晚排列，Y 轴显示金额刻度',
           child: SizedBox(
@@ -1238,10 +1230,8 @@ class _DailyTrend extends StatelessWidget {
                   show: true,
                   drawVerticalLine: false,
                   horizontalInterval: axisInterval,
-                  getDrawingHorizontalLine: (_) => FlLine(
-                    color: colorScheme.outlineVariant.withValues(alpha: 0.4),
-                    strokeWidth: 1,
-                  ),
+                  getDrawingHorizontalLine: (_) =>
+                      FlLine(color: colorScheme.borderSubtle, strokeWidth: 1),
                 ),
                 titlesData: FlTitlesData(
                   topTitles: const AxisTitles(
@@ -1278,9 +1268,7 @@ class _DailyTrend extends StatelessWidget {
                         }
                         final month = months[index];
                         return Padding(
-                          padding: const EdgeInsets.only(
-                            top: AppSpace.sm - AppSpace.xxs,
-                          ),
+                          padding: const EdgeInsets.only(top: AppSpace.xsPlus),
                           child: Text(
                             '${month.month}月',
                             style: Theme.of(context).textTheme.labelSmall,
@@ -1347,7 +1335,7 @@ class _SummaryMetric extends StatelessWidget {
         vertical: AppSpace.compactInset,
       ),
       decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerLow.withValues(alpha: 0.72),
+        color: colorScheme.surfaceSubtle,
         borderRadius: AppBorderRadius.control,
       ),
       child: Column(
@@ -1357,19 +1345,17 @@ class _SummaryMetric extends StatelessWidget {
             label,
             style: Theme.of(context).textTheme.labelSmall?.copyWith(
               color: colorScheme.onSurfaceVariant,
-              fontWeight: AppTheme.headingWeight,
             ),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: AppSpace.xs),
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
             child: Text(
               value,
-              style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                color: color,
-                fontWeight: AppTheme.emphasisWeight,
-              ),
+              style: Theme.of(
+                context,
+              ).textTheme.labelLarge?.copyWith(color: color),
             ),
           ),
         ],
@@ -1403,7 +1389,7 @@ class _CategoryBreakdownTile extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpace.lg,
-        vertical: AppSpace.xs + AppSpace.hairline,
+        vertical: AppSpace.xs,
       ),
       child: Material(
         color: colorScheme.surfaceContainerLowest,
@@ -1426,7 +1412,7 @@ class _CategoryBreakdownTile extends StatelessWidget {
                     borderRadius: AppBorderRadius.pill,
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: AppSpace.md),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -1437,27 +1423,27 @@ class _CategoryBreakdownTile extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: Theme.of(context).textTheme.titleSmall,
                       ),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: AppSpace.xs),
                       Text(
                         percentage,
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
                           color: colorScheme.onSurfaceVariant,
                         ),
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: AppSpace.sm),
                       ClipRRect(
                         borderRadius: AppBorderRadius.pill,
                         child: LinearProgressIndicator(
                           minHeight: 6,
                           value: progress.clamp(0, 1),
                           color: color,
-                          backgroundColor: color.withValues(alpha: 0.12),
+                          backgroundColor: colorScheme.soft(color),
                         ),
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: AppSpace.md),
                 ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 150),
                   child: FittedBox(
@@ -1465,13 +1451,11 @@ class _CategoryBreakdownTile extends StatelessWidget {
                     alignment: Alignment.centerRight,
                     child: Text(
                       amount,
-                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        fontWeight: AppTheme.headingWeight,
-                      ),
+                      style: Theme.of(context).textTheme.titleSmall,
                     ),
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpace.sm),
                 Icon(
                   Icons.chevron_right_rounded,
                   color: colorScheme.onSurfaceVariant,
@@ -1566,9 +1550,7 @@ class _StatsFilterPanel extends StatelessWidget {
           decoration: BoxDecoration(
             color: colorScheme.surfaceContainerLowest,
             borderRadius: AppBorderRadius.card,
-            border: Border.all(
-              color: colorScheme.outlineVariant.withValues(alpha: 0.55),
-            ),
+            border: Border.all(color: colorScheme.borderSubtle),
           ),
           child: Padding(
             padding: EdgeInsets.fromLTRB(
@@ -1668,65 +1650,10 @@ class _StatsTimeFilterOption extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final accent = Theme.of(context).colorScheme.primary;
-    final background = AppSelectionStyles.background(
-      context,
+    return AppSelectionChip(
+      label: label,
       selected: selected,
-      accent: accent,
-    );
-    final borderColor = AppSelectionStyles.border(
-      context,
-      selected: selected,
-      accent: accent,
-    );
-    final foreground = AppSelectionStyles.foreground(
-      context,
-      selected: selected,
-      accent: accent,
-    );
-    return Semantics(
-      button: true,
-      selected: selected,
-      child: AnimatedContainer(
-        duration: MediaQuery.disableAnimationsOf(context)
-            ? Duration.zero
-            : AppMotion.fast,
-        curve: AppMotion.standard,
-        height: AppLayout.minTapTarget,
-        decoration: BoxDecoration(
-          color: background,
-          borderRadius: AppBorderRadius.pill,
-          border: Border.all(
-            color: borderColor,
-            width: AppSelectionStyles.borderWidth(selected: selected),
-          ),
-        ),
-        child: Material(
-          color: AppPalette.transparent,
-          borderRadius: AppBorderRadius.pill,
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: selected ? null : onTap,
-            child: Align(
-              widthFactor: 1,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: AppSpace.md),
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                    color: foreground,
-                    fontWeight: selected
-                        ? AppTheme.emphasisWeight
-                        : FontWeight.w500,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
+      onTap: selected ? null : onTap,
     );
   }
 }
@@ -1748,7 +1675,7 @@ class _LedgerPickerTile extends StatelessWidget {
 
     return Material(
       color: selected
-          ? colorScheme.primaryContainer.withValues(alpha: 0.62)
+          ? colorScheme.accentSoft
           : colorScheme.surfaceContainerLow,
       borderRadius: AppBorderRadius.control,
       child: InkWell(
@@ -1764,7 +1691,7 @@ class _LedgerPickerTile extends StatelessWidget {
                     : Icons.menu_book_outlined,
                 color: selected ? colorScheme.primary : colorScheme.onSurface,
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: AppSpace.compactInset),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1773,9 +1700,7 @@ class _LedgerPickerTile extends StatelessWidget {
                       ledger.name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        fontWeight: AppTheme.emphasisWeight,
-                      ),
+                      style: Theme.of(context).textTheme.titleSmall,
                     ),
                   ],
                 ),
