@@ -1020,7 +1020,13 @@ class AppSectionCard extends StatelessWidget {
             ),
           ],
         ),
-        child: child,
+        child: Material(
+          color: AppPalette.transparent,
+          type: MaterialType.transparency,
+          borderRadius: BorderRadius.circular(radius),
+          clipBehavior: Clip.antiAlias,
+          child: child,
+        ),
       ),
     );
   }

@@ -6,6 +6,7 @@ import '../../../../core/di/providers.dart';
 import '../../../../core/network/friendly_error.dart';
 import '../../../../core/widgets/app_buttons.dart';
 import '../../../../core/widgets/app_components.dart';
+import '../../../../core/widgets/app_inputs.dart';
 import '../../../../core/widgets/app_glass.dart';
 import '../providers/auth_provider.dart';
 import 'account_deletion_page.dart';
@@ -50,45 +51,39 @@ class AccountSecurityPage extends ConsumerWidget {
               const SizedBox(height: AppSpace.xl),
               Text(
                 '危险区',
-                style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                  color: colorScheme.error,
-                  fontWeight: FontWeight.w600,
-                ),
+                style: Theme.of(
+                  context,
+                ).textTheme.titleSmall?.copyWith(color: colorScheme.error),
               ),
               const SizedBox(height: AppSpace.sm),
-              Container(
-                decoration: BoxDecoration(
-                  color: colorScheme.errorContainer.withValues(alpha: 0.06),
-                  borderRadius: AppBorderRadius.md,
-                  border: Border.all(
-                    color: colorScheme.error.withValues(alpha: 0.18),
-                  ),
+              AppSectionCard(
+                padding: EdgeInsets.zero,
+                color: Color.alphaBlend(
+                  colorScheme.error.withValues(alpha: 0.06),
+                  colorScheme.surface,
                 ),
-                child: Material(
-                  color: AppPalette.transparent,
-                  child: ListTile(
-                    key: const ValueKey('account-deletion-entry'),
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: AppSpace.lg,
-                      vertical: AppSpace.sm,
-                    ),
-                    leading: Icon(
-                      Icons.person_off_outlined,
-                      color: colorScheme.error,
-                    ),
-                    title: Text(
-                      '注销账号',
-                      style: TextStyle(
-                        color: colorScheme.error,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    subtitle: const Text('永久删除账号与数据，请先查看影响预览'),
-                    trailing: const Icon(Icons.chevron_right_rounded),
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (context) => const AccountDeletionPage(),
-                      ),
+                borderColor: colorScheme.error.withValues(alpha: 0.2),
+                child: ListTile(
+                  key: const ValueKey('account-deletion-entry'),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: AppSpace.lg,
+                    vertical: AppSpace.sm,
+                  ),
+                  leading: Icon(
+                    Icons.person_off_outlined,
+                    color: colorScheme.error,
+                  ),
+                  title: Text(
+                    '注销账号',
+                    style: Theme.of(
+                      context,
+                    ).textTheme.titleMedium?.copyWith(color: colorScheme.error),
+                  ),
+                  subtitle: const Text('永久删除账号与数据，请先查看影响预览'),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (context) => const AccountDeletionPage(),
                     ),
                   ),
                 ),
@@ -130,30 +125,20 @@ class _SecurityCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    return Container(
-      decoration: BoxDecoration(
-        color: colorScheme.surface,
-        borderRadius: AppBorderRadius.md,
-        border: Border.all(color: colorScheme.outlineVariant),
-      ),
-      child: Material(
-        color: AppPalette.transparent,
-        child: ListTile(
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: AppSpace.lg,
-            vertical: AppSpace.sm,
-          ),
-          leading: Icon(icon, color: colorScheme.primary),
-          title: Text(
-            title,
-            style: const TextStyle(fontWeight: FontWeight.w600),
-          ),
-          subtitle: Text(description),
-          trailing: actionLabel == null
-              ? null
-              : AppButton.text(label: actionLabel!, onPressed: onAction),
-          onTap: onAction,
+    return AppSectionCard(
+      padding: EdgeInsets.zero,
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: AppSpace.lg,
+          vertical: AppSpace.sm,
         ),
+        leading: Icon(icon, color: colorScheme.primary),
+        title: Text(title, style: Theme.of(context).textTheme.titleMedium),
+        subtitle: Text(description),
+        trailing: actionLabel == null
+            ? null
+            : AppButton.text(label: actionLabel!, onPressed: onAction),
+        onTap: onAction,
       ),
     );
   }
@@ -192,25 +177,23 @@ class _PasswordChangeDialogState extends ConsumerState<_PasswordChangeDialog> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            TextFormField(
-              key: const ValueKey('password-old-field'),
+            AppTextField(
+              fieldKey: const ValueKey('password-old-field'),
               controller: _oldController,
+              label: '当前密码',
               obscureText: true,
               autofillHints: const [AutofillHints.password],
-              decoration: const InputDecoration(labelText: '当前密码'),
               validator: (value) =>
                   value == null || value.isEmpty ? '请输入当前密码' : null,
             ),
             const SizedBox(height: AppSpace.md),
-            TextFormField(
-              key: const ValueKey('password-new-field'),
+            AppTextField(
+              fieldKey: const ValueKey('password-new-field'),
               controller: _newController,
+              label: '新密码',
+              helperText: '至少 8 位，且不能与当前密码相同',
               obscureText: true,
               autofillHints: const [AutofillHints.newPassword],
-              decoration: const InputDecoration(
-                labelText: '新密码',
-                helperText: '至少 8 位，且不能与当前密码相同',
-              ),
               validator: (value) {
                 if (value == null || value.length < 8) return '新密码至少 8 位';
                 if (value == _oldController.text) return '新密码不能与当前密码相同';
@@ -218,11 +201,11 @@ class _PasswordChangeDialogState extends ConsumerState<_PasswordChangeDialog> {
               },
             ),
             const SizedBox(height: AppSpace.md),
-            TextFormField(
-              key: const ValueKey('password-confirm-field'),
+            AppTextField(
+              fieldKey: const ValueKey('password-confirm-field'),
               controller: _confirmController,
+              label: '确认新密码',
               obscureText: true,
-              decoration: const InputDecoration(labelText: '确认新密码'),
               validator: (value) =>
                   value != _newController.text ? '两次输入的新密码不一致' : null,
             ),
@@ -230,7 +213,9 @@ class _PasswordChangeDialogState extends ConsumerState<_PasswordChangeDialog> {
               const SizedBox(height: AppSpace.compactInset),
               Text(
                 _errorText!,
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: Theme.of(context).colorScheme.error,
+                ),
               ),
             ],
           ],

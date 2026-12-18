@@ -7,6 +7,7 @@ import '../../../../core/di/providers.dart';
 import '../../../../core/models/ledger.dart';
 import '../../../../core/network/friendly_error.dart';
 import '../../../../core/widgets/app_components.dart';
+import '../../../../core/widgets/app_dialogs.dart';
 import '../../../../core/widgets/app_glass.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../providers/ledger_provider.dart';
@@ -202,24 +203,14 @@ class _LedgerMembersPageState extends ConsumerState<LedgerMembersPage> {
   }
 
   Future<void> _removeMember(LedgerMemberSummary member) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AppAlertDialog(
-        title: Text('移除成员「${_memberName(member)}」？'),
-        content: const Text('移除后当前邀请链接将自动失效，对方将不能再查看或记账本，历史流水会保留。'),
-        actions: [
-          AppButton.text(
-            label: '取消',
-            onPressed: () => Navigator.pop(context, false),
-          ),
-          AppButton.destructive(
-            label: '确认移除',
-            onPressed: () => Navigator.pop(context, true),
-          ),
-        ],
-      ),
+    final confirmed = await showAppConfirmDialog(
+      context,
+      title: '移除成员「${_memberName(member)}」？',
+      message: '移除后当前邀请链接将自动失效，对方将不能再查看或记账本，历史流水会保留。',
+      confirmLabel: '确认移除',
+      destructive: true,
     );
-    if (confirmed != true || !mounted) return;
+    if (!confirmed || !mounted) return;
     setState(() => _busyMemberUuid = member.uuid);
     try {
       await ref
@@ -240,28 +231,17 @@ class _LedgerMembersPageState extends ConsumerState<LedgerMembersPage> {
   }
 
   Future<void> _transferOwnership(LedgerMemberSummary member) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AppAlertDialog(
-        icon: const Icon(Icons.warning_amber_rounded),
-        title: const Text('转让群主？'),
-        content: Text(
+    final confirmed = await showAppConfirmDialog(
+      context,
+      title: '转让群主？',
+      message:
           '转让后，「${_memberName(member)}」成为群主，你降为管理员。'
           '群主可以管理所有成员、转让和删除账本，此操作不可撤销。',
-        ),
-        actions: [
-          AppButton.text(
-            label: '取消',
-            onPressed: () => Navigator.pop(context, false),
-          ),
-          AppButton.destructive(
-            label: '确认转让',
-            onPressed: () => Navigator.pop(context, true),
-          ),
-        ],
-      ),
+      confirmLabel: '确认转让',
+      destructive: true,
+      icon: Icons.warning_amber_rounded,
     );
-    if (confirmed != true || !mounted) return;
+    if (!confirmed || !mounted) return;
     setState(() => _busyMemberUuid = member.uuid);
     try {
       await ref
@@ -327,12 +307,7 @@ class _HeaderCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            ledger.name,
-            style: Theme.of(
-              context,
-            ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600),
-          ),
+          Text(ledger.name, style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: AppSpace.sm),
           Wrap(
             spacing: 8,
@@ -405,9 +380,8 @@ class _MemberTile extends StatelessWidget {
             backgroundColor: colorScheme.primaryContainer,
             child: Text(
               displayName.substring(0, 1),
-              style: TextStyle(
+              style: Theme.of(context).textTheme.labelLarge?.copyWith(
                 color: colorScheme.onPrimaryContainer,
-                fontWeight: FontWeight.w600,
               ),
             ),
           ),
@@ -423,9 +397,7 @@ class _MemberTile extends StatelessWidget {
                         displayName,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
+                        style: Theme.of(context).textTheme.titleSmall,
                       ),
                     ),
                     if (isSelf) ...[
@@ -496,7 +468,9 @@ class _MemberTile extends StatelessWidget {
                     value: _MemberAction.remove,
                     child: Text(
                       '移除成员',
-                      style: TextStyle(color: colorScheme.error),
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: colorScheme.error,
+                      ),
                     ),
                   ),
               ],
@@ -577,11 +551,7 @@ class _Pill extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: context.text.micro.copyWith(
-          color: color,
-          fontWeight: FontWeight.w700,
-          height: 1,
-        ),
+        style: context.text.micro.copyWith(color: color, height: 1),
       ),
     );
   }

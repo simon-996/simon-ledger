@@ -25,31 +25,21 @@ class LedgerBackupCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    return Container(
-      decoration: BoxDecoration(
-        color: colorScheme.surface,
-        borderRadius: AppBorderRadius.md,
-        border: Border.all(color: colorScheme.outlineVariant),
-      ),
-      child: Material(
-        color: AppPalette.transparent,
-        child: ListTile(
-          key: const ValueKey('account-ledger-backup-entry'),
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: AppSpace.lg,
-            vertical: AppSpace.xsPlus,
-          ),
-          leading: Icon(Icons.backup_outlined, color: colorScheme.primary),
-          title: const Text(
-            '备份与恢复',
-            style: TextStyle(fontWeight: FontWeight.w600),
-          ),
-          subtitle: const Text('导出 / 导入本机账本快照'),
-          trailing: const Icon(Icons.chevron_right_rounded),
-          onTap: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              builder: (context) => const LedgerBackupPage(),
-            ),
+    return AppSectionCard(
+      padding: EdgeInsets.zero,
+      child: ListTile(
+        key: const ValueKey('account-ledger-backup-entry'),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: AppSpace.lg,
+          vertical: AppSpace.xsPlus,
+        ),
+        leading: Icon(Icons.backup_outlined, color: colorScheme.primary),
+        title: Text('备份与恢复', style: Theme.of(context).textTheme.titleMedium),
+        subtitle: const Text('导出 / 导入本机账本快照'),
+        trailing: const Icon(Icons.chevron_right_rounded),
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (context) => const LedgerBackupPage(),
           ),
         ),
       ),
@@ -382,7 +372,6 @@ class _BackupNotice extends StatelessWidget {
                   title,
                   style: Theme.of(context).textTheme.titleSmall?.copyWith(
                     color: colorScheme.onTertiaryContainer,
-                    fontWeight: FontWeight.w600,
                   ),
                 ),
                 const SizedBox(height: AppSpace.xxs),
@@ -531,12 +520,7 @@ class _PreviewStatTile extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            value,
-            style: Theme.of(
-              context,
-            ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
-          ),
+          Text(value, style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: AppSpace.xxs),
           Text(
             label,

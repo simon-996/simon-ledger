@@ -18,7 +18,7 @@
 
 1. **Token 层**（[app_tokens.dart](../lib/core/theme/app_tokens.dart)）：静态设计常量，不依赖业务状态。
 2. **主题适配层**（[app_theme.dart](../lib/core/theme/app_theme.dart) / [app_colors.dart](../lib/core/theme/app_colors.dart)）：浅色/深色 `ThemeData`、`AppColors` 与 `ThemeExtension`。
-3. **语义组件层**：`AppButton`/`AppIconButton`（[app_buttons.dart](../lib/core/widgets/app_buttons.dart)）、`AppTextField`/`AppSelectField`/`AppSearchField`（[app_inputs.dart](../lib/core/widgets/app_inputs.dart)）、货币组件（[currency_widgets.dart](../lib/core/widgets/currency_widgets.dart)）、容器与反馈（[app_components.dart](../lib/core/widgets/app_components.dart)、[app_glass.dart](../lib/core/widgets/app_glass.dart)、[app_floating_tab_bar.dart](../lib/core/widgets/app_floating_tab_bar.dart)）。
+3. **语义组件层**：`AppButton`/`AppIconButton`（[app_buttons.dart](../lib/core/widgets/app_buttons.dart)）、`AppTextField`/`AppSelectField`/`AppSearchField`（[app_inputs.dart](../lib/core/widgets/app_inputs.dart)）、单选 `AppSelectionChip`/`AppSegmentedControl`（[app_selection.dart](../lib/core/widgets/app_selection.dart)）、货币组件（[currency_widgets.dart](../lib/core/widgets/currency_widgets.dart)）、容器与反馈（[app_components.dart](../lib/core/widgets/app_components.dart)、[app_glass.dart](../lib/core/widgets/app_glass.dart)、[app_floating_tab_bar.dart](../lib/core/widgets/app_floating_tab_bar.dart)）。
 4. **业务页面层**（`lib/features/`）：只组合语义组件与 Token，禁止魔法值。
 5. **静态守卫**（`test/design_system_guards_test.dart`）：扫描 `lib/features/`，拦截回归。
 
@@ -114,7 +114,7 @@
 | `AppButton.text` | 自适应 | ≥48×48 | 12 | `actionSecondary` | 跳过、清除筛选、撤销、弹窗取消 |
 | `AppIconButton` | 48 | 48×48 | 12 | — | 工具栏图标，必须带 `tooltip` |
 
-- 业务页禁止直接写 `FilledButton` / `OutlinedButton` / `TextButton` / `ElevatedButton`，统一 `AppButton`；白名单仅限：计算器键盘（`transaction_amount_keypad.dart`）、日期控件切换（`transaction_date_control.dart`）、输入框内嵌 trailing 微型动作、T013 待迁移的自定义选择项（`create_ledger_sheet.dart` 币种项、`ai_draft_review.dart` 分摊模式项）。白名单迁移完成后删除豁免。
+- 业务页禁止直接写 `FilledButton` / `OutlinedButton` / `TextButton` / `ElevatedButton`，统一 `AppButton`；白名单仅限：计算器键盘（`transaction_amount_keypad.dart`）、日期控件切换（`transaction_date_control.dart`）、输入框内嵌 trailing 微型动作（如 `account_tab.dart` 邀请码粘贴）。T013 的两个自定义选择项已迁为 `AppSelectionChip`，对应白名单已删除。
 - 弹窗操作：取消/次要 = `AppButton.text`，主确认 = `AppButton.primary`，删除/注销 = `AppButton.destructive`；同一弹窗内不得混用原生按钮与 `AppButton`。
 - `loading` 时保持宽高稳定并支持 `loadingLabel`；`expand: true` 撑满容器并沿页面/表单边线对齐。
 
@@ -123,12 +123,12 @@
 - `AppTextField`：统一表单输入（`AppRadius.md` / 主题 InputDecoration），含前置图标、`helperText`、`maxLength`、密码显隐；业务页不直接用裸 `TextField`（历史 8 处按 T014 清理）。
 - `AppSelectField` / `AppSearchField`：48dp 白色胶囊（`surfaceContainerLowest` + 发丝边 + 32dp 淡蓝紫图标托底）；顶部三页统一；搜索清除只回调一次；`trailing` 内嵌动作（如邀请码「粘贴」）。
 - 统计筛选卡：28 圆角白卡，底部保留 `AppSpace.lg`，时间标签与筛选行距 `AppSpace.md`。
-- **单选用一套组件**：`SegmentedButton` / `ChoiceChip` / `FilterChip` / `AppSelectionStyles` 四套并存为历史债，按 T013 收敛为一套胶囊分段选择组件（选中实色浅底 accent 0.10 + accent 0.55 描边，未选 `surfaceContainerLow` + `outlineVariant` 0.72）。
+- **单选用一套组件（T013 已完成）**：`lib/core/widgets/app_selection.dart` 提供 `AppSelectionChip`、`AppSegmentedControl<T>` 与 `AppSelectionOption<T>`；选中态为 `surfaceContainerLowest` 上叠加 accent 10% 浅底 + accent 0.55 描边，未选为 `surfaceContainerLow` + `outlineVariant` 0.72；外框 ≥48dp，窄屏长标签可 `labelWrap` 换行。业务页禁止再使用 `SegmentedButton` / `ChoiceChip` / `FilterChip` 或直接引用 `AppSelectionStyles`（守卫已覆盖）。
 
 ### 3.3 卡片与容器
 
-- 主卡片统一 `AppSectionCard`：28 圆角、不透明主题面、`cardBorder` 0.8 描边、轻阴影。
-- 扁平 20 圆角 `Container` 仅用于卡片内部子块/选项，不得与 `AppSectionCard` 在同一列表里做同级主卡；「我的」页同一屏两套卡片按 T013 统一。
+- 主卡片统一 `AppSectionCard`：28 圆角、不透明主题面、`cardBorder` 0.8 描边、轻阴影；支持 `color`/`borderColor` 表达 error 等语义，内层使用圆角裁剪的透明 `Material` 承载 `ListTile`/`InkWell` 水波。
+- 扁平 20 圆角 `Container` 仅用于卡片内部子块/选项，不得与 `AppSectionCard` 在同一列表里做同级主卡；「我的」外观/账户安全、云备份主卡、账号安全与注销/转让警告卡已在 T013 统一为 `AppSectionCard`。
 - 阴影只用于 `AppSectionCard` 与悬浮层（底栏/侧栏/弹层），列表项与子块不加阴影。
 
 ### 3.4 货币、通知与 AI 遮罩
@@ -150,5 +150,5 @@
 - 热区 ≥48dp（仅 `AppButton.secondary`/`subtleDestructive` 允许 44 视觉高度并由 `MaterialTapTargetSize.padded` 补足）。
 - 常规文字对比度 ≥4.5:1；关键浅色对由 `test/app_theme_test.dart` 断言（含 `income`）。
 - 文字缩放 1.8x、280dp 窄屏、深色主题均有布局测试；`disableAnimations`/`highContrast` 走降级路径。
-- `test/design_system_guards_test.dart` 必须拦住：数字 `EdgeInsets`/`BorderRadius`/`fontSize`、`*Button.styleFrom`、`FontWeight.w800/w900`、新增 `BackdropFilter`；以及 v3 新增规则：`lib/features` 内的原生文字/描边/填充按钮（白名单除外）、`< 40` 的数字 `SizedBox`、Token 算术、`lib/core` 中新增裸半径。
+- `test/design_system_guards_test.dart` 必须拦住：数字 `EdgeInsets`/`BorderRadius`/`fontSize`、`*Button.styleFrom`、`FontWeight.w800/w900`、新增 `BackdropFilter`；以及 v3 新增规则：`lib/features` 内的原生文字/描边/填充按钮（白名单除外）、`< 40` 的数字 `SizedBox`、Token 算术、`lib/core` 中新增裸半径、业务层 `SegmentedButton`/`ChoiceChip`/`FilterChip`/`AppSelectionStyles`。
 - 每次 UI 改动：先跑 `flutter analyze --no-fatal-infos`，再跑 `flutter test`；涉及视觉的条目在 TODO 记验收证据。

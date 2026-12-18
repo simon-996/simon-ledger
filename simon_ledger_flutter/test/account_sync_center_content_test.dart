@@ -311,6 +311,19 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('导入到多端'), findsNothing);
+      expect(
+        tester.widget<AppSectionCard>(
+          find.byKey(const ValueKey('account-appearance-card')),
+        ),
+        isA<AppSectionCard>(),
+      );
+      expect(
+        find.ancestor(
+          of: find.byKey(const ValueKey('account-security-entry')),
+          matching: find.byType(AppSectionCard),
+        ),
+        findsOneWidget,
+      );
       final invite = find.ancestor(
         of: find.text('加入账本'),
         matching: find.byType(AppSectionCard),
@@ -363,7 +376,7 @@ void main() {
         .widget<Text>(find.text('simon@example.com'))
         .style;
     expect(nicknameStyle?.fontSize, greaterThan(accountStyle?.fontSize ?? 0));
-    expect(nicknameStyle?.fontWeight?.value, FontWeight.w700.value);
+    expect(nicknameStyle?.fontWeight?.value, FontWeight.w600.value);
     final profileHeader = find.byKey(const ValueKey('account-profile-header'));
     expect(profileHeader, findsOneWidget);
     expect(

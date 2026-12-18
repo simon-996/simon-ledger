@@ -1,8 +1,10 @@
+import '../../../../core/widgets/app_selection.dart';
 import 'package:flutter/material.dart';
 import 'package:simon_ledger_flutter/core/theme/app_tokens.dart';
 
 import '../../../../core/widgets/app_components.dart';
 import 'transaction_split_draft.dart';
+import '../../../../core/widgets/app_inputs.dart';
 
 class TransactionSplitEditor extends StatelessWidget {
   const TransactionSplitEditor({
@@ -74,8 +76,8 @@ class TransactionSplitEditor extends StatelessWidget {
             for (final person in people)
               Padding(
                 padding: const EdgeInsets.only(bottom: AppSpace.sm),
-                child: TextFormField(
-                  key: ValueKey('split-$splitMode-${person.id}'),
+                child: AppTextField(
+                  fieldKey: ValueKey('split-$splitMode-${person.id}'),
                   initialValue: splitMode == 'EXACT'
                       ? amounts[person.id] ?? ''
                       : ratios[person.id] ?? '',
@@ -83,15 +85,13 @@ class TransactionSplitEditor extends StatelessWidget {
                   keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,
                   ),
-                  decoration: InputDecoration(
-                    labelText: person.name,
-                    helperText: preview?.cents[person.id] == null
-                        ? null
-                        : '应分金额 $currencyCode ${(preview!.cents[person.id]! / 100).toStringAsFixed(2)}',
-                    helperMaxLines: 2,
-                    isDense: true,
-                    suffixText: splitMode == 'EXACT' ? currencyCode : '份',
-                  ),
+                  label: person.name,
+                  helperText: preview?.cents[person.id] == null
+                      ? null
+                      : '应分金额 $currencyCode ${(preview!.cents[person.id]! / 100).toStringAsFixed(2)}',
+                  helperMaxLines: 2,
+                  isDense: true,
+                  suffixText: splitMode == 'EXACT' ? currencyCode : '份',
                   onChanged: (value) => splitMode == 'EXACT'
                       ? onAmountChanged(person.id, value)
                       : onRatioChanged(person.id, value),
@@ -160,13 +160,11 @@ class TransactionSplitEditor extends StatelessWidget {
   }
 
   Widget _modeChip(BuildContext context, String mode, String label) {
-    return ChoiceChip(
-      key: ValueKey('split-mode-$mode'),
-      label: Text(label),
+    return AppSelectionChip(
+      optionKey: ValueKey('split-mode-$mode'),
+      label: label,
       selected: splitMode == mode,
-      onSelected: enabled && splitMode != mode
-          ? (_) => onModeChanged(mode)
-          : null,
+      onTap: enabled && splitMode != mode ? () => onModeChanged(mode) : null,
     );
   }
 }

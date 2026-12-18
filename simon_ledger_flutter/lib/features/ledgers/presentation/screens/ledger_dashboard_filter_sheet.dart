@@ -102,7 +102,6 @@ class _TransactionFilterToolbar extends StatelessWidget {
                       textAlign: TextAlign.center,
                       style: context.text.micro.copyWith(
                         color: colorScheme.onPrimary,
-                        fontWeight: AppTheme.emphasisWeight,
                         height: 1,
                       ),
                     ),
@@ -181,191 +180,165 @@ class _TransactionFilterSheetState extends State<_TransactionFilterSheet> {
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      top: false,
+    return AppSheetScaffold(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpace.modal,
+        0,
+        AppSpace.modal,
+        AppSpace.modal,
+      ),
       child: SingleChildScrollView(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpace.modal,
-            0,
-            AppSpace.modal,
-            AppSpace.modal,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                '筛选流水',
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  fontWeight: AppTheme.emphasisWeight,
-                ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('筛选流水', style: Theme.of(context).textTheme.titleLarge),
+            const SizedBox(height: AppSpace.controlInset),
+            _FilterGroup(
+              title: '收支类型',
+              child: AppSegmentedControl<_DetailTransactionTypeFilter>(
+                options: const [
+                  AppSelectionOption(
+                    value: _DetailTransactionTypeFilter.all,
+                    label: '全部',
+                  ),
+                  AppSelectionOption(
+                    value: _DetailTransactionTypeFilter.expense,
+                    label: '支出',
+                  ),
+                  AppSelectionOption(
+                    value: _DetailTransactionTypeFilter.income,
+                    label: '收入',
+                  ),
+                ],
+                value: _typeFilter,
+                onChanged: (value) => setState(() => _typeFilter = value),
               ),
-              const SizedBox(height: AppSpace.controlInset),
-              _FilterGroup(
-                title: '收支类型',
-                child: SegmentedButton<_DetailTransactionTypeFilter>(
-                  showSelectedIcon: false,
-                  segments: const [
-                    ButtonSegment(
-                      value: _DetailTransactionTypeFilter.all,
-                      label: Text('全部'),
-                    ),
-                    ButtonSegment(
-                      value: _DetailTransactionTypeFilter.expense,
-                      label: Text('支出'),
-                    ),
-                    ButtonSegment(
-                      value: _DetailTransactionTypeFilter.income,
-                      label: Text('收入'),
-                    ),
-                  ],
-                  selected: {_typeFilter},
-                  onSelectionChanged: (values) {
-                    setState(() => _typeFilter = values.single);
-                  },
-                ),
-              ),
-              const SizedBox(height: AppSpace.controlInset),
-              _FilterGroup(
-                title: '时间范围',
-                child: SegmentedButton<_DetailTimeFilter>(
-                  showSelectedIcon: false,
-                  segments: const [
-                    ButtonSegment(
-                      value: _DetailTimeFilter.all,
-                      label: Text('全部'),
-                    ),
-                    ButtonSegment(
-                      value: _DetailTimeFilter.week,
-                      label: Text('7 天'),
-                    ),
-                    ButtonSegment(
-                      value: _DetailTimeFilter.month,
-                      label: Text('本月'),
-                    ),
-                    ButtonSegment(
-                      value: _DetailTimeFilter.year,
-                      label: Text('本年'),
-                    ),
-                  ],
-                  emptySelectionAllowed: true,
-                  selected:
-                      _timeFilter == _DetailTimeFilter.custom ||
-                          (_timeFilter == _DetailTimeFilter.month &&
-                              _dateRange != null &&
-                              (_dateRange!.start.year != DateTime.now().year ||
-                                  _dateRange!.start.month !=
-                                      DateTime.now().month))
-                      ? <_DetailTimeFilter>{}
-                      : {_timeFilter},
-                  onSelectionChanged: (values) {
-                    if (values.isEmpty) return;
-                    setState(() {
-                      _timeFilter = values.single;
-                      _dateRange = null;
-                    });
-                  },
-                ),
-              ),
-              TransactionDateControls(
-                month: _dateRange?.start ?? DateTime.now(),
-                yearMode: _timeFilter == _DetailTimeFilter.year,
-                customRange: _timeFilter == _DetailTimeFilter.custom
-                    ? _dateRange
-                    : null,
-                showPeriodNavigation:
-                    _timeFilter == _DetailTimeFilter.month ||
-                    _timeFilter == _DetailTimeFilter.year ||
-                    _timeFilter == _DetailTimeFilter.custom,
-                onMonthChanged: (month) => setState(() {
-                  if (_timeFilter == _DetailTimeFilter.year) {
-                    _dateRange = TransactionDateRange.year(month);
-                  } else {
-                    _timeFilter = _DetailTimeFilter.month;
-                    _dateRange = TransactionDateRange.month(month);
-                  }
-                }),
-                onCustomChanged: (range) => setState(() {
-                  _timeFilter = _DetailTimeFilter.custom;
-                  _dateRange = range;
+            ),
+            const SizedBox(height: AppSpace.controlInset),
+            _FilterGroup(
+              title: '时间范围',
+              child: AppSegmentedControl<_DetailTimeFilter>(
+                options: const [
+                  AppSelectionOption(value: _DetailTimeFilter.all, label: '全部'),
+                  AppSelectionOption(
+                    value: _DetailTimeFilter.week,
+                    label: '7 天',
+                  ),
+                  AppSelectionOption(
+                    value: _DetailTimeFilter.month,
+                    label: '本月',
+                  ),
+                  AppSelectionOption(
+                    value: _DetailTimeFilter.year,
+                    label: '本年',
+                  ),
+                ],
+                value:
+                    _timeFilter == _DetailTimeFilter.custom ||
+                        (_timeFilter == _DetailTimeFilter.month &&
+                            _dateRange != null &&
+                            (_dateRange!.start.year != DateTime.now().year ||
+                                _dateRange!.start.month !=
+                                    DateTime.now().month))
+                    ? null
+                    : _timeFilter,
+                onChanged: (value) => setState(() {
+                  _timeFilter = value;
+                  _dateRange = null;
                 }),
               ),
+            ),
+            TransactionDateControls(
+              month: _dateRange?.start ?? DateTime.now(),
+              yearMode: _timeFilter == _DetailTimeFilter.year,
+              customRange: _timeFilter == _DetailTimeFilter.custom
+                  ? _dateRange
+                  : null,
+              showPeriodNavigation:
+                  _timeFilter == _DetailTimeFilter.month ||
+                  _timeFilter == _DetailTimeFilter.year ||
+                  _timeFilter == _DetailTimeFilter.custom,
+              onMonthChanged: (month) => setState(() {
+                if (_timeFilter == _DetailTimeFilter.year) {
+                  _dateRange = TransactionDateRange.year(month);
+                } else {
+                  _timeFilter = _DetailTimeFilter.month;
+                  _dateRange = TransactionDateRange.month(month);
+                }
+              }),
+              onCustomChanged: (range) => setState(() {
+                _timeFilter = _DetailTimeFilter.custom;
+                _dateRange = range;
+              }),
+            ),
+            const SizedBox(height: AppSpace.controlInset),
+            _FilterGroup(
+              title: '同步状态',
+              child: AppSegmentedControl<_DetailSyncFilter>(
+                options: const [
+                  AppSelectionOption(value: _DetailSyncFilter.all, label: '全部'),
+                  AppSelectionOption(
+                    value: _DetailSyncFilter.pending,
+                    label: '待同步',
+                  ),
+                  AppSelectionOption(
+                    value: _DetailSyncFilter.failed,
+                    label: '失败',
+                  ),
+                ],
+                value: _syncFilter,
+                onChanged: (value) => setState(() => _syncFilter = value),
+              ),
+            ),
+            if (widget.categories.isNotEmpty) ...[
               const SizedBox(height: AppSpace.controlInset),
               _FilterGroup(
-                title: '同步状态',
-                child: SegmentedButton<_DetailSyncFilter>(
-                  showSelectedIcon: false,
-                  segments: const [
-                    ButtonSegment(
-                      value: _DetailSyncFilter.all,
-                      label: Text('全部'),
+                title: '分类',
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    AppSelectionChip(
+                      label: '全部',
+                      selected: _categoryFilter == null,
+                      onTap: () => setState(() => _categoryFilter = null),
                     ),
-                    ButtonSegment(
-                      value: _DetailSyncFilter.pending,
-                      label: Text('待同步'),
-                    ),
-                    ButtonSegment(
-                      value: _DetailSyncFilter.failed,
-                      label: Text('失败'),
-                    ),
-                  ],
-                  selected: {_syncFilter},
-                  onSelectionChanged: (values) {
-                    setState(() => _syncFilter = values.single);
-                  },
-                ),
-              ),
-              if (widget.categories.isNotEmpty) ...[
-                const SizedBox(height: AppSpace.controlInset),
-                _FilterGroup(
-                  title: '分类',
-                  child: Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      FilterChip(
-                        label: const Text('全部'),
-                        selected: _categoryFilter == null,
-                        onSelected: (_) =>
-                            setState(() => _categoryFilter = null),
+                    for (final category in widget.categories)
+                      AppSelectionChip(
+                        label: category,
+                        selected: _categoryFilter == category,
+                        onTap: () {
+                          setState(() => _categoryFilter = category);
+                        },
                       ),
-                      for (final category in widget.categories)
-                        FilterChip(
-                          label: Text(category),
-                          selected: _categoryFilter == category,
-                          onSelected: (_) {
-                            setState(() => _categoryFilter = category);
-                          },
-                        ),
-                    ],
+                  ],
+                ),
+              ),
+            ],
+            const SizedBox(height: AppSpace.lgPlus),
+            Row(
+              children: [
+                Expanded(
+                  child: AppButton.secondary(
+                    label: '重置',
+                    expand: true,
+                    onPressed: _reset,
+                  ),
+                ),
+                const SizedBox(width: AppSpace.compactInset),
+                Expanded(
+                  flex: 2,
+                  child: AppButton.primary(
+                    label: '应用筛选',
+                    icon: Icons.check_rounded,
+                    expand: true,
+                    onPressed: _apply,
                   ),
                 ),
               ],
-              const SizedBox(height: AppSpace.lgPlus),
-              Row(
-                children: [
-                  Expanded(
-                    child: AppButton.secondary(
-                      label: '重置',
-                      expand: true,
-                      onPressed: _reset,
-                    ),
-                  ),
-                  const SizedBox(width: AppSpace.compactInset),
-                  Expanded(
-                    flex: 2,
-                    child: AppButton.primary(
-                      label: '应用筛选',
-                      icon: Icons.check_rounded,
-                      expand: true,
-                      onPressed: _apply,
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -405,12 +378,7 @@ class _FilterGroup extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          title,
-          style: Theme.of(
-            context,
-          ).textTheme.titleSmall?.copyWith(fontWeight: AppTheme.headingWeight),
-        ),
+        Text(title, style: Theme.of(context).textTheme.titleSmall),
         const SizedBox(height: AppSpace.sm),
         child,
       ],
@@ -459,12 +427,7 @@ class _ShareOptionTile extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      title,
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: AppTheme.headingWeight,
-                      ),
-                    ),
+                    Text(title, style: Theme.of(context).textTheme.titleMedium),
                     const SizedBox(height: AppSpace.xs),
                     Text(
                       subtitle,

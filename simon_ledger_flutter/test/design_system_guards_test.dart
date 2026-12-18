@@ -196,23 +196,10 @@ const _dateControlWhitelist =
     'lib/features/transactions/presentation/widgets/transaction_date_control.dart';
 const _accountTabPath =
     'lib/features/auth/presentation/widgets/account_tab.dart';
-const _createLedgerSheetPath =
-    'lib/features/ledgers/presentation/widgets/create_ledger_sheet.dart';
-const _aiDraftReviewPath =
-    'lib/features/transactions/presentation/widgets/ai_draft_review.dart';
 
 bool _isNativeButtonWhitelisted(String path, String callText) {
   if (path == _keypadWhitelist || path == _dateControlWhitelist) return true;
   if (path == _accountTabPath && callText.contains('invite-code-paste')) {
-    return true;
-  }
-  if (path == _createLedgerSheetPath &&
-      callText.contains(
-        'selected ? colors.primary : colors.onSurfaceVariant',
-      )) {
-    return true;
-  }
-  if (path == _aiDraftReviewPath && callText.contains("_splitMode = 'EQUAL'")) {
     return true;
   }
   return false;
@@ -403,6 +390,19 @@ void main() {
     test('no raw numeric radii in core', () {
       expect(_coreRawRadii(), isEmpty);
     });
+
+    test('all single-select surfaces use the unified selection component', () {
+      expect(
+        _report(
+          RegExp(
+            r'(?<![A-Za-z0-9_])(?:SegmentedButton|ChoiceChip|FilterChip)\s*\(',
+          ),
+        ),
+        isEmpty,
+      );
+      expect(_report(RegExp(r'AppSelectionStyles\.')), isEmpty);
+    });
+
   });
 
   group('scanner fixtures', () {

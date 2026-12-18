@@ -1,3 +1,4 @@
+import '../../../../core/widgets/app_selection.dart';
 import 'package:flutter/material.dart';
 import 'package:simon_ledger_flutter/core/theme/app_tokens.dart';
 
@@ -70,9 +71,7 @@ class _PersonEditDialogState extends State<PersonEditDialog> {
                   Expanded(
                     child: Text(
                       widget.person == null ? '新增人员' : '编辑人员',
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
+                      style: Theme.of(context).textTheme.titleLarge,
                     ),
                   ),
                   IconButton(
@@ -107,10 +106,8 @@ class _PersonEditDialogState extends State<PersonEditDialog> {
                         ),
                         child: Text(
                           _selectedAvatar,
-                          style: const TextStyle(
-                            fontSize: AppAvatarSize.lg,
-                            height: 1,
-                          ),
+                          style: Theme.of(context).textTheme.titleMedium
+                              ?.copyWith(fontSize: AppAvatarSize.lg, height: 1),
                         ),
                       ),
                     ),
@@ -124,36 +121,20 @@ class _PersonEditDialogState extends State<PersonEditDialog> {
                       onChanged: (_) => setState(() {}),
                     ),
                     const SizedBox(height: AppSpace.lg),
-                    Text(
-                      '选择头像',
-                      style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
+                    Text('选择头像', style: Theme.of(context).textTheme.labelLarge),
                     const SizedBox(height: AppSpace.compactInset),
                     Wrap(
                       spacing: 8,
                       runSpacing: 8,
                       children: AvatarConfig.avatars.map((avatar) {
-                        return ChoiceChip(
-                          label: SizedBox(
-                            width: AppSpace.xxl,
-                            height: AppSpace.xxl,
-                            child: Center(
-                              child: Text(
-                                avatar,
-                                style: const TextStyle(
-                                  fontSize: AppAvatarSize.md,
-                                  height: 1,
-                                ),
-                              ),
-                            ),
-                          ),
-                          showCheckmark: false,
-                          side: BorderSide.none,
+                        return AppSelectionChip(
+                          label: avatar,
+                          compact: true,
+                          borderRadius: AppBorderRadius.md,
                           selected: avatar == _selectedAvatar,
-                          onSelected: (_) =>
-                              setState(() => _selectedAvatar = avatar),
+                          textStyle: Theme.of(context).textTheme.titleLarge
+                              ?.copyWith(fontSize: AppAvatarSize.md, height: 1),
+                          onTap: () => setState(() => _selectedAvatar = avatar),
                         );
                       }).toList(),
                     ),

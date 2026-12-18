@@ -1,3 +1,4 @@
+import 'package:simon_ledger_flutter/core/widgets/app_selection.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -71,23 +72,24 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('confirming from a partial section reveals hidden payment fields', (
-    tester,
-  ) async {
-    var saved = false;
-    await showReview(
-      tester,
-      draft().copyWith(paymentMode: 'UNKNOWN', payerPersonUuid: null),
-      (value) async => saved = true,
-      field: 'category',
-    );
-    expect(find.text('谁分摊与谁付款'), findsNothing);
-    await tester.tap(find.text('确认记账'));
-    await tester.pumpAndSettle();
-    expect(saved, isFalse);
-    expect(find.text('谁分摊与谁付款'), findsOneWidget);
-    expect(find.textContaining('请先补全「付款方式」'), findsOneWidget);
-  });
+  testWidgets(
+    'confirming from a partial section reveals hidden payment fields',
+    (tester) async {
+      var saved = false;
+      await showReview(
+        tester,
+        draft().copyWith(paymentMode: 'UNKNOWN', payerPersonUuid: null),
+        (value) async => saved = true,
+        field: 'category',
+      );
+      expect(find.text('谁分摊与谁付款'), findsNothing);
+      await tester.tap(find.text('确认记账'));
+      await tester.pumpAndSettle();
+      expect(saved, isFalse);
+      expect(find.text('谁分摊与谁付款'), findsOneWidget);
+      expect(find.textContaining('请先补全「付款方式」'), findsOneWidget);
+    },
+  );
 
   testWidgets('confirming never leaves an English blocker key in the notice', (
     tester,
@@ -106,41 +108,42 @@ void main() {
     expect(find.textContaining('请先补全「币种」'), findsOneWidget);
   });
 
-  testWidgets('adding a custom category updates the flow and clears the blocker', (
-    tester,
-  ) async {
-    TransactionCategorySet? received;
-    var saved = false;
-    await showReview(
-      tester,
-      draft().copyWith(categorySuggestion: '奶茶'),
-      (value) async => saved = true,
-      field: 'category',
-      onCategoriesChanged: (value) => received = value,
-    );
-    expect(find.textContaining('不在现有分类中'), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('category-option-add')));
-    await tester.pumpAndSettle();
-    await tester.enterText(
-      find.byKey(const ValueKey('category-create-input')),
-      '奶茶',
-    );
-    await tester.pump();
-    await tester.tap(find.byKey(const ValueKey('category-create-submit')));
-    await tester.pumpAndSettle();
-    expect(received?.expense, contains('奶茶'));
-    expect(find.textContaining('不在现有分类中'), findsNothing);
-    expect(find.text('已选分类：奶茶'), findsOneWidget);
-    expect(
-      tester
-          .widget<FilledButton>(find.widgetWithText(FilledButton, '确认记账'))
-          .onPressed,
-      isNotNull,
-    );
-    await tester.tap(find.text('确认记账'));
-    await tester.pumpAndSettle();
-    expect(saved, isTrue);
-  });
+  testWidgets(
+    'adding a custom category updates the flow and clears the blocker',
+    (tester) async {
+      TransactionCategorySet? received;
+      var saved = false;
+      await showReview(
+        tester,
+        draft().copyWith(categorySuggestion: '奶茶'),
+        (value) async => saved = true,
+        field: 'category',
+        onCategoriesChanged: (value) => received = value,
+      );
+      expect(find.textContaining('不在现有分类中'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('category-option-add')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const ValueKey('category-create-input')),
+        '奶茶',
+      );
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('category-create-submit')));
+      await tester.pumpAndSettle();
+      expect(received?.expense, contains('奶茶'));
+      expect(find.textContaining('不在现有分类中'), findsNothing);
+      expect(find.text('已选分类：奶茶'), findsOneWidget);
+      expect(
+        tester
+            .widget<FilledButton>(find.widgetWithText(FilledButton, '确认记账'))
+            .onPressed,
+        isNotNull,
+      );
+      await tester.tap(find.text('确认记账'));
+      await tester.pumpAndSettle();
+      expect(saved, isTrue);
+    },
+  );
 
   testWidgets('an explicit time edit survives review with time precision', (
     tester,
@@ -189,7 +192,7 @@ void main() {
     );
     await tester.tap(find.byKey(const ValueKey('transaction-date-control')));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(ChoiceChip, '前天'));
+    await tester.tap(find.widgetWithText(AppSelectionChip, '前天'));
     await tester.tap(find.text('完成'));
     await tester.pumpAndSettle();
     expect(changes, hasLength(1));

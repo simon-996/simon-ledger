@@ -10,13 +10,24 @@ import 'app_components.dart';
 class AppTextField extends StatefulWidget {
   const AppTextField({
     super.key,
+    this.fieldKey,
     this.controller,
+    this.initialValue,
     this.label,
     this.hint,
+    this.hintStyle,
+    this.style,
     this.prefixIcon,
     this.prefixIconColor,
+    this.prefixText,
+    this.prefixStyle,
+    this.suffixText,
+    this.suffixStyle,
+    this.suffixIcon,
     this.errorText,
+    this.errorMaxLines,
     this.helperText,
+    this.helperMaxLines,
     this.maxLength,
     this.maxLengthEnforcement,
     this.obscureText = false,
@@ -33,16 +44,39 @@ class AppTextField extends StatefulWidget {
     this.enabled = true,
     this.maxLines = 1,
     this.minLines,
+    this.isDense = false,
     this.textCapitalization = TextCapitalization.none,
-  });
+    this.validator,
+    this.autofillHints,
+  }) : assert(
+         suffixIcon == null || !showPasswordToggle,
+         'suffixIcon and showPasswordToggle cannot be used together',
+       ),
+       assert(
+         initialValue == null || controller == null,
+         'initialValue and controller cannot be used together',
+       );
 
+  /// Key applied to the underlying Material [TextField]/[TextFormField], so
+  /// existing field keys continue to resolve to the editable control.
+  final Key? fieldKey;
   final TextEditingController? controller;
+  final String? initialValue;
   final String? label;
   final String? hint;
+  final TextStyle? hintStyle;
+  final TextStyle? style;
   final IconData? prefixIcon;
   final Color? prefixIconColor;
+  final String? prefixText;
+  final TextStyle? prefixStyle;
+  final String? suffixText;
+  final TextStyle? suffixStyle;
+  final Widget? suffixIcon;
   final String? errorText;
+  final int? errorMaxLines;
   final String? helperText;
+  final int? helperMaxLines;
   final int? maxLength;
   final MaxLengthEnforcement? maxLengthEnforcement;
   final bool obscureText;
@@ -59,7 +93,10 @@ class AppTextField extends StatefulWidget {
   final bool enabled;
   final int? maxLines;
   final int? minLines;
+  final bool isDense;
   final TextCapitalization textCapitalization;
+  final FormFieldValidator<String>? validator;
+  final Iterable<String>? autofillHints;
 
   @override
   State<AppTextField> createState() => _AppTextFieldState();
@@ -78,7 +115,70 @@ class _AppTextFieldState extends State<AppTextField> {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final showToggle = widget.showPasswordToggle && widget.obscureText;
+    final effectiveSuffix = showToggle
+        ? AppIconButton(
+            key: widget.passwordToggleKey,
+            icon: _obscured
+                ? Icons.visibility_off_rounded
+                : Icons.visibility_rounded,
+            tooltip: _obscured ? '显示密码' : '隐藏密码',
+            onPressed: widget.enabled
+                ? () => setState(() => _obscured = !_obscured)
+                : null,
+          )
+        : widget.suffixIcon;
+    final decoration = InputDecoration(
+      labelText: widget.label,
+      hintText: widget.hint,
+      hintStyle: widget.hintStyle,
+      errorText: widget.errorText,
+      errorMaxLines: widget.errorMaxLines,
+      helperText: widget.helperText,
+      helperMaxLines: widget.helperMaxLines,
+      prefixText: widget.prefixText,
+      prefixStyle: widget.prefixStyle,
+      suffixText: widget.suffixText,
+      suffixStyle: widget.suffixStyle,
+      prefixIcon: widget.prefixIcon == null
+          ? null
+          : Icon(
+              widget.prefixIcon,
+              size: AppIconSize.md,
+              color: widget.prefixIconColor,
+            ),
+      suffixIcon: effectiveSuffix,
+      suffixIconColor: colorScheme.onSurfaceVariant,
+      isDense: widget.isDense,
+    );
+    final effectiveStyle = widget.style ?? context.text.input;
+    if (widget.validator != null || widget.initialValue != null) {
+      return TextFormField(
+        key: widget.fieldKey,
+        controller: widget.controller,
+        initialValue: widget.initialValue,
+        focusNode: widget.focusNode,
+        autofocus: widget.autofocus,
+        enabled: widget.enabled,
+        obscureText: showToggle ? _obscured : widget.obscureText,
+        autocorrect: widget.autocorrect,
+        enableSuggestions: widget.enableSuggestions,
+        autofillHints: widget.autofillHints,
+        maxLength: widget.maxLength,
+        maxLengthEnforcement: widget.maxLengthEnforcement,
+        keyboardType: widget.keyboardType,
+        textInputAction: widget.textInputAction,
+        onChanged: widget.onChanged,
+        onFieldSubmitted: widget.onSubmitted,
+        maxLines: widget.obscureText ? 1 : widget.maxLines,
+        minLines: widget.minLines,
+        textCapitalization: widget.textCapitalization,
+        style: effectiveStyle,
+        decoration: decoration,
+        validator: widget.validator,
+      );
+    }
     return TextField(
+      key: widget.fieldKey,
       controller: widget.controller,
       focusNode: widget.focusNode,
       autofocus: widget.autofocus,
@@ -86,6 +186,7 @@ class _AppTextFieldState extends State<AppTextField> {
       obscureText: showToggle ? _obscured : widget.obscureText,
       autocorrect: widget.autocorrect,
       enableSuggestions: widget.enableSuggestions,
+      autofillHints: widget.autofillHints,
       maxLength: widget.maxLength,
       maxLengthEnforcement: widget.maxLengthEnforcement,
       keyboardType: widget.keyboardType,
@@ -95,33 +196,8 @@ class _AppTextFieldState extends State<AppTextField> {
       maxLines: widget.obscureText ? 1 : widget.maxLines,
       minLines: widget.minLines,
       textCapitalization: widget.textCapitalization,
-      style: context.text.input,
-      decoration: InputDecoration(
-        labelText: widget.label,
-        hintText: widget.hint,
-        errorText: widget.errorText,
-        helperText: widget.helperText,
-        prefixIcon: widget.prefixIcon == null
-            ? null
-            : Icon(
-                widget.prefixIcon,
-                size: AppIconSize.md,
-                color: widget.prefixIconColor,
-              ),
-        suffixIcon: showToggle
-            ? AppIconButton(
-                key: widget.passwordToggleKey,
-                icon: _obscured
-                    ? Icons.visibility_off_rounded
-                    : Icons.visibility_rounded,
-                tooltip: _obscured ? '显示密码' : '隐藏密码',
-                onPressed: widget.enabled
-                    ? () => setState(() => _obscured = !_obscured)
-                    : null,
-              )
-            : null,
-        suffixIconColor: colorScheme.onSurfaceVariant,
-      ),
+      style: effectiveStyle,
+      decoration: decoration,
     );
   }
 }

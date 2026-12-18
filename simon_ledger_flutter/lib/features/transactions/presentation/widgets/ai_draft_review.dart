@@ -1,3 +1,4 @@
+import '../../../../core/widgets/app_selection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -13,6 +14,7 @@ import '../../../../core/theme/app_theme.dart';
 import 'transaction_form_components.dart';
 import 'ai_person_resolution.dart';
 import '../../../../core/services/ai_draft_identity_mapper.dart';
+import '../../../../core/widgets/app_inputs.dart';
 
 class AiDraftReview extends StatefulWidget {
   const AiDraftReview({
@@ -654,12 +656,7 @@ class _AiDraftReviewState extends State<AiDraftReview> {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          title,
-          style: Theme.of(
-            context,
-          ).textTheme.titleSmall?.copyWith(fontWeight: AppTheme.headingWeight),
-        ),
+        Text(title, style: Theme.of(context).textTheme.titleSmall),
         const SizedBox(height: AppSpace.compactInset),
         child,
       ],
@@ -697,9 +694,7 @@ class _AiDraftReviewState extends State<AiDraftReview> {
                   Expanded(
                     child: Text(
                       '第 ${widget.position}/${widget.total} 笔',
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: AppTheme.emphasisWeight,
-                      ),
+                      style: Theme.of(context).textTheme.titleMedium,
                     ),
                   ),
                   if (widget.onBackToSummary != null)
@@ -815,23 +810,21 @@ class _AiDraftReviewState extends State<AiDraftReview> {
                         ),
                         TransactionFieldError(message: _typeError),
                         const SizedBox(height: AppSpace.md),
-                        TextField(
-                          key: _amountAnchor,
+                        AppTextField(
+                          fieldKey: _amountAnchor,
                           focusNode: _amountFocus,
                           controller: _amount,
                           enabled: !widget.busy,
                           keyboardType: const TextInputType.numberWithOptions(
                             decimal: true,
                           ),
+                          label: '金额',
+                          errorText: _amountError,
                           onChanged: (_) {
                             _fieldSources['amount'] = 'USER';
                             _clearIssues(['amount']);
                             _changed();
                           },
-                          decoration: InputDecoration(
-                            labelText: '金额',
-                            errorText: _amountError,
-                          ),
                         ),
                         const SizedBox(height: AppSpace.md),
                         CurrencySelector(
@@ -894,9 +887,7 @@ class _AiDraftReviewState extends State<AiDraftReview> {
                         ),
                         TransactionFieldError(message: _categoryError),
                         Padding(
-                          padding: const EdgeInsets.only(
-                            top: AppSpace.xsPlus,
-                          ),
+                          padding: const EdgeInsets.only(top: AppSpace.xsPlus),
                           child: Text(
                             _category == null ? '尚未选择分类' : '已选分类：$_category',
                             style: Theme.of(context).textTheme.bodySmall,
@@ -1111,19 +1102,17 @@ class _AiDraftReviewState extends State<AiDraftReview> {
                           Wrap(
                             spacing: 8,
                             children: [
-                              ChoiceChip(
-                                label: const Text('个人垫付'),
+                              AppSelectionChip(
+                                label: '个人垫付',
                                 selected: _paymentMode == 'PERSON_PAID',
-                                onSelected: widget.busy
-                                    ? null
-                                    : (_) => _selectPaymentMode('PERSON_PAID'),
+                                enabled: !widget.busy,
+                                onTap: () => _selectPaymentMode('PERSON_PAID'),
                               ),
-                              ChoiceChip(
-                                label: const Text('共同支出'),
+                              AppSelectionChip(
+                                label: '共同支出',
                                 selected: _paymentMode == 'SHARED_POOL',
-                                onSelected: widget.busy
-                                    ? null
-                                    : (_) => _selectPaymentMode('SHARED_POOL'),
+                                enabled: !widget.busy,
+                                onTap: () => _selectPaymentMode('SHARED_POOL'),
                               ),
                             ],
                           ),
@@ -1176,7 +1165,8 @@ class _AiDraftReviewState extends State<AiDraftReview> {
                             'AI 暂不能自动拆分这笔流水；可改为均摊后保存，或到记账页手动选择按金额/按份数。',
                           ),
                           const SizedBox(height: AppSpace.sm),
-                          OutlinedButton(
+                          AppButton.secondary(
+                            label: '我确认改为均摊',
                             onPressed: widget.busy
                                 ? null
                                 : () {
@@ -1187,7 +1177,6 @@ class _AiDraftReviewState extends State<AiDraftReview> {
                                     });
                                     _changed();
                                   },
-                            child: const Text('我确认改为均摊'),
                           ),
                         ],
                       ],
@@ -1196,21 +1185,19 @@ class _AiDraftReviewState extends State<AiDraftReview> {
                 if (_showSection('note'))
                   _section(
                     '备注',
-                    TextField(
-                      key: _noteAnchor,
+                    AppTextField(
+                      fieldKey: _noteAnchor,
                       controller: _note,
                       enabled: !widget.busy,
                       maxLength: 512,
                       maxLengthEnforcement: MaxLengthEnforcement.none,
                       maxLines: 2,
+                      label: '备注（选填）',
+                      errorText: _noteError,
                       onChanged: (_) {
                         _fieldSources['note'] = 'USER';
                         _changed();
                       },
-                      decoration: InputDecoration(
-                        labelText: '备注（选填）',
-                        errorText: _noteError,
-                      ),
                     ),
                   ),
               ],

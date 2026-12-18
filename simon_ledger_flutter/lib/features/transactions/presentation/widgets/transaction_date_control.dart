@@ -1,3 +1,4 @@
+import '../../../../core/widgets/app_selection.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/cupertino.dart';
@@ -5,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:simon_ledger_flutter/core/theme/app_tokens.dart';
 
 import '../../../../core/widgets/app_buttons.dart';
+import '../../../../core/widgets/app_sheets.dart';
 
 /// Changing the day keeps the displayed time and finer precision.
 DateTime transactionDateOnDay(DateTime day, DateTime previous) {
@@ -111,10 +113,11 @@ class TransactionDateControl extends StatelessWidget {
         ),
       );
     } else {
-      selection = await showModalBottomSheet<_DateSelection>(
+      selection = await showAppSheet<_DateSelection>(
         context: context,
         isScrollControlled: true,
         useSafeArea: true,
+        showDragHandle: false,
         builder: (context) => Padding(
           padding: EdgeInsets.only(
             bottom: MediaQuery.viewInsetsOf(context).bottom,
@@ -235,13 +238,13 @@ class _TransactionDatePickerState extends State<_TransactionDatePicker> {
                       runSpacing: 8,
                       children: [
                         for (var offset = 0; offset < 3; offset++)
-                          ChoiceChip(
-                            label: Text(const ['今天', '昨天', '前天'][offset]),
+                          AppSelectionChip(
+                            label: const ['今天', '昨天', '前天'][offset],
                             selected: DateUtils.isSameDay(
                               _date,
                               DateUtils.addDaysToDate(today, -offset),
                             ),
-                            onSelected: (_) => _chooseDay(
+                            onTap: () => _chooseDay(
                               DateUtils.addDaysToDate(today, -offset),
                             ),
                           ),

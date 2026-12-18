@@ -21,8 +21,10 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/transaction_date.dart';
 import '../../../statistics/presentation/widgets/transaction_date_controls.dart';
 import '../../../../core/widgets/app_components.dart';
+import '../../../../core/widgets/app_sheets.dart';
 import '../../../../core/widgets/app_glass.dart';
 import '../../../../core/widgets/app_inputs.dart';
+import '../../../../core/widgets/app_selection.dart';
 import '../../../../core/widgets/currency_widgets.dart';
 import '../../../transactions/presentation/widgets/transaction_detail_sheet.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
@@ -282,7 +284,6 @@ class _LedgerDashboardPageState extends ConsumerState<LedgerDashboardPage> {
                         '本次结清金额',
                         style: textTheme.labelMedium?.copyWith(
                           color: colorScheme.primary,
-                          fontWeight: AppTheme.headingWeight,
                         ),
                       ),
                       const SizedBox(height: AppSpace.xs),
@@ -292,7 +293,6 @@ class _LedgerDashboardPageState extends ConsumerState<LedgerDashboardPage> {
                         textAlign: TextAlign.center,
                         style: textTheme.titleLarge?.copyWith(
                           color: colorScheme.primary,
-                          fontWeight: AppTheme.emphasisWeight,
                         ),
                       ),
                     ],
@@ -454,73 +454,60 @@ class _LedgerDashboardPageState extends ConsumerState<LedgerDashboardPage> {
         ? _displayCurrency
         : 'CNY';
     final dateFiltered = _hasActiveFilters;
-    final includeTransactions = await showModalBottomSheet<bool>(
+    final includeTransactions = await showAppSheet<bool>(
       context: context,
       showDragHandle: true,
       builder: (context) => StatefulBuilder(
-        builder: (context, setSheetState) => SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpace.modal,
-              AppSpace.sm,
-              AppSpace.modal,
-              AppSpace.modal,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text('分享账本', style: Theme.of(context).textTheme.titleLarge),
+        builder: (context, setSheetState) => AppSheetScaffold(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('分享账本', style: Theme.of(context).textTheme.titleLarge),
+              const SizedBox(height: AppSpace.xsPlus),
+              Text(
+                dateFiltered ? '将按当前搜索和筛选结果导出' : '选择导出的图片内容',
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
+              if (currencyOptions.length > 1) ...[
+                const SizedBox(height: AppSpace.md),
+                Text('汇总币种', style: Theme.of(context).textTheme.labelLarge),
                 const SizedBox(height: AppSpace.xsPlus),
-                Text(
-                  dateFiltered ? '将按当前搜索和筛选结果导出' : '选择导出的图片内容',
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                if (currencyOptions.length > 1) ...[
-                  const SizedBox(height: AppSpace.md),
-                  Text(
-                    '汇总币种',
-                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: AppSpace.xsPlus),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 6,
-                    children: currencyOptions
-                        .map(
-                          (currency) => ChoiceChip(
-                            key: ValueKey('share-currency-$currency'),
-                            label: Text(currency),
-                            selected: shareCurrency == currency,
-                            onSelected: (_) =>
-                                setSheetState(() => shareCurrency = currency),
-                          ),
-                        )
-                        .toList(),
-                  ),
-                ],
-                const SizedBox(height: AppSpace.lg),
-                _ShareOptionTile(
-                  icon: Icons.account_balance_wallet_outlined,
-                  title: '只分享账本概览',
-                  subtitle: '包含结余、收入支出和人员结算',
-                  onTap: () => Navigator.of(context).pop(false),
-                ),
-                const SizedBox(height: AppSpace.compactInset),
-                _ShareOptionTile(
-                  icon: Icons.receipt_long_outlined,
-                  title: '分享概览和流水',
-                  subtitle: transactions.isEmpty
-                      ? '当前没有流水，会导出空明细状态'
-                      : '包含当前 ${transactions.length} 条流水明细',
-                  onTap: () => Navigator.of(context).pop(true),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: currencyOptions
+                      .map(
+                        (currency) => AppSelectionChip(
+                          optionKey: ValueKey('share-currency-$currency'),
+                          label: currency,
+                          selected: shareCurrency == currency,
+                          onTap: () =>
+                              setSheetState(() => shareCurrency = currency),
+                        ),
+                      )
+                      .toList(),
                 ),
               ],
-            ),
+              const SizedBox(height: AppSpace.lg),
+              _ShareOptionTile(
+                icon: Icons.account_balance_wallet_outlined,
+                title: '只分享账本概览',
+                subtitle: '包含结余、收入支出和人员结算',
+                onTap: () => Navigator.of(context).pop(false),
+              ),
+              const SizedBox(height: AppSpace.compactInset),
+              _ShareOptionTile(
+                icon: Icons.receipt_long_outlined,
+                title: '分享概览和流水',
+                subtitle: transactions.isEmpty
+                    ? '当前没有流水，会导出空明细状态'
+                    : '包含当前 ${transactions.length} 条流水明细',
+                onTap: () => Navigator.of(context).pop(true),
+              ),
+            ],
           ),
         ),
       ),
@@ -644,61 +631,52 @@ class _LedgerDashboardPageState extends ConsumerState<LedgerDashboardPage> {
                 ) &
                 (context.findRenderObject() as RenderBox).size
           : null;
-      final action = await showModalBottomSheet<_LedgerImageAction>(
+      final action = await showAppSheet<_LedgerImageAction>(
         context: context,
         showDragHandle: true,
-        builder: (context) => SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpace.modal,
-              AppSpace.sm,
-              AppSpace.modal,
-              AppSpace.modal,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text('对账长图已生成', style: Theme.of(context).textTheme.titleLarge),
-                const SizedBox(height: AppSpace.xsPlus),
-                Text(
-                  pages.length > 1
-                      ? '共 ${pages.length} 张，可直接分享或保存'
-                      : '可直接分享或保存到相册',
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
+        builder: (context) => AppSheetScaffold(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('对账长图已生成', style: Theme.of(context).textTheme.titleLarge),
+              const SizedBox(height: AppSpace.xsPlus),
+              Text(
+                pages.length > 1
+                    ? '共 ${pages.length} 张，可直接分享或保存'
+                    : '可直接分享或保存到相册',
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
-                if (imageBytesList.isNotEmpty) ...[
-                  const SizedBox(height: AppSpace.md),
-                  ClipRRect(
-                    borderRadius: AppBorderRadius.sm,
-                    child: Image.memory(
-                      imageBytesList.first,
-                      height: 160,
-                      fit: BoxFit.contain,
-                    ),
-                  ),
-                ],
+              ),
+              if (imageBytesList.isNotEmpty) ...[
                 const SizedBox(height: AppSpace.md),
-                ListTile(
-                  key: const ValueKey('ledger-image-share'),
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.share_outlined),
-                  title: const Text('发给好友（系统分享）'),
-                  onTap: () =>
-                      Navigator.of(context).pop(_LedgerImageAction.share),
-                ),
-                ListTile(
-                  key: const ValueKey('ledger-image-save'),
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.download_outlined),
-                  title: const Text('保存到相册'),
-                  onTap: () =>
-                      Navigator.of(context).pop(_LedgerImageAction.save),
+                ClipRRect(
+                  borderRadius: AppBorderRadius.sm,
+                  child: Image.memory(
+                    imageBytesList.first,
+                    height: 160,
+                    fit: BoxFit.contain,
+                  ),
                 ),
               ],
-            ),
+              const SizedBox(height: AppSpace.md),
+              ListTile(
+                key: const ValueKey('ledger-image-share'),
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.share_outlined),
+                title: const Text('发给好友（系统分享）'),
+                onTap: () =>
+                    Navigator.of(context).pop(_LedgerImageAction.share),
+              ),
+              ListTile(
+                key: const ValueKey('ledger-image-save'),
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.download_outlined),
+                title: const Text('保存到相册'),
+                onTap: () => Navigator.of(context).pop(_LedgerImageAction.save),
+              ),
+            ],
           ),
         ),
       );
@@ -974,7 +952,8 @@ class _LedgerDashboardPageState extends ConsumerState<LedgerDashboardPage> {
                             Text(
                               calculationError,
                               key: const ValueKey('ledger-conversion-warning'),
-                              style: TextStyle(color: colorScheme.tertiary),
+                              style: Theme.of(context).textTheme.bodySmall
+                                  ?.copyWith(color: colorScheme.tertiary),
                             ),
                             const SizedBox(height: AppSpace.md),
                           ],
@@ -997,7 +976,6 @@ class _LedgerDashboardPageState extends ConsumerState<LedgerDashboardPage> {
                                   style: Theme.of(context).textTheme.titleMedium
                                       ?.copyWith(
                                         color: colorScheme.onSurfaceVariant,
-                                        fontWeight: FontWeight.w600,
                                       ),
                                 ),
                               ],
@@ -1021,10 +999,7 @@ class _LedgerDashboardPageState extends ConsumerState<LedgerDashboardPage> {
                             fit: BoxFit.scaleDown,
                             child: Text(
                               formatMoney(_displayCurrency, summaryAmount),
-                              style: Theme.of(context).textTheme.displayMedium
-                                  ?.copyWith(
-                                    fontWeight: AppTheme.emphasisWeight,
-                                  ),
+                              style: Theme.of(context).textTheme.displayMedium,
                             ),
                           ),
                           const SizedBox(height: AppSpace.lgPlus),
@@ -1146,22 +1121,21 @@ class _LedgerDashboardPageState extends ConsumerState<LedgerDashboardPage> {
                                   ).textTheme.titleMedium,
                                 ),
                                 const SizedBox(height: AppSpace.sm),
-                                SegmentedButton<bool>(
+                                AppSegmentedControl<bool>(
                                   key: const ValueKey('settlement-mode-toggle'),
-                                  showSelectedIcon: false,
-                                  segments: const [
-                                    ButtonSegment(
+                                  options: const [
+                                    AppSelectionOption(
                                       value: true,
-                                      label: Text('最少转账'),
+                                      label: '最少转账',
                                     ),
-                                    ButtonSegment(
+                                    AppSelectionOption(
                                       value: false,
-                                      label: Text('按代付明细'),
+                                      label: '按代付明细',
                                     ),
                                   ],
-                                  selected: {_minimumSettlements},
-                                  onSelectionChanged: (selection) => setState(
-                                    () => _minimumSettlements = selection.first,
+                                  value: _minimumSettlements,
+                                  onChanged: (value) => setState(
+                                    () => _minimumSettlements = value,
                                   ),
                                 ),
                                 const SizedBox(height: AppSpace.sm),
@@ -1413,13 +1387,12 @@ class _LedgerDashboardPageState extends ConsumerState<LedgerDashboardPage> {
                                             onLongPress: null,
                                             onTap: () async {
                                               final deleted =
-                                                  await showModalBottomSheet<
-                                                    bool
-                                                  >(
+                                                  await showAppSheet<bool>(
                                                     context: context,
                                                     isScrollControlled: true,
-                                                    backgroundColor:
-                                                        AppPalette.transparent,
+                                                    useSafeArea: false,
+                                                    showDragHandle: false,
+                                                    transparent: true,
                                                     builder: (context) =>
                                                         TransactionDetailSheet(
                                                           transaction: t,
@@ -1731,7 +1704,7 @@ class _LedgerDashboardPageState extends ConsumerState<LedgerDashboardPage> {
   Future<void> _showTransactionFilterSheet(
     List<TransactionRecord> transactions,
   ) async {
-    final selection = await showModalBottomSheet<_TransactionFilterSelection>(
+    final selection = await showAppSheet<_TransactionFilterSelection>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -1819,9 +1792,7 @@ class _SettlementDialogParty extends StatelessWidget {
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.right,
-            style: textTheme.titleSmall?.copyWith(
-              fontWeight: AppTheme.headingWeight,
-            ),
+            style: textTheme.titleSmall,
           ),
         ),
       ],
