@@ -27,7 +27,7 @@ class ConflictNoticeBanner extends StatelessWidget {
           borderRadius: radius,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(
-              AppSpace.md + AppSpace.hairline,
+              AppSpace.md,
               AppSpace.compactInset,
               AppSpace.compactInset,
               AppSpace.compactInset,
@@ -47,7 +47,7 @@ class ConflictNoticeBanner extends StatelessWidget {
                     color: colorScheme.onTertiaryContainer,
                   ),
                 ),
-                const SizedBox(width: 11),
+                const SizedBox(width: AppSpace.md),
                 Expanded(
                   child: Text(
                     '$count 项待确认',
@@ -57,7 +57,7 @@ class ConflictNoticeBanner extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpace.sm),
                 Text(
                   '处理',
                   style: Theme.of(context).textTheme.labelLarge?.copyWith(
@@ -94,7 +94,7 @@ class LedgerConflictChip extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpace.compactInset,
-          vertical: AppSpace.xs + AppSpace.hairline,
+          vertical: AppSpace.xs,
         ),
         decoration: BoxDecoration(
           color: colorScheme.tertiaryContainer.withValues(alpha: 0.62),

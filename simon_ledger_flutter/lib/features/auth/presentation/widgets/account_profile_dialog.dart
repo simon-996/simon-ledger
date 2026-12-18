@@ -40,7 +40,7 @@ class _ProfileDialogState extends State<_ProfileDialog> {
     final avatar = AvatarConfig.avatarForKey(_avatarIcon);
     final avatarPages = _avatarPages();
 
-    return AlertDialog(
+    return AppAlertDialog(
       scrollable: true,
       insetPadding: const EdgeInsets.symmetric(
         horizontal: AppSpace.lg,
@@ -48,9 +48,9 @@ class _ProfileDialogState extends State<_ProfileDialog> {
       ),
       title: const Text('编辑资料', textAlign: TextAlign.center),
       contentPadding: const EdgeInsets.fromLTRB(
-        AppSpace.xl,
+        AppSpace.modal,
         AppSpace.md,
-        AppSpace.xl,
+        AppSpace.modal,
         AppSpace.md,
       ),
       content: SizedBox(
@@ -61,7 +61,7 @@ class _ProfileDialogState extends State<_ProfileDialog> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             _ProfileAvatarPreview(avatarKey: _avatarIcon, avatar: avatar),
-            const SizedBox(height: 18),
+            const SizedBox(height: AppSpace.page),
             AppTextField(
               controller: _nicknameController,
               label: '昵称',
@@ -71,7 +71,7 @@ class _ProfileDialogState extends State<_ProfileDialog> {
               textInputAction: TextInputAction.done,
               onSubmitted: (_) => _submit(),
             ),
-            const SizedBox(height: 18),
+            const SizedBox(height: AppSpace.page),
             Text(
               '选择头像',
               textAlign: TextAlign.center,
@@ -79,7 +79,7 @@ class _ProfileDialogState extends State<_ProfileDialog> {
                 context,
               ).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: AppSpace.compactInset),
             SizedBox(
               height: 116,
               child: PageView.builder(
@@ -98,34 +98,39 @@ class _ProfileDialogState extends State<_ProfileDialog> {
               ),
             ),
             if (avatarPages.length > 1) ...[
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpace.md),
               _ProfileAvatarPageIndicator(
                 pageCount: avatarPages.length,
                 currentPage: _avatarPageIndex,
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: AppSpace.xsPlus),
             ],
           ],
         ),
       ),
       actionsPadding: const EdgeInsets.fromLTRB(
-        AppSpace.xl,
+        AppSpace.modal,
         AppSpace.xs,
-        AppSpace.xl,
-        AppSpace.xl - AppSpace.xs,
+        AppSpace.modal,
+        AppSpace.modal,
       ),
       actions: [
         Row(
           children: [
             Expanded(
-              child: TextButton(
+              child: AppButton.text(
+                label: '取消',
                 onPressed: () => Navigator.of(context).pop(),
-                child: const Text('取消'),
+                expand: true,
               ),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: AppSpace.compactInset),
             Expanded(
-              child: FilledButton(onPressed: _submit, child: const Text('保存')),
+              child: AppButton.primary(
+                label: '保存',
+                onPressed: _submit,
+                expand: true,
+              ),
             ),
           ],
         ),
@@ -352,7 +357,7 @@ class _ProfileAvatarPageIndicator extends StatelessWidget {
           width: selected ? 18 : 6,
           height: 6,
           margin: const EdgeInsets.symmetric(
-            horizontal: AppSpace.xs - AppSpace.hairline,
+            horizontal: AppSpace.xs,
           ),
           decoration: BoxDecoration(
             color: selected

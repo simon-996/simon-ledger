@@ -115,7 +115,7 @@ Future<void> _useAllRemote(
 ) async {
   final confirmed = await showDialog<bool>(
     context: context,
-    builder: (dialogContext) => AlertDialog(
+    builder: (dialogContext) => AppAlertDialog(
       title: const Text('全部以多端为准？'),
       content: Text('将把 ${records.length} 项待核对数据全部采用多端版本，本机版本会被覆盖。'),
       actions: [
@@ -194,7 +194,7 @@ class ConflictCenterContent extends StatelessWidget {
           ),
         ),
         if (accountRecords.isNotEmpty) ...[
-          const SizedBox(height: 18),
+          const SizedBox(height: AppSpace.page),
           _ConflictGroupCard(
             title: '账户资料',
             records: accountRecords,
@@ -202,7 +202,7 @@ class ConflictCenterContent extends StatelessWidget {
           ),
         ],
         for (final entry in ledgerGroups.entries) ...[
-          const SizedBox(height: 18),
+          const SizedBox(height: AppSpace.page),
           _ConflictGroupCard(
             title: entry.key == _ungroupedLedgerKey
                 ? '其他数据'
@@ -239,9 +239,9 @@ class _ConflictGroupCard extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.fromLTRB(
                 AppSpace.lg,
-                AppSpace.lg - AppSpace.hairline,
+                AppSpace.md,
                 AppSpace.lg,
-                AppSpace.md - AppSpace.hairline,
+                AppSpace.md,
               ),
               child: Row(
                 children: [
@@ -255,7 +255,7 @@ class _ConflictGroupCard extends StatelessWidget {
                   ),
                   Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpace.sm + AppSpace.hairline,
+                      horizontal: AppSpace.sm,
                       vertical: AppSpace.xs,
                     ),
                     decoration: BoxDecoration(
@@ -350,7 +350,7 @@ class _ConflictRecordTile extends StatelessWidget {
                 fontWeight: FontWeight.w700,
               ),
             ),
-            const SizedBox(width: 2),
+            const SizedBox(width: AppSpace.xxs),
             Icon(
               Icons.chevron_right_rounded,
               color: colorScheme.onSurfaceVariant.withValues(alpha: 0.54),

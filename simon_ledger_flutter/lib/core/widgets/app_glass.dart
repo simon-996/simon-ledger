@@ -399,7 +399,7 @@ class AppGlassIconButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     return AppGlassSurface(
-      borderRadius: 999,
+      borderRadius: AppRadius.pill,
       padding: EdgeInsets.zero,
       blurSigma: 18,
       shadow: false,

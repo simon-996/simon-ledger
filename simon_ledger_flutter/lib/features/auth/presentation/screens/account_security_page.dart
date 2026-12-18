@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/di/providers.dart';
 import '../../../../core/network/friendly_error.dart';
+import '../../../../core/widgets/app_buttons.dart';
 import '../../../../core/widgets/app_components.dart';
 import '../../../../core/widgets/app_glass.dart';
 import '../providers/auth_provider.dart';
@@ -35,7 +36,7 @@ class AccountSecurityPage extends ConsumerWidget {
                 actionLabel: '修改',
                 onAction: () => _changePassword(context, ref),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: AppSpace.controlInset),
               _SecurityCard(
                 icon: Icons.manage_accounts_outlined,
                 title: '登录账号',
@@ -46,7 +47,7 @@ class AccountSecurityPage extends ConsumerWidget {
                 actionLabel: null,
                 onAction: null,
               ),
-              const SizedBox(height: 26),
+              const SizedBox(height: AppSpace.xl),
               Text(
                 '危险区',
                 style: Theme.of(context).textTheme.titleSmall?.copyWith(
@@ -54,7 +55,7 @@ class AccountSecurityPage extends ConsumerWidget {
                   fontWeight: FontWeight.w600,
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpace.sm),
               Container(
                 decoration: BoxDecoration(
                   color: colorScheme.errorContainer.withValues(alpha: 0.06),
@@ -150,7 +151,7 @@ class _SecurityCard extends StatelessWidget {
           subtitle: Text(description),
           trailing: actionLabel == null
               ? null
-              : TextButton(onPressed: onAction, child: Text(actionLabel!)),
+              : AppButton.text(label: actionLabel!, onPressed: onAction),
           onTap: onAction,
         ),
       ),
@@ -184,7 +185,7 @@ class _PasswordChangeDialogState extends ConsumerState<_PasswordChangeDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
+    return AppAlertDialog(
       title: const Text('修改密码'),
       content: Form(
         key: _formKey,
@@ -200,7 +201,7 @@ class _PasswordChangeDialogState extends ConsumerState<_PasswordChangeDialog> {
               validator: (value) =>
                   value == null || value.isEmpty ? '请输入当前密码' : null,
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.md),
             TextFormField(
               key: const ValueKey('password-new-field'),
               controller: _newController,
@@ -216,7 +217,7 @@ class _PasswordChangeDialogState extends ConsumerState<_PasswordChangeDialog> {
                 return null;
               },
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.md),
             TextFormField(
               key: const ValueKey('password-confirm-field'),
               controller: _confirmController,
@@ -226,7 +227,7 @@ class _PasswordChangeDialogState extends ConsumerState<_PasswordChangeDialog> {
                   value != _newController.text ? '两次输入的新密码不一致' : null,
             ),
             if (_errorText != null) ...[
-              const SizedBox(height: 10),
+              const SizedBox(height: AppSpace.compactInset),
               Text(
                 _errorText!,
                 style: TextStyle(color: Theme.of(context).colorScheme.error),
@@ -236,13 +237,13 @@ class _PasswordChangeDialogState extends ConsumerState<_PasswordChangeDialog> {
         ),
       ),
       actions: [
-        TextButton(
+        AppButton.text(
+          label: '取消',
           onPressed: _submitting ? null : () => Navigator.pop(context, false),
-          child: const Text('取消'),
         ),
-        FilledButton(
+        AppButton.primary(
+          label: _submitting ? '提交中…' : '确认修改',
           onPressed: _submitting ? null : _submit,
-          child: Text(_submitting ? '提交中…' : '确认修改'),
         ),
       ],
     );

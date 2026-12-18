@@ -98,18 +98,18 @@ class _SignedInPanel extends ConsumerWidget {
           account: account,
           syncingProfile: syncingProfile,
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpace.lg),
         const _AppearanceSettingsCard(),
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpace.lg),
         const LedgerBackupCard(),
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpace.lg),
         const _SyncCenterCard(),
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpace.lg),
         const _JoinInviteCard(),
         const _CloudImportCard(),
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpace.lg),
         const _AccountSecurityCard(),
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpace.lg),
         const _AccountActionsSection(),
       ],
     );
@@ -141,7 +141,7 @@ class _AppearanceSettingsCard extends ConsumerWidget {
           key: const ValueKey('account-appearance-entry'),
           contentPadding: const EdgeInsets.symmetric(
             horizontal: AppSpace.lg,
-            vertical: AppSpace.sm - AppSpace.xxs,
+            vertical: AppSpace.xsPlus,
           ),
           leading: Icon(Icons.contrast_rounded, color: colorScheme.primary),
           title: const Text(
@@ -179,7 +179,7 @@ class _AccountSecurityCard extends StatelessWidget {
           key: const ValueKey('account-security-entry'),
           contentPadding: const EdgeInsets.symmetric(
             horizontal: AppSpace.lg,
-            vertical: AppSpace.sm - AppSpace.xxs,
+            vertical: AppSpace.xsPlus,
           ),
           leading: Icon(Icons.shield_outlined, color: colorScheme.primary),
           title: const Text(
@@ -249,10 +249,10 @@ class _LogoutConfirmSheet extends StatelessWidget {
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(
-          AppSpace.xl - AppSpace.xs,
+          AppSpace.modal,
           0,
-          AppSpace.xl - AppSpace.xs,
-          AppSpace.xl - AppSpace.xs,
+          AppSpace.modal,
+          AppSpace.modal,
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -264,7 +264,7 @@ class _LogoutConfirmSheet extends StatelessWidget {
                 context,
               ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpace.sm),
             Text(
               '本机数据会保留。',
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
@@ -272,7 +272,7 @@ class _LogoutConfirmSheet extends StatelessWidget {
               ),
             ),
             if (pendingCount > 0) ...[
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpace.md),
               Container(
                 key: const ValueKey('logout-pending-warning'),
                 padding: const EdgeInsets.all(AppSpace.md),
@@ -291,7 +291,7 @@ class _LogoutConfirmSheet extends StatelessWidget {
                       size: 18,
                       color: colorScheme.error,
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: AppSpace.sm),
                     Expanded(
                       child: Text(
                         '还有 $pendingCount 项数据未同步。退出后需重新登录并联网才能继续上传。',
@@ -304,7 +304,7 @@ class _LogoutConfirmSheet extends StatelessWidget {
                 ),
               ),
             ],
-            const SizedBox(height: 18),
+            const SizedBox(height: AppSpace.page),
             Row(
               children: [
                 Expanded(
@@ -314,7 +314,7 @@ class _LogoutConfirmSheet extends StatelessWidget {
                     expand: true,
                   ),
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: AppSpace.compactInset),
                 Expanded(
                   child: AppButton.destructive(
                     onPressed: () => Navigator.pop(context, true),
@@ -473,7 +473,7 @@ class AccountSyncCenterContent extends StatelessWidget {
             title: '同步中心',
             leading: Icon(statusIcon, color: statusColor, size: AppIconSize.md),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpace.md),
           Container(
             key: const ValueKey('sync-center-status-panel'),
             padding: const EdgeInsets.all(AppSpace.controlInset),
@@ -499,13 +499,13 @@ class AccountSyncCenterContent extends StatelessWidget {
                       ),
                       child: Icon(statusIcon, color: statusColor, size: 22),
                     ),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: AppSpace.md),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(statusText, style: statusStyle),
-                          const SizedBox(height: 5),
+                          const SizedBox(height: AppSpace.xs),
                           Text(
                             _lastSyncText(overview.lastSuccessfulSyncAt),
                             style: Theme.of(context).textTheme.bodySmall
@@ -522,7 +522,7 @@ class AccountSyncCenterContent extends StatelessWidget {
                     ),
                   ],
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpace.md),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
@@ -546,7 +546,7 @@ class AccountSyncCenterContent extends StatelessWidget {
                   ],
                 ),
                 if (overview.conflictCount > 0) ...[
-                  const SizedBox(height: 10),
+                  const SizedBox(height: AppSpace.compactInset),
                   _ConflictCenterAction(
                     key: const ValueKey('sync-center-conflict-entry'),
                     count: overview.conflictCount,
@@ -554,24 +554,25 @@ class AccountSyncCenterContent extends StatelessWidget {
                   ),
                 ],
                 if (overview.failures.isNotEmpty) ...[
-                  const SizedBox(height: 8),
+                  const SizedBox(height: AppSpace.sm),
                   Align(
                     alignment: Alignment.centerLeft,
-                    child: TextButton.icon(
+                    child: AppButton.text(
+                      label: '失败详情',
+                      icon: Icons.error_outline_rounded,
                       onPressed: syncing
                           ? null
                           : () => _showSyncFailures(context, overview.failures),
-                      icon: const Icon(Icons.error_outline_rounded),
-                      label: const Text('失败详情'),
                     ),
                   ),
                 ],
                 if (hasPending) ...[
-                  const SizedBox(height: 12),
-                  FilledButton.icon(
+                  const SizedBox(height: AppSpace.md),
+                  AppButton.primary(
+                    label: syncing ? '同步中' : '同步',
+                    icon: Icons.sync_rounded,
                     onPressed: syncing ? null : onSync,
-                    icon: const Icon(Icons.sync_rounded),
-                    label: Text(syncing ? '同步中' : '同步'),
+                    expand: true,
                   ),
                 ],
               ],
@@ -607,18 +608,18 @@ class AccountSyncCenterContent extends StatelessWidget {
               AppSpace.lg,
               0,
               AppSpace.lg,
-              AppSpace.xl - AppSpace.xs,
+              AppSpace.modal,
             ),
             children: [
               Text('同步失败详情', style: Theme.of(context).textTheme.titleLarge),
-              const SizedBox(height: 4),
+              const SizedBox(height: AppSpace.xs),
               Text(
                 '数据仍保存在本机，联网后可以再次同步。',
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpace.md),
               for (final failure in failures)
                 ListTile(
                   contentPadding: EdgeInsets.zero,
@@ -675,7 +676,7 @@ class _ConflictCenterAction extends StatelessWidget {
                 size: 20,
                 color: colorScheme.onTertiaryContainer,
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: AppSpace.compactInset),
               Expanded(
                 child: Text(
                   '待核对 $count 条',
@@ -717,7 +718,7 @@ class _SyncCountChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpace.compactInset,
-        vertical: AppSpace.sm - AppSpace.xxs,
+        vertical: AppSpace.xsPlus,
       ),
       decoration: BoxDecoration(
         color: colorScheme.surface.withValues(alpha: 0.58),
@@ -808,20 +809,20 @@ class _AccountLoadingOverlay extends StatelessWidget {
                             child: Padding(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: AppSpace.lg,
-                                vertical: AppSpace.md - AppSpace.hairline,
+                                vertical: AppSpace.md,
                               ),
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   SizedBox(
-                                    width: 17,
-                                    height: 17,
+                                    width: AppSpace.lg,
+                                    height: AppSpace.lg,
                                     child: CircularProgressIndicator(
                                       strokeWidth: 2.2,
                                       color: colorScheme.primary,
                                     ),
                                   ),
-                                  const SizedBox(width: 9),
+                                  const SizedBox(width: AppSpace.sm),
                                   Text(
                                     message,
                                     style: Theme.of(context)
@@ -862,13 +863,13 @@ class _AccountInlineLoadingRow extends StatelessWidget {
       child: Row(
         children: [
           SizedBox.square(
-            dimension: 18,
+            dimension: AppSpace.page,
             child: CircularProgressIndicator(
               strokeWidth: 2.2,
               color: colorScheme.primary,
             ),
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: AppSpace.compactInset),
           Expanded(
             child: Text(
               message,
@@ -939,11 +940,12 @@ class _JoinInviteCardState extends ConsumerState<_JoinInviteCard> {
               ),
             ),
             const SizedBox(height: AppSpace.md),
-            FilledButton.icon(
-              key: const ValueKey('invite-code-open'),
+            AppButton.primary(
+              buttonKey: const ValueKey('invite-code-open'),
+              label: _previewing ? '读取中' : '打开',
+              icon: Icons.search_rounded,
               onPressed: _previewing ? null : _preview,
-              icon: const Icon(Icons.search_rounded),
-              label: Text(_previewing ? '读取中' : '打开'),
+              expand: true,
             ),
           ],
         ),
@@ -1080,7 +1082,7 @@ class _UnifiedProfileCardState extends ConsumerState<_UnifiedProfileCard> {
                                   ?.copyWith(fontWeight: FontWeight.w700),
                             ),
                           ),
-                          const SizedBox(width: 16),
+                          const SizedBox(width: AppSpace.lg),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -1097,7 +1099,7 @@ class _UnifiedProfileCardState extends ConsumerState<_UnifiedProfileCard> {
                                         height: 1.06,
                                       ),
                                 ),
-                                const SizedBox(height: 5),
+                                const SizedBox(height: AppSpace.xs),
                                 Text(
                                   widget.account ??
                                       (widget.isSignedIn ? '已登录' : '本地模式'),
@@ -1115,7 +1117,7 @@ class _UnifiedProfileCardState extends ConsumerState<_UnifiedProfileCard> {
                         ],
                       ),
                       if (profile.pendingSync && !syncing) ...[
-                        const SizedBox(height: 14),
+                        const SizedBox(height: AppSpace.controlInset),
                         _ProfileSyncBanner(
                           errorText: profile.syncError,
                           onRetry: widget.isSignedIn ? _retrySyncProfile : null,
@@ -1246,7 +1248,7 @@ class _ProfileSyncBanner extends StatelessWidget {
             size: 20,
             color: colorScheme.onTertiaryContainer,
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: AppSpace.compactInset),
           Expanded(
             child: Text(
               errorText == null || errorText!.isEmpty
@@ -1258,8 +1260,8 @@ class _ProfileSyncBanner extends StatelessWidget {
             ),
           ),
           if (onRetry != null) ...[
-            const SizedBox(width: 8),
-            TextButton(onPressed: onRetry, child: const Text('重试')),
+            const SizedBox(width: AppSpace.sm),
+            AppButton.text(label: '重试', onPressed: onRetry),
           ],
         ],
       ),
@@ -1319,20 +1321,21 @@ class _CloudImportCardState extends ConsumerState<_CloudImportCard> {
                   icon: const Icon(Icons.refresh_rounded),
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpace.sm),
               if (snapshot.connectionState == ConnectionState.waiting)
                 const _AccountInlineLoadingRow(message: '扫描中')
               else if (snapshot.hasError)
                 const Text('扫描失败，请稍后重试。')
               else ...[
                 Text('$pendingCount 本可导入'),
-                const SizedBox(height: 12),
-                FilledButton.icon(
+                const SizedBox(height: AppSpace.md),
+                AppButton.primary(
+                  label: '导入',
+                  icon: Icons.cloud_upload_outlined,
                   onPressed: pendingCount == 0
                       ? null
                       : () => _openImportDialog(candidates),
-                  icon: const Icon(Icons.cloud_upload_outlined),
-                  label: const Text('导入'),
+                  expand: true,
                 ),
               ],
             ],
@@ -1388,7 +1391,7 @@ class _CloudImportDialogState extends ConsumerState<_CloudImportDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
+    return AppAlertDialog(
       title: const Text('导入本地账本'),
       content: ConstrainedBox(
         constraints: BoxConstraints(
@@ -1435,17 +1438,17 @@ class _CloudImportDialogState extends ConsumerState<_CloudImportDialog> {
                 ),
               ),
               if (_progress != null) ...[
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpace.md),
                 LinearProgressIndicator(
                   value: _progress!.total == 0
                       ? null
                       : _progress!.done / _progress!.total,
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpace.sm),
                 Text(_progress!.message),
               ],
               if (_errorText != null) ...[
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpace.md),
                 Text(
                   _errorText!,
                   style: TextStyle(color: Theme.of(context).colorScheme.error),
@@ -1456,15 +1459,15 @@ class _CloudImportDialogState extends ConsumerState<_CloudImportDialog> {
         ),
       ),
       actions: [
-        TextButton(
+        AppButton.text(
+          label: '取消',
           onPressed: _importing ? null : () => Navigator.pop(context, false),
-          child: const Text('取消'),
         ),
-        FilledButton(
+        AppButton.primary(
+          label: _importing ? '导入中' : '导入',
           onPressed: _importing || _selectedLedgerUuids.isEmpty
               ? null
               : _startImport,
-          child: Text(_importing ? '导入中' : '导入'),
         ),
       ],
     );

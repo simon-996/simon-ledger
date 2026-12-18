@@ -75,7 +75,7 @@ class _CategoryNameDialogState extends State<_CategoryNameDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
+    return AppAlertDialog(
       title: Text(widget.title),
       content: AppTextField(
         key: const ValueKey('category-manager-name-input'),
@@ -130,7 +130,7 @@ class _CategoryManagerSheetState extends State<_CategoryManagerSheet> {
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(
-                  AppSpace.xl - AppSpace.xs,
+                  AppSpace.modal,
                   0,
                   AppSpace.controlInset,
                   AppSpace.compactInset,
@@ -146,7 +146,7 @@ class _CategoryManagerSheetState extends State<_CategoryManagerSheet> {
                             style: Theme.of(context).textTheme.titleLarge
                                 ?.copyWith(fontWeight: FontWeight.w600),
                           ),
-                          const SizedBox(height: 4),
+                          const SizedBox(height: AppSpace.xs),
                           Text(
                             subtitle,
                             style: Theme.of(context).textTheme.bodySmall
@@ -162,7 +162,7 @@ class _CategoryManagerSheetState extends State<_CategoryManagerSheet> {
                           liveRegion: true,
                           label: '保存中',
                           child: SizedBox.square(
-                            dimension: 16,
+                            dimension: AppSpace.lg,
                             child: CircularProgressIndicator(
                               strokeWidth: 2.2,
                               color: colorScheme.primary,
@@ -177,9 +177,9 @@ class _CategoryManagerSheetState extends State<_CategoryManagerSheet> {
                 child: _categories.isEmpty
                     ? Padding(
                         padding: const EdgeInsets.fromLTRB(
-                          AppSpace.xl - AppSpace.xs,
+                          AppSpace.modal,
                           AppSpace.lg,
-                          AppSpace.xl - AppSpace.xs,
+                          AppSpace.modal,
                           AppSpace.xl,
                         ),
                         child: Text(
@@ -194,9 +194,9 @@ class _CategoryManagerSheetState extends State<_CategoryManagerSheet> {
                         shrinkWrap: true,
                         buildDefaultDragHandles: false,
                         padding: const EdgeInsets.fromLTRB(
-                          AppSpace.lg,
+                          AppSpace.modal,
                           0,
-                          AppSpace.lg,
+                          AppSpace.modal,
                           AppSpace.sm,
                         ),
                         itemCount: _categories.length,
@@ -272,10 +272,10 @@ class _CategoryManagerSheetState extends State<_CategoryManagerSheet> {
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(
-                  AppSpace.xl - AppSpace.xs,
+                  AppSpace.modal,
                   AppSpace.sm,
-                  AppSpace.xl - AppSpace.xs,
-                  AppSpace.xl - AppSpace.xs,
+                  AppSpace.modal,
+                  AppSpace.modal,
                 ),
                 child: AppButton.secondary(
                   key: const ValueKey('category-manager-add'),
@@ -372,7 +372,7 @@ class _CategoryManagerSheetState extends State<_CategoryManagerSheet> {
     if (_saving) return;
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AppAlertDialog(
         title: const Text('删除分类？'),
         content: Text('删除「$category」不会改动已经记录的历史流水，只影响以后选择分类。'),
         actions: [

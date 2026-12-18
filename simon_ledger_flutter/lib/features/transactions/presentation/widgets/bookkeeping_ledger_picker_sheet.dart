@@ -38,9 +38,9 @@ class _LedgerPickerSheetState extends State<_LedgerPickerSheet> {
         top: false,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(
-            AppSpace.lg,
+            AppSpace.modal,
             0,
-            AppSpace.lg,
+            AppSpace.modal,
             AppSpace.lg,
           ),
           child: Column(
@@ -65,14 +65,14 @@ class _LedgerPickerSheetState extends State<_LedgerPickerSheet> {
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpace.md),
               _LedgerPickerSearchField(
                 controller: _searchController,
                 onChanged: (value) {
                   setState(() => _keyword = value.trim().toLowerCase());
                 },
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpace.md),
               Expanded(
                 child: visibleLedgers.isEmpty
                     ? const AppEmptyState(
@@ -84,7 +84,7 @@ class _LedgerPickerSheetState extends State<_LedgerPickerSheet> {
                         clipBehavior: Clip.hardEdge,
                         itemCount: visibleLedgers.length,
                         separatorBuilder: (context, index) =>
-                            const SizedBox(height: 8),
+                            const SizedBox(height: AppSpace.sm),
                         itemBuilder: (context, index) {
                           final item = visibleLedgers[index];
                           final selected =
@@ -199,20 +199,20 @@ class _LedgerPickerItem extends StatelessWidget {
                             ?.copyWith(fontWeight: AppTheme.headingWeight),
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: AppSpace.sm),
                     _LedgerMetaChip(
                       icon: Icons.currency_exchange_rounded,
                       label: ledger.baseCurrencyCode,
                     ),
                     if (ledger.isShared) ...[
-                      const SizedBox(width: 6),
+                      const SizedBox(width: AppSpace.xsPlus),
                       _LedgerMetaChip(
                         icon: Icons.group_outlined,
                         label: '${ledger.memberCount} 人共享',
                       ),
                     ],
                     if (selected) ...[
-                      const SizedBox(width: 8),
+                      const SizedBox(width: AppSpace.sm),
                       Icon(
                         Icons.check_circle_rounded,
                         color: colorScheme.primary,
@@ -221,7 +221,7 @@ class _LedgerPickerItem extends StatelessWidget {
                     ],
                   ],
                 ),
-                const SizedBox(height: 3),
+                const SizedBox(height: AppSpace.xs),
                 Text(
                   ledger.displayCode,
                   maxLines: 1,
@@ -229,7 +229,7 @@ class _LedgerPickerItem extends StatelessWidget {
                   style: metadataStyle,
                 ),
                 if (hasPeople) ...[
-                  const SizedBox(height: 8),
+                  const SizedBox(height: AppSpace.sm),
                   AppLedgerPeopleChips(
                     sharedMembers: ledger.members,
                     localManualPeople: localManualPeople,
@@ -269,7 +269,7 @@ class _LedgerMetaChip extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(icon, size: 13, color: colorScheme.onSurfaceVariant),
-          const SizedBox(width: 4),
+          const SizedBox(width: AppSpace.xs),
           Text(
             label,
             maxLines: 1,

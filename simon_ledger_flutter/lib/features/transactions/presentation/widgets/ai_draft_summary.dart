@@ -149,9 +149,9 @@ class _AiDraftSummaryState extends State<AiDraftSummary> {
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(
-            AppSpace.xl - AppSpace.xs,
+            AppSpace.modal,
             AppSpace.sm,
-            AppSpace.xl - AppSpace.xs,
+            AppSpace.modal,
             AppSpace.md,
           ),
           child: Column(
@@ -163,7 +163,7 @@ class _AiDraftSummaryState extends State<AiDraftSummary> {
                   context,
                 ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: AppSpace.compactInset),
               LinearProgressIndicator(
                 value: (widget.item.position / widget.item.total).clamp(
                   0.0,
@@ -177,9 +177,9 @@ class _AiDraftSummaryState extends State<AiDraftSummary> {
         Expanded(
           child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(
-              AppSpace.xl - AppSpace.xs,
+              AppSpace.modal,
               AppSpace.lg,
-              AppSpace.xl - AppSpace.xs,
+              AppSpace.modal,
               AppSpace.xl,
             ),
             child: Column(
@@ -199,9 +199,9 @@ class _AiDraftSummaryState extends State<AiDraftSummary> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: AppSpace.xs),
                 Text(_typeLabel),
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpace.sm),
                 InkWell(
                   key: const ValueKey('ai-summary-edit-amount'),
                   onTap: widget.busy ? null : () => widget.onEdit('amount'),
@@ -223,13 +223,13 @@ class _AiDraftSummaryState extends State<AiDraftSummary> {
                 if (_draft.categoryOriginalSuggestion?.isNotEmpty == true &&
                     _draft.categoryOriginalSuggestion !=
                         _draft.categorySuggestion) ...[
-                  const SizedBox(height: 4),
+                  const SizedBox(height: AppSpace.xs),
                   Text(
                     '根据“${_draft.categoryOriginalSuggestion}”建议',
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                 ],
-                const SizedBox(height: 14),
+                const SizedBox(height: AppSpace.controlInset),
                 _summaryField(
                   context,
                   field: 'happenedAt',
@@ -292,7 +292,7 @@ class _AiDraftSummaryState extends State<AiDraftSummary> {
                                   ).colorScheme.onSurfaceVariant,
                                 ),
                           ),
-                          const SizedBox(width: 12),
+                          const SizedBox(width: AppSpace.md),
                           Text(
                             '添加备注 >',
                             style: Theme.of(context).textTheme.bodySmall
@@ -305,7 +305,7 @@ class _AiDraftSummaryState extends State<AiDraftSummary> {
                     ),
                   ),
                 if (source != null && source.isNotEmpty) ...[
-                  const SizedBox(height: 6),
+                  const SizedBox(height: AppSpace.xsPlus),
                   AppButton.text(
                     label: _showOriginal ? '收起原文' : '查看原文',
                     icon: _showOriginal
@@ -327,7 +327,7 @@ class _AiDraftSummaryState extends State<AiDraftSummary> {
                     ),
                 ],
                 if (blockers.isNotEmpty) ...[
-                  const SizedBox(height: 8),
+                  const SizedBox(height: AppSpace.sm),
                   Container(
                     decoration: BoxDecoration(
                       color: colorScheme.errorContainer,
@@ -366,9 +366,9 @@ class _AiDraftSummaryState extends State<AiDraftSummary> {
         const Divider(height: 1),
         Padding(
           padding: const EdgeInsets.fromLTRB(
-            AppSpace.xl - AppSpace.xs,
+            AppSpace.modal,
             AppSpace.compactInset,
-            AppSpace.xl - AppSpace.xs,
+            AppSpace.modal,
             AppSpace.md,
           ),
           child: Row(
@@ -377,7 +377,7 @@ class _AiDraftSummaryState extends State<AiDraftSummary> {
                 label: '跳过此笔',
                 onPressed: widget.busy ? null : widget.onSkip,
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppSpace.md),
               Expanded(
                 child: AppButton.primary(
                   label: '确认记账',
@@ -445,7 +445,7 @@ class _AiDraftSummaryState extends State<AiDraftSummary> {
                     ),
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpace.sm),
                 Icon(
                   Icons.edit_outlined,
                   size: 16,

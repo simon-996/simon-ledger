@@ -12,6 +12,7 @@ import '../../../../core/network/friendly_error.dart';
 import '../../../../core/preferences/last_selected_ledger_preference.dart';
 import '../../../../core/preferences/onboarding_preference.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/app_buttons.dart';
 import '../../../../core/widgets/app_components.dart';
 import '../../../../core/widgets/app_floating_tab_bar.dart';
 import '../../../../core/widgets/app_glass.dart';
@@ -660,17 +661,17 @@ class _HomePageState extends ConsumerState<HomePage> {
     if (ledger.isGuestLocal) {
       final confirmed = await showDialog<bool>(
         context: context,
-        builder: (context) => AlertDialog(
+        builder: (context) => AppAlertDialog(
           title: const Text('同步到当前账号？'),
           content: const Text('同步后，这个账本将归当前账号所有。退出登录或切换账号后，其他账号将无法看到它。'),
           actions: [
-            TextButton(
+            AppButton.text(
+              label: '取消',
               onPressed: () => Navigator.of(context).pop(false),
-              child: const Text('取消'),
             ),
-            FilledButton(
+            AppButton.primary(
+              label: '确认同步',
               onPressed: () => Navigator.of(context).pop(true),
-              child: const Text('确认同步'),
             ),
           ],
         ),

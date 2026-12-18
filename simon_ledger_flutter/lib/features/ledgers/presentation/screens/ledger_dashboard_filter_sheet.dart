@@ -15,7 +15,7 @@ class _TransactionDayHeader extends StatelessWidget {
       AppSpace.lg,
       AppSpace.controlInset,
       AppSpace.lg,
-      AppSpace.sm - AppSpace.xxs,
+      AppSpace.xsPlus,
     ),
     child: Wrap(
       alignment: WrapAlignment.spaceBetween,
@@ -69,7 +69,7 @@ class _TransactionFilterToolbar extends StatelessWidget {
               onChanged: onSearchChanged,
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppSpace.sm),
           Stack(
             clipBehavior: Clip.none,
             children: [
@@ -87,7 +87,7 @@ class _TransactionFilterToolbar extends StatelessWidget {
                     constraints: const BoxConstraints(minWidth: 18),
                     height: 18,
                     padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpace.xs + AppSpace.hairline,
+                      horizontal: AppSpace.xs,
                     ),
                     decoration: BoxDecoration(
                       color: colorScheme.primary,
@@ -111,7 +111,7 @@ class _TransactionFilterToolbar extends StatelessWidget {
             ],
           ),
           if (onClear != null) ...[
-            const SizedBox(width: 4),
+            const SizedBox(width: AppSpace.xs),
             AppIconButton(
               tooltip: '清除筛选',
               icon: Icons.filter_alt_off_rounded,
@@ -186,10 +186,10 @@ class _TransactionFilterSheetState extends State<_TransactionFilterSheet> {
       child: SingleChildScrollView(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(
-            AppSpace.xl - AppSpace.xs,
+            AppSpace.modal,
             0,
-            AppSpace.xl - AppSpace.xs,
-            AppSpace.xl - AppSpace.xs,
+            AppSpace.modal,
+            AppSpace.modal,
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -201,7 +201,7 @@ class _TransactionFilterSheetState extends State<_TransactionFilterSheet> {
                   fontWeight: AppTheme.emphasisWeight,
                 ),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: AppSpace.controlInset),
               _FilterGroup(
                 title: '收支类型',
                 child: SegmentedButton<_DetailTransactionTypeFilter>(
@@ -226,7 +226,7 @@ class _TransactionFilterSheetState extends State<_TransactionFilterSheet> {
                   },
                 ),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: AppSpace.controlInset),
               _FilterGroup(
                 title: '时间范围',
                 child: SegmentedButton<_DetailTimeFilter>(
@@ -291,7 +291,7 @@ class _TransactionFilterSheetState extends State<_TransactionFilterSheet> {
                   _dateRange = range;
                 }),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: AppSpace.controlInset),
               _FilterGroup(
                 title: '同步状态',
                 child: SegmentedButton<_DetailSyncFilter>(
@@ -317,7 +317,7 @@ class _TransactionFilterSheetState extends State<_TransactionFilterSheet> {
                 ),
               ),
               if (widget.categories.isNotEmpty) ...[
-                const SizedBox(height: 14),
+                const SizedBox(height: AppSpace.controlInset),
                 _FilterGroup(
                   title: '分类',
                   child: Wrap(
@@ -342,7 +342,7 @@ class _TransactionFilterSheetState extends State<_TransactionFilterSheet> {
                   ),
                 ),
               ],
-              const SizedBox(height: 20),
+              const SizedBox(height: AppSpace.lgPlus),
               Row(
                 children: [
                   Expanded(
@@ -352,7 +352,7 @@ class _TransactionFilterSheetState extends State<_TransactionFilterSheet> {
                       onPressed: _reset,
                     ),
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: AppSpace.compactInset),
                   Expanded(
                     flex: 2,
                     child: AppButton.primary(
@@ -411,7 +411,7 @@ class _FilterGroup extends StatelessWidget {
             context,
           ).textTheme.titleSmall?.copyWith(fontWeight: AppTheme.headingWeight),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpace.sm),
         child,
       ],
     );
@@ -454,7 +454,7 @@ class _ShareOptionTile extends StatelessWidget {
                 ),
                 child: Icon(icon, color: colorScheme.onPrimaryContainer),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppSpace.md),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -465,7 +465,7 @@ class _ShareOptionTile extends StatelessWidget {
                         fontWeight: AppTheme.headingWeight,
                       ),
                     ),
-                    const SizedBox(height: 3),
+                    const SizedBox(height: AppSpace.xs),
                     Text(
                       subtitle,
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
@@ -475,7 +475,7 @@ class _ShareOptionTile extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpace.sm),
               Icon(
                 Icons.chevron_right_rounded,
                 color: colorScheme.onSurfaceVariant,

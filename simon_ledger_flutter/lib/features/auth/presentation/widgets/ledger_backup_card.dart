@@ -37,7 +37,7 @@ class LedgerBackupCard extends StatelessWidget {
           key: const ValueKey('account-ledger-backup-entry'),
           contentPadding: const EdgeInsets.symmetric(
             horizontal: AppSpace.lg,
-            vertical: AppSpace.sm - AppSpace.xxs,
+            vertical: AppSpace.xsPlus,
           ),
           leading: Icon(Icons.backup_outlined, color: colorScheme.primary),
           title: const Text(
@@ -373,7 +373,7 @@ class _BackupNotice extends StatelessWidget {
             size: AppIconSize.md,
             color: colorScheme.onTertiaryContainer,
           ),
-          const SizedBox(width: AppSpace.sm + AppSpace.xxs),
+          const SizedBox(width: AppSpace.compactInset),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -451,7 +451,7 @@ class _RestoreConfirmDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
+    return AppAlertDialog(
       title: const Text('确认恢复备份'),
       content: SingleChildScrollView(
         child: Column(
@@ -493,14 +493,14 @@ class _RestoreConfirmDialog extends StatelessWidget {
         ),
       ),
       actions: [
-        TextButton(
+        AppButton.text(
+          label: '取消',
           onPressed: () => Navigator.pop(context, false),
-          child: const Text('取消'),
         ),
-        FilledButton(
-          key: const ValueKey('ledger-backup-confirm-restore'),
+        AppButton.primary(
+          buttonKey: const ValueKey('ledger-backup-confirm-restore'),
+          label: '恢复备份',
           onPressed: () => Navigator.pop(context, true),
-          child: const Text('恢复备份'),
         ),
       ],
     );

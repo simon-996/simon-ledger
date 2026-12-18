@@ -42,20 +42,20 @@ class _SettlementPeopleSection extends StatelessWidget {
               size: 18,
               color: AppColors.of(context).transaction(2),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpace.sm),
             Text('谁还钱', style: theme.textTheme.titleSmall),
           ],
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpace.sm),
         AppPersonChoiceGrid(
           key: const ValueKey('settlement-payer-grid'),
           items: choices,
           selectedId: payerUuid,
           onSelect: onPayerChanged,
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: AppSpace.controlInset),
         Text('还给谁', style: theme.textTheme.titleSmall),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpace.sm),
         if (options.message != null)
           Text(options.message!)
         else if (recipients.isEmpty)
@@ -68,7 +68,7 @@ class _SettlementPeopleSection extends StatelessWidget {
             onSelect: (id) => onRecipientChanged(options.rows[id]!),
           ),
         if (payment != null) ...[
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpace.lg),
           Text('本次结清金额', style: theme.textTheme.labelLarge),
           Text(
             '${payment.currency} ${(payment.cents / 100).toStringAsFixed(2)}',
@@ -79,7 +79,7 @@ class _SettlementPeopleSection extends StatelessWidget {
             ),
           ),
         ],
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpace.sm),
         Text('结清只冲抵欠款，不计入收入和支出。', style: theme.textTheme.bodySmall),
       ],
     );
@@ -151,7 +151,7 @@ class _BookkeepingAmountPanelState extends State<_BookkeepingAmountPanel> {
             ),
             if (widget.selectedType == 2) ...[
               if (widget.currencies.length > 1) ...[
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpace.md),
                 CurrencySelector(
                   currencies: widget.currencies,
                   selectedCurrency: widget.selectedCurrency,
@@ -159,7 +159,7 @@ class _BookkeepingAmountPanelState extends State<_BookkeepingAmountPanel> {
                 ),
               ],
             ] else ...[
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpace.lg),
               Builder(
                 builder: (context) {
                   final amountField = TapRegion(
@@ -252,7 +252,7 @@ class _BookkeepingAmountPanelState extends State<_BookkeepingAmountPanel> {
                 },
               ),
               if (_keypadVisible) ...[
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpace.md),
                 TapRegion(
                   groupId: widget.tapRegionGroup,
                   child: BookkeepingAmountKeypad(
@@ -285,7 +285,7 @@ class _BookkeepingSyncBanner extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpace.md,
-        vertical: AppSpace.sm + AppSpace.hairline,
+        vertical: AppSpace.sm,
       ),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.08),
@@ -299,7 +299,7 @@ class _BookkeepingSyncBanner extends StatelessWidget {
             size: 17,
             color: color,
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppSpace.sm),
           Expanded(
             child: Text(
               failed
@@ -420,8 +420,7 @@ class _BookkeepingSaveTray extends StatelessWidget {
   }) {
     final barReserve = math.max(navigationReserve, bottomSafeInset);
     return contentHeight +
-        AppSpace.page +
-        AppSpace.md +
+        AppSpace.xxl +
         math.max(barReserve, keyboardBottom);
   }
 

@@ -214,9 +214,9 @@ class _TransactionDatePickerState extends State<_TransactionDatePicker> {
       child: Padding(
         key: const ValueKey('transaction-date-picker'),
         padding: const EdgeInsets.fromLTRB(
-          AppSpace.xl - AppSpace.xs,
-          AppSpace.xl - AppSpace.xs,
-          AppSpace.xl - AppSpace.xs,
+          AppSpace.modal,
+          AppSpace.modal,
+          AppSpace.modal,
           AppSpace.md,
         ),
         child: Column(
@@ -224,7 +224,7 @@ class _TransactionDatePickerState extends State<_TransactionDatePicker> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text('记账时间', style: Theme.of(context).textTheme.titleLarge),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.md),
             Flexible(
               child: SingleChildScrollView(
                 child: Column(
@@ -301,7 +301,7 @@ class _TransactionDatePickerState extends State<_TransactionDatePicker> {
                 ),
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.md),
             Row(
               children: [
                 Expanded(
@@ -311,7 +311,7 @@ class _TransactionDatePickerState extends State<_TransactionDatePicker> {
                     onPressed: () => Navigator.pop(context),
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: AppSpace.md),
                 Expanded(
                   child: AppButton.primary(
                     label: '完成',

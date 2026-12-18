@@ -421,7 +421,7 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
     if (hadLedger && _hasUnsavedEntry) {
       final discard = await showDialog<bool>(
         context: context,
-        builder: (context) => AlertDialog(
+        builder: (context) => AppAlertDialog(
           title: const Text('切换账本？'),
           content: const Text('当前输入的金额、备注和日期会被清空，避免带到另一个账本。'),
           actions: [
@@ -1179,7 +1179,7 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
                         if (aiEligible &&
                             (aiCapability?.textAvailable == true ||
                                 aiPending.isNotEmpty)) ...[
-                          const SizedBox(height: 10),
+                          const SizedBox(height: AppSpace.compactInset),
                           AppButton.secondary(
                             onPressed: () => _openAiFlow(
                               selectedLedger,
@@ -1205,10 +1205,10 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
                           ),
                         ],
                         if (syncStatus?.hasPending == true) ...[
-                          const SizedBox(height: 10),
+                          const SizedBox(height: AppSpace.compactInset),
                           _BookkeepingSyncBanner(status: syncStatus!),
                         ],
-                        const SizedBox(height: 14),
+                        const SizedBox(height: AppSpace.controlInset),
                         _BookkeepingAmountPanel(
                           key: _amountAnchor,
                           errorText: _amountError,
@@ -1261,7 +1261,7 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
                           },
                           tapRegionGroup: _entryTapRegionGroup,
                         ),
-                        const SizedBox(height: 14),
+                        const SizedBox(height: AppSpace.controlInset),
                         if (_transactionType != 2)
                           AppSectionCard(
                             child: Column(
@@ -1281,7 +1281,7 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
                                     ),
                                   ),
                                 ),
-                                const SizedBox(height: 12),
+                                const SizedBox(height: AppSpace.md),
                                 CategorySelector(
                                   key: _categoryAnchor,
                                   categories: _currentCategories,
@@ -1300,7 +1300,7 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
                               ],
                             ),
                           ),
-                        const SizedBox(height: 14),
+                        const SizedBox(height: AppSpace.controlInset),
                         if (selectedLedger != null)
                           peopleAsyncValue.when(
                             loading: () => const AppSectionCard(
@@ -1440,7 +1440,7 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
                                                         context,
                                                       ).textTheme.titleSmall,
                                                     ),
-                                                    const SizedBox(height: 8),
+                                                    const SizedBox(height: AppSpace.sm),
                                                     AppPersonChoiceGrid(
                                                       items: personChoices,
                                                       selectedId:
@@ -1494,7 +1494,7 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
                                                     size: 18,
                                                     color: colorScheme.primary,
                                                   ),
-                                                  const SizedBox(width: 8),
+                                                  const SizedBox(width: AppSpace.sm),
                                                   Expanded(
                                                     child: Text(
                                                       _isRecordOnly
@@ -1547,7 +1547,7 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
                                                   : '全选',
                                             ),
                                           ),
-                                          const SizedBox(height: 10),
+                                          const SizedBox(height: AppSpace.compactInset),
                                           AppPersonChoiceGrid(
                                             items: personChoices,
                                             selectedIds: _selectedPersonIds,
@@ -1627,7 +1627,7 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
                               );
                             },
                           ),
-                        if (selectedLedger != null) const SizedBox(height: 14),
+                        if (selectedLedger != null) const SizedBox(height: AppSpace.controlInset),
                         TransactionDateControl(
                           date: _date,
                           hasTime: !TransactionDatePrecision.isDay(
@@ -1663,7 +1663,7 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
                         ),
                         if (selectedLedger != null &&
                             recentTransactions.isNotEmpty) ...[
-                          const SizedBox(height: 16),
+                          const SizedBox(height: AppSpace.lg),
                           AppSectionHeader(
                             title: '最近记录',
                             trailing: widget.onOpenLedger == null
@@ -1706,7 +1706,7 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
                               },
                             ),
                         ],
-                        const SizedBox(height: 24),
+                        const SizedBox(height: AppSpace.xl),
                       ],
                     ),
                   ),

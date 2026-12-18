@@ -140,7 +140,7 @@ class _StatisticsTabState extends ConsumerState<StatisticsTab> {
               AppSpace.lg,
             ),
             itemCount: widget.ledgers.length,
-            separatorBuilder: (context, index) => const SizedBox(height: 8),
+            separatorBuilder: (context, index) => const SizedBox(height: AppSpace.sm),
             itemBuilder: (context, index) {
               final ledger = widget.ledgers[index];
               final selected = ledger.uuid == currentLedger?.uuid;
@@ -666,7 +666,7 @@ class _StatisticsTabState extends ConsumerState<StatisticsTab> {
                                   ),
                                   itemCount: peopleInLedger.length,
                                   separatorBuilder: (context, index) =>
-                                      const SizedBox(width: 10),
+                                      const SizedBox(width: AppSpace.compactInset),
                                   itemBuilder: (context, index) {
                                     final p = peopleInLedger[index];
                                     final pBalance = personBalanceAmount(
@@ -708,7 +708,7 @@ class _StatisticsTabState extends ConsumerState<StatisticsTab> {
                                             context,
                                           ).textTheme.titleMedium,
                                         ),
-                                        const SizedBox(height: 8),
+                                        const SizedBox(height: AppSpace.sm),
                                         SegmentedButton<bool>(
                                           key: const ValueKey(
                                             'statistics-settlement-mode',
@@ -731,7 +731,7 @@ class _StatisticsTabState extends ConsumerState<StatisticsTab> {
                                                     selection.first,
                                               ),
                                         ),
-                                        const SizedBox(height: 10),
+                                        const SizedBox(height: AppSpace.compactInset),
                                         ...(_minimumSettlements
                                                 ? personStats.minimumSettlements
                                                 : personStats.settlements)
@@ -932,7 +932,7 @@ class _SummaryChartCard extends StatelessWidget {
         AppSpace.page,
         AppSpace.page,
         AppSpace.page,
-        AppSpace.xl - AppSpace.xs,
+        AppSpace.modal,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -951,7 +951,7 @@ class _SummaryChartCard extends StatelessWidget {
                         fontWeight: AppTheme.emphasisWeight,
                       ),
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: AppSpace.xsPlus),
                     FittedBox(
                       fit: BoxFit.scaleDown,
                       alignment: Alignment.centerLeft,
@@ -967,7 +967,7 @@ class _SummaryChartCard extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppSpace.md),
               Container(
                 width: 42,
                 height: 42,
@@ -984,7 +984,7 @@ class _SummaryChartCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpace.compactInset),
           Wrap(
             crossAxisAlignment: WrapCrossAlignment.center,
             spacing: AppSpace.xs,
@@ -1004,7 +1004,7 @@ class _SummaryChartCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: AppSpace.xsPlus),
           Text(comparison, style: Theme.of(context).textTheme.labelLarge),
           if (previousScope != null)
             Text(
@@ -1013,7 +1013,7 @@ class _SummaryChartCard extends StatelessWidget {
                 color: colorScheme.onSurfaceVariant,
               ),
             ),
-          const SizedBox(height: 14),
+          const SizedBox(height: AppSpace.controlInset),
           Row(
             children: [
               Expanded(
@@ -1023,7 +1023,7 @@ class _SummaryChartCard extends StatelessWidget {
                   color: accent,
                 ),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: AppSpace.compactInset),
               Expanded(
                 child: _SummaryMetric(
                   label: '平均',
@@ -1042,7 +1042,7 @@ class _SummaryChartCard extends StatelessWidget {
             ),
           ],
           if (transactionCount > 0 && !hasPie && trend == null) ...[
-            const SizedBox(height: 14),
+            const SizedBox(height: AppSpace.controlInset),
             Text(
               '再记一天，就能看到每日趋势。',
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
@@ -1051,7 +1051,7 @@ class _SummaryChartCard extends StatelessWidget {
             ),
           ],
           if (hasPie || trend != null) ...[
-            const SizedBox(height: 20),
+            const SizedBox(height: AppSpace.lgPlus),
             LayoutBuilder(
               builder: (context, constraints) {
                 final pie = SizedBox(
@@ -1095,7 +1095,7 @@ class _SummaryChartCard extends StatelessWidget {
                             color: accent,
                             size: 22,
                           ),
-                          const SizedBox(height: 4),
+                          const SizedBox(height: AppSpace.xs),
                           Text(
                             '分类',
                             style: Theme.of(context).textTheme.labelMedium
@@ -1114,7 +1114,7 @@ class _SummaryChartCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       Expanded(child: pie),
-                      const SizedBox(width: 24),
+                      const SizedBox(width: AppSpace.xl),
                       Expanded(child: trend!),
                     ],
                   );
@@ -1123,7 +1123,7 @@ class _SummaryChartCard extends StatelessWidget {
                   children: [
                     if (hasPie) pie,
                     if (trend != null) ...[
-                      if (hasPie) const SizedBox(height: 12),
+                      if (hasPie) const SizedBox(height: AppSpace.md),
                       trend!,
                     ],
                   ],
@@ -1223,7 +1223,7 @@ class _DailyTrend extends StatelessWidget {
           ),
         if (originalStart.isBefore(limit))
           Text('显示所选范围的最近366天', style: Theme.of(context).textTheme.bodySmall),
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpace.md),
         Semantics(
           label: '月度金额按月份从早到晚排列，Y 轴显示金额刻度',
           child: SizedBox(
@@ -1279,7 +1279,7 @@ class _DailyTrend extends StatelessWidget {
                         final month = months[index];
                         return Padding(
                           padding: const EdgeInsets.only(
-                            top: AppSpace.sm - AppSpace.xxs,
+                            top: AppSpace.xsPlus,
                           ),
                           child: Text(
                             '${month.month}月',
@@ -1360,7 +1360,7 @@ class _SummaryMetric extends StatelessWidget {
               fontWeight: AppTheme.headingWeight,
             ),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: AppSpace.xs),
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
@@ -1403,7 +1403,7 @@ class _CategoryBreakdownTile extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpace.lg,
-        vertical: AppSpace.xs + AppSpace.hairline,
+        vertical: AppSpace.xs,
       ),
       child: Material(
         color: colorScheme.surfaceContainerLowest,
@@ -1426,7 +1426,7 @@ class _CategoryBreakdownTile extends StatelessWidget {
                     borderRadius: AppBorderRadius.pill,
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: AppSpace.md),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -1437,14 +1437,14 @@ class _CategoryBreakdownTile extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: Theme.of(context).textTheme.titleSmall,
                       ),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: AppSpace.xs),
                       Text(
                         percentage,
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
                           color: colorScheme.onSurfaceVariant,
                         ),
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: AppSpace.sm),
                       ClipRRect(
                         borderRadius: AppBorderRadius.pill,
                         child: LinearProgressIndicator(
@@ -1457,7 +1457,7 @@ class _CategoryBreakdownTile extends StatelessWidget {
                     ],
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: AppSpace.md),
                 ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 150),
                   child: FittedBox(
@@ -1471,7 +1471,7 @@ class _CategoryBreakdownTile extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpace.sm),
                 Icon(
                   Icons.chevron_right_rounded,
                   color: colorScheme.onSurfaceVariant,
@@ -1764,7 +1764,7 @@ class _LedgerPickerTile extends StatelessWidget {
                     : Icons.menu_book_outlined,
                 color: selected ? colorScheme.primary : colorScheme.onSurface,
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: AppSpace.compactInset),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

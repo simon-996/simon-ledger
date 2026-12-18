@@ -161,16 +161,16 @@ class _AiBookkeepingFlowState extends State<AiBookkeepingFlow> {
   Future<void> _showMinorityLanguageInfo() async {
     await showDialog<void>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AppAlertDialog(
         title: const Text('小众语言识别'),
         content: const Text(
           '默认只识别中文和英文。勾选后启用腾讯云多语种 OCR，支持泰语、越南语、印尼语、马来语、高棉语、老挝语、他加禄语、俄语、阿拉伯语、印地语等 100+ 语种。\n\n'
           '多语种识别会增加识别耗时，建议只在小票包含这些语言时勾选。',
         ),
         actions: [
-          TextButton(
+          AppButton.text(
+            label: '知道了',
             onPressed: () => Navigator.pop(context),
-            child: const Text('知道了'),
           ),
         ],
       ),
@@ -237,19 +237,19 @@ class _AiBookkeepingFlowState extends State<AiBookkeepingFlow> {
     if (!mounted) return false;
     final accepted = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AppAlertDialog(
         title: const Text('使用 AI 记账'),
         content: const Text(
           '你的记账描述、当前账本人员姓名和现有分类名称会发送给第三方 AI 服务解析。系统只生成草稿；请核对金额、人员和分类后逐笔确认。',
         ),
         actions: [
-          TextButton(
+          AppButton.text(
+            label: '取消',
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('取消'),
           ),
-          FilledButton(
+          AppButton.primary(
+            label: '同意并继续',
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('同意并继续'),
           ),
         ],
       ),
@@ -267,19 +267,19 @@ class _AiBookkeepingFlowState extends State<AiBookkeepingFlow> {
     if (!mounted) return false;
     final accepted = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AppAlertDialog(
         title: const Text('识别小票图片'),
         content: const Text(
           '小票图片会发送给第三方 OCR 服务提取文字，再交给 AI 解析。默认识别中文和英文；小票含泰语等其他语言时，请先勾选「小众语言」。图片仅用于本次识别，不保存到服务器。识别结果只生成草稿，请核对金额、币种、人员和分类后确认。',
         ),
         actions: [
-          TextButton(
+          AppButton.text(
+            label: '取消',
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('取消'),
           ),
-          FilledButton(
+          AppButton.primary(
+            label: '同意并继续',
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('同意并继续'),
           ),
         ],
       ),
@@ -489,21 +489,21 @@ class _AiBookkeepingFlowState extends State<AiBookkeepingFlow> {
       if (currentText.isNotEmpty && currentText != transcript.trim()) {
         final choice = await showDialog<String>(
           context: context,
-          builder: (context) => AlertDialog(
+          builder: (context) => AppAlertDialog(
             title: const Text('替换已有文字？'),
             content: const Text('语音已转成文字。你可以替换、追加，或保留当前输入。'),
             actions: [
-              TextButton(
+              AppButton.text(
+                label: '保留原文',
                 onPressed: () => Navigator.pop(context, 'keep'),
-                child: const Text('保留原文'),
               ),
-              TextButton(
+              AppButton.text(
+                label: '追加转写',
                 onPressed: () => Navigator.pop(context, 'append'),
-                child: const Text('追加转写'),
               ),
-              FilledButton(
+              AppButton.primary(
+                label: '使用转写',
                 onPressed: () => Navigator.pop(context, 'replace'),
-                child: const Text('使用转写'),
               ),
             ],
           ),
@@ -669,17 +669,17 @@ class _AiBookkeepingFlowState extends State<AiBookkeepingFlow> {
     if (_busy || _items.isEmpty) return;
     final skip = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AppAlertDialog(
         title: const Text('确定跳过这笔草稿？'),
         content: const Text('跳过后这笔草稿会从待确认列表移除，不会记账。'),
         actions: [
-          TextButton(
+          AppButton.text(
+            label: '继续复核',
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('继续复核'),
           ),
-          FilledButton(
+          AppButton.primary(
+            label: '确定跳过',
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('确定跳过'),
           ),
         ],
       ),
@@ -737,7 +737,7 @@ class _AiBookkeepingFlowState extends State<AiBookkeepingFlow> {
     final skipped = _items.length - ready.length;
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AppAlertDialog(
         title: const Text('一键确认全部可用草稿'),
         content: Text(
           skipped == 0
@@ -745,14 +745,14 @@ class _AiBookkeepingFlowState extends State<AiBookkeepingFlow> {
               : '将保存 ${ready.length} 笔流水，另有 $skipped 笔仍需补充信息会继续保留。每笔都使用草稿生成时的操作 ID，重复提交不会重复记账。',
         ),
         actions: [
-          TextButton(
+          AppButton.text(
+            label: '先复核',
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('先复核'),
           ),
-          FilledButton(
-            key: const ValueKey('ai-confirm-all-dialog-confirm'),
+          AppButton.primary(
+            buttonKey: const ValueKey('ai-confirm-all-dialog-confirm'),
+            label: '全部确认',
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('全部确认'),
           ),
         ],
       ),
@@ -954,7 +954,7 @@ class _AiBookkeepingFlowState extends State<AiBookkeepingFlow> {
               children: [
                 Padding(
                   padding: const EdgeInsets.fromLTRB(
-                    AppSpace.xl - AppSpace.xs,
+                    AppSpace.modal,
                     AppSpace.xs,
                     AppSpace.md,
                     AppSpace.xs,
@@ -984,10 +984,10 @@ class _AiBookkeepingFlowState extends State<AiBookkeepingFlow> {
                   Padding(
                     key: const ValueKey('ai-quota-remaining'),
                     padding: const EdgeInsets.fromLTRB(
-                      AppSpace.xl - AppSpace.xs,
+                      AppSpace.modal,
                       0,
-                      AppSpace.xl - AppSpace.xs,
-                      AppSpace.sm - AppSpace.xxs,
+                      AppSpace.modal,
+                      AppSpace.xsPlus,
                     ),
                     child: Row(
                       children: [
@@ -996,7 +996,7 @@ class _AiBookkeepingFlowState extends State<AiBookkeepingFlow> {
                           size: 16,
                           color: Theme.of(context).colorScheme.primary,
                         ),
-                        const SizedBox(width: 6),
+                        const SizedBox(width: AppSpace.xsPlus),
                         Expanded(
                           child: Text(
                             '今日剩余：${quotaParts.join(' · ')}',
@@ -1009,9 +1009,9 @@ class _AiBookkeepingFlowState extends State<AiBookkeepingFlow> {
                 if (_error != null)
                   Padding(
                     padding: const EdgeInsets.fromLTRB(
-                      AppSpace.xl - AppSpace.xs,
+                      AppSpace.modal,
                       0,
-                      AppSpace.xl - AppSpace.xs,
+                      AppSpace.modal,
                       AppSpace.sm,
                     ),
                     child: Text(
@@ -1037,12 +1037,12 @@ class _AiBookkeepingFlowState extends State<AiBookkeepingFlow> {
                 if (_loaded && _items.isEmpty)
                   Expanded(
                     child: SingleChildScrollView(
-                      padding: const EdgeInsets.all(AppSpace.xl - AppSpace.xs),
+                      padding: const EdgeInsets.all(AppSpace.modal),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           const Text('描述一笔或多笔流水，生成后逐笔复核。'),
-                          const SizedBox(height: 12),
+                          const SizedBox(height: AppSpace.md),
                           TextField(
                             controller: _text,
                             enabled: !_busy,
@@ -1055,7 +1055,7 @@ class _AiBookkeepingFlowState extends State<AiBookkeepingFlow> {
                                   '例如：张三吃早餐花了20元，所有人一起坐地铁花了30泰铢，所有人吃零食花了80元，李四垫付的',
                             ),
                           ),
-                          const SizedBox(height: 12),
+                          const SizedBox(height: AppSpace.md),
                           if (widget.canParseImage) ...[
                             Row(
                               children: [
@@ -1072,7 +1072,7 @@ class _AiBookkeepingFlowState extends State<AiBookkeepingFlow> {
                                     label: '拍小票',
                                   ),
                                 ),
-                                const SizedBox(width: 8),
+                                const SizedBox(width: AppSpace.sm),
                                 Expanded(
                                   child: AppButton.secondary(
                                     key: const ValueKey('ai-receipt-gallery'),
@@ -1133,7 +1133,7 @@ class _AiBookkeepingFlowState extends State<AiBookkeepingFlow> {
                               Text(
                                 '录音中 ${(_recordingSeconds ~/ 60).toString().padLeft(2, '0')}:${(_recordingSeconds % 60).toString().padLeft(2, '0')} / 01:00',
                               ),
-                              const SizedBox(height: 8),
+                              const SizedBox(height: AppSpace.sm),
                               Row(
                                 children: [
                                   Icon(
@@ -1143,7 +1143,7 @@ class _AiBookkeepingFlowState extends State<AiBookkeepingFlow> {
                                       context,
                                     ).colorScheme.primary,
                                   ),
-                                  const SizedBox(width: 8),
+                                  const SizedBox(width: AppSpace.sm),
                                   Expanded(
                                     child: ValueListenableBuilder<double>(
                                       valueListenable: _recorder.level,
@@ -1161,7 +1161,7 @@ class _AiBookkeepingFlowState extends State<AiBookkeepingFlow> {
                                 ],
                               ),
                               if (_recordingHint != null) ...[
-                                const SizedBox(height: 8),
+                                const SizedBox(height: AppSpace.sm),
                                 Text(
                                   _recordingHint!,
                                   key: const ValueKey('ai-recording-hint'),
@@ -1172,7 +1172,7 @@ class _AiBookkeepingFlowState extends State<AiBookkeepingFlow> {
                                   ),
                                 ),
                               ],
-                              const SizedBox(height: 8),
+                              const SizedBox(height: AppSpace.sm),
                               AppButton.primary(
                                 onPressed: _stopAndTranscribe,
                                 label: '结束录音并转写',
@@ -1192,7 +1192,7 @@ class _AiBookkeepingFlowState extends State<AiBookkeepingFlow> {
                                 expand: true,
                               ),
                               if (_retryAudio != null) ...[
-                                const SizedBox(height: 8),
+                                const SizedBox(height: AppSpace.sm),
                                 AppButton.secondary(
                                   key: const ValueKey('ai-voice-retry'),
                                   onPressed: _voiceBusy || _busy
@@ -1204,7 +1204,7 @@ class _AiBookkeepingFlowState extends State<AiBookkeepingFlow> {
                                 ),
                               ],
                             ],
-                            const SizedBox(height: 12),
+                            const SizedBox(height: AppSpace.md),
                           ],
                           if (widget.canParse)
                             AppButton.primary(

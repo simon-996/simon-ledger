@@ -79,7 +79,7 @@ class _LedgerMembersPageState extends ConsumerState<LedgerMembersPage> {
                     AppSpace.lg,
                     AppSpace.lg,
                     AppSpace.lg,
-                    AppSpace.xl + AppSpace.xs,
+                    AppSpace.xl,
                   ),
                   children: [
                     _HeaderCard(
@@ -87,7 +87,7 @@ class _LedgerMembersPageState extends ConsumerState<LedgerMembersPage> {
                       role: _role,
                       count: members.length,
                     ),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: AppSpace.controlInset),
                     for (final member in members) ...[
                       _MemberTile(
                         member: member,
@@ -107,16 +107,16 @@ class _LedgerMembersPageState extends ConsumerState<LedgerMembersPage> {
                         onRemove: () => _removeMember(member),
                         onTransfer: () => _transferOwnership(member),
                       ),
-                      const SizedBox(height: 10),
+                      const SizedBox(height: AppSpace.compactInset),
                     ],
                     if (_canManage) ...[
-                      const SizedBox(height: 8),
+                      const SizedBox(height: AppSpace.sm),
                       AppButton.primary(
                         label: '邀请成员加入',
                         icon: Icons.person_add_alt_1_rounded,
                         onPressed: _openInvite,
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: AppSpace.sm),
                       Text(
                         '邀请码可设置为可记账或仅查看，随时可在分享弹层撤销。',
                         textAlign: TextAlign.center,
@@ -204,7 +204,7 @@ class _LedgerMembersPageState extends ConsumerState<LedgerMembersPage> {
   Future<void> _removeMember(LedgerMemberSummary member) async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AppAlertDialog(
         title: Text('移除成员「${_memberName(member)}」？'),
         content: const Text('移除后当前邀请链接将自动失效，对方将不能再查看或记账本，历史流水会保留。'),
         actions: [
@@ -242,7 +242,7 @@ class _LedgerMembersPageState extends ConsumerState<LedgerMembersPage> {
   Future<void> _transferOwnership(LedgerMemberSummary member) async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AppAlertDialog(
         icon: const Icon(Icons.warning_amber_rounded),
         title: const Text('转让群主？'),
         content: Text(
@@ -250,9 +250,9 @@ class _LedgerMembersPageState extends ConsumerState<LedgerMembersPage> {
           '群主可以管理所有成员、转让和删除账本，此操作不可撤销。',
         ),
         actions: [
-          TextButton(
+          AppButton.text(
+            label: '取消',
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('取消'),
           ),
           AppButton.destructive(
             label: '确认转让',
@@ -333,7 +333,7 @@ class _HeaderCard extends StatelessWidget {
               context,
             ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpace.sm),
           Wrap(
             spacing: 8,
             runSpacing: 8,
@@ -342,7 +342,7 @@ class _HeaderCard extends StatelessWidget {
               _RoleBadge(role: 'member-count', count: count),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpace.compactInset),
           Text(
             role == 'owner'
                 ? '你是群主，可管理成员、转让群主和撤销邀请。'
@@ -411,7 +411,7 @@ class _MemberTile extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: AppSpace.md),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -429,7 +429,7 @@ class _MemberTile extends StatelessWidget {
                       ),
                     ),
                     if (isSelf) ...[
-                      const SizedBox(width: 6),
+                      const SizedBox(width: AppSpace.xsPlus),
                       Text(
                         '（我）',
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
@@ -439,7 +439,7 @@ class _MemberTile extends StatelessWidget {
                     ],
                   ],
                 ),
-                const SizedBox(height: 5),
+                const SizedBox(height: AppSpace.xs),
                 _RoleBadge(role: member.role ?? 'viewer'),
               ],
             ),
@@ -448,7 +448,7 @@ class _MemberTile extends StatelessWidget {
             const Padding(
               padding: EdgeInsets.all(AppSpace.compactInset),
               child: SizedBox.square(
-                dimension: 20,
+                dimension: AppSpace.modal,
                 child: CircularProgressIndicator(strokeWidth: 2),
               ),
             )
@@ -568,7 +568,7 @@ class _Pill extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(
-        horizontal: AppSpace.sm + AppSpace.hairline,
+        horizontal: AppSpace.sm,
         vertical: AppSpace.xs,
       ),
       decoration: BoxDecoration(

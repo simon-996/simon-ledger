@@ -18,7 +18,8 @@ abstract final class AppPalette {
   static const error = Color(0xFFDC2626);
   static const errorContainer = Color(0xFFFEE2E2);
   static const onErrorContainer = Color(0xFF7F1D1D);
-  static const income = Color(0xFF0E8A6D);
+  /// 收入绿：白底 5.3:1、surfaceLow 5.11:1，16px 金额文本满足 AA。
+  static const income = Color(0xFF0B7A5F);
   static const incomeContainer = Color(0xFFECFDF5);
   static const expense = Color(0xFF181B24);
   static const settlement = Color(0xFF5B4BE0);
@@ -66,7 +67,7 @@ abstract final class AppPalette {
 
   static const chartColors = [
     Color(0xFF2F54EB),
-    Color(0xFF0E8A6D),
+    Color(0xFF0B7A5F),
     Color(0xFFD97706),
     Color(0xFF7C3AED),
     Color(0xFFDB2777),

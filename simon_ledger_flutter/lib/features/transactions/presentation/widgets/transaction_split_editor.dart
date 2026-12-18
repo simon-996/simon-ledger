@@ -59,7 +59,7 @@ class TransactionSplitEditor extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text('分摊方式', style: theme.textTheme.titleSmall),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpace.sm),
           Wrap(
             spacing: 8,
             runSpacing: 8,
@@ -70,7 +70,7 @@ class TransactionSplitEditor extends StatelessWidget {
             ],
           ),
           if (splitMode != 'EQUAL') ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.md),
             for (final person in people)
               Padding(
                 padding: const EdgeInsets.only(bottom: AppSpace.sm),
@@ -102,7 +102,7 @@ class TransactionSplitEditor extends StatelessWidget {
               _allocationHint(context),
             if (message != null)
               Padding(
-                padding: const EdgeInsets.only(top: AppSpace.sm - AppSpace.xxs),
+                padding: const EdgeInsets.only(top: AppSpace.xsPlus),
                 child: Text(
                   message,
                   style: theme.textTheme.bodySmall?.copyWith(

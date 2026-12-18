@@ -227,7 +227,7 @@ class AppTheme {
         backgroundColor: AppPalette.surface.withValues(alpha: 0.84),
         indicatorColor: AppPalette.primary.withValues(alpha: 0.12),
         indicatorShape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(AppRadius.md),
         ),
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
@@ -301,7 +301,7 @@ class AppTheme {
             ),
           ),
           shape: WidgetStateProperty.all(
-            RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.pill)),
           ),
         ),
       ),
@@ -354,7 +354,7 @@ class AppTheme {
         focusElevation: 8,
         hoverElevation: 8,
         highlightElevation: 10,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.pill)),
       ),
       chipTheme: ChipThemeData(
         backgroundColor: AppPalette.surface.withValues(alpha: 0.58),
@@ -379,7 +379,7 @@ class AppTheme {
         pressElevation: 0,
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         side: BorderSide(color: AppPalette.cardBorder.withValues(alpha: 0.8)),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.pill)),
       ),
       bottomSheetTheme: BottomSheetThemeData(
         modalBarrierColor: colorScheme.scrim.withValues(
@@ -413,7 +413,7 @@ class AppTheme {
         backgroundColor: AppPalette.content.withValues(alpha: 0.92),
         contentTextStyle: const TextStyle(color: AppPalette.onPrimary),
         actionTextColor: AppPalette.inversePrimary,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.md)),
       ),
     );
   }
@@ -587,7 +587,7 @@ class AppTheme {
             ),
           ),
           shape: WidgetStatePropertyAll(
-            RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.pill)),
           ),
         ),
       ),
@@ -655,7 +655,7 @@ class AppTheme {
         focusElevation: 8,
         hoverElevation: 8,
         highlightElevation: 10,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.pill)),
       ),
       chipTheme: ChipThemeData(
         backgroundColor: AppPalette.darkSurface.withValues(alpha: 0.58),
@@ -682,7 +682,7 @@ class AppTheme {
         side: BorderSide(
           color: AppPalette.darkCardBorder.withValues(alpha: 0.8),
         ),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.pill)),
       ),
       bottomSheetTheme: light.bottomSheetTheme.copyWith(
         modalBarrierColor: Colors.black.withValues(alpha: 0.48),
@@ -704,7 +704,7 @@ class AppTheme {
         backgroundColor: AppPalette.darkContent.withValues(alpha: 0.94),
         contentTextStyle: const TextStyle(color: AppPalette.darkBackground),
         actionTextColor: AppPalette.darkPrimary,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.md)),
       ),
     );
   }

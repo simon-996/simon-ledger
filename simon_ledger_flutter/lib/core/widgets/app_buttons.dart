@@ -26,6 +26,7 @@ class AppButton extends StatelessWidget {
     this.expand = false,
     this.alignment,
     this.semanticLabel,
+    this.buttonKey,
   });
 
   const AppButton.primary({
@@ -38,6 +39,7 @@ class AppButton extends StatelessWidget {
     this.loadingLabel,
     this.expand = false,
     this.semanticLabel,
+    this.buttonKey,
   }) : variant = AppButtonVariant.primary,
        alignment = null;
 
@@ -51,6 +53,7 @@ class AppButton extends StatelessWidget {
     this.loadingLabel,
     this.expand = false,
     this.semanticLabel,
+    this.buttonKey,
   }) : variant = AppButtonVariant.secondary,
        alignment = null;
 
@@ -64,6 +67,7 @@ class AppButton extends StatelessWidget {
     this.loadingLabel,
     this.expand = false,
     this.semanticLabel,
+    this.buttonKey,
   }) : variant = AppButtonVariant.destructive,
        alignment = null;
 
@@ -77,6 +81,7 @@ class AppButton extends StatelessWidget {
     this.loadingLabel,
     this.expand = false,
     this.semanticLabel,
+    this.buttonKey,
   }) : variant = AppButtonVariant.subtleDestructive,
        alignment = null;
 
@@ -91,6 +96,7 @@ class AppButton extends StatelessWidget {
     this.expand = false,
     this.alignment,
     this.semanticLabel,
+    this.buttonKey,
   }) : variant = AppButtonVariant.text;
 
   final String label;
@@ -105,6 +111,9 @@ class AppButton extends StatelessWidget {
   final bool expand;
   final Alignment? alignment;
   final String? semanticLabel;
+
+  /// Key forwarded to the underlying Material button for widget-level tests/targets.
+  final Key? buttonKey;
 
   bool get _enabled => onPressed != null && !loading;
 
@@ -122,20 +131,24 @@ class AppButton extends StatelessWidget {
     );
     final button = switch (variant) {
       AppButtonVariant.primary => FilledButton(
+        key: buttonKey,
         onPressed: effectiveOnPressed,
         child: content,
       ),
       AppButtonVariant.destructive => FilledButton(
+        key: buttonKey,
         onPressed: effectiveOnPressed,
         style: AppTheme.destructiveFilledButtonStyle(colorScheme),
         child: content,
       ),
       AppButtonVariant.secondary => OutlinedButton(
+        key: buttonKey,
         onPressed: effectiveOnPressed,
         style: AppTheme.secondaryButtonStyle(context),
         child: content,
       ),
       AppButtonVariant.subtleDestructive => OutlinedButton(
+        key: buttonKey,
         onPressed: effectiveOnPressed,
         style: OutlinedButton.styleFrom(
           foregroundColor: colorScheme.error,
@@ -155,6 +168,7 @@ class AppButton extends StatelessWidget {
         child: content,
       ),
       AppButtonVariant.text => TextButton(
+        key: buttonKey,
         onPressed: effectiveOnPressed,
         style: alignment == null
             ? null

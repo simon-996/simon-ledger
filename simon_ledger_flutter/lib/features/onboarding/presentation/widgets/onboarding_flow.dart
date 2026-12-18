@@ -121,7 +121,7 @@ class _SimonOnboardingFlowState extends State<SimonOnboardingFlow> {
                   ),
                 ),
                 _OnboardingDots(count: _steps.length, index: _index),
-                const SizedBox(height: 20),
+                const SizedBox(height: AppSpace.lgPlus),
                 AppButton.primary(
                   onPressed: () {
                     if (isLast) {
@@ -241,7 +241,7 @@ class _OnboardingStepView extends StatelessWidget {
                         textAlign: TextAlign.center,
                         style: Theme.of(context).textTheme.headlineSmall,
                       ),
-                      const SizedBox(height: 10),
+                      const SizedBox(height: AppSpace.compactInset),
                       Text(
                         step.message,
                         textAlign: TextAlign.center,
@@ -288,7 +288,7 @@ class _OnboardingDots extends StatelessWidget {
               borderRadius: AppBorderRadius.pill,
             ),
           ),
-          if (i != count - 1) const SizedBox(width: 7),
+          if (i != count - 1) const SizedBox(width: AppSpace.sm),
         ],
       ],
     );

@@ -3,6 +3,7 @@ import 'package:simon_ledger_flutter/core/theme/app_tokens.dart';
 
 import '../../../../core/config/avatar_config.dart';
 import '../../../../core/models/person.dart';
+import '../../../../core/widgets/app_buttons.dart';
 import '../../../../core/widgets/app_inputs.dart';
 
 class PersonEditDialog extends StatefulWidget {
@@ -43,9 +44,9 @@ class _PersonEditDialogState extends State<PersonEditDialog> {
       // Dialog already lifts itself by MediaQuery.viewInsets; adding the
       // keyboard height again would collapse the scrollable body to zero.
       insetPadding: const EdgeInsets.fromLTRB(
-        AppSpace.xl - AppSpace.xs,
+        AppSpace.modal,
         AppSpace.xl,
-        AppSpace.xl - AppSpace.xs,
+        AppSpace.modal,
         AppSpace.xl,
       ),
       clipBehavior: Clip.antiAlias,
@@ -60,7 +61,7 @@ class _PersonEditDialogState extends State<PersonEditDialog> {
             Padding(
               padding: const EdgeInsets.fromLTRB(
                 AppSpace.xl,
-                AppSpace.xl - AppSpace.xxs,
+                AppSpace.modal,
                 AppSpace.lg,
                 AppSpace.compactInset,
               ),
@@ -113,7 +114,7 @@ class _PersonEditDialogState extends State<PersonEditDialog> {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: AppSpace.controlInset),
                     AppTextField(
                       controller: _nameController,
                       label: '人员名称',
@@ -122,22 +123,22 @@ class _PersonEditDialogState extends State<PersonEditDialog> {
                       autofocus: widget.person == null,
                       onChanged: (_) => setState(() {}),
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: AppSpace.lg),
                     Text(
                       '选择头像',
                       style: Theme.of(context).textTheme.labelLarge?.copyWith(
                         fontWeight: FontWeight.w600,
                       ),
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: AppSpace.compactInset),
                     Wrap(
                       spacing: 8,
                       runSpacing: 8,
                       children: AvatarConfig.avatars.map((avatar) {
                         return ChoiceChip(
                           label: SizedBox(
-                            width: 30,
-                            height: 30,
+                            width: AppSpace.xxl,
+                            height: AppSpace.xxl,
                             child: Center(
                               child: Text(
                                 avatar,
@@ -167,22 +168,25 @@ class _PersonEditDialogState extends State<PersonEditDialog> {
             Padding(
               key: const ValueKey('person-dialog-actions'),
               padding: const EdgeInsets.fromLTRB(
-                AppSpace.xl - AppSpace.xs,
+                AppSpace.modal,
                 AppSpace.md,
-                AppSpace.xl - AppSpace.xs,
+                AppSpace.modal,
                 AppSpace.lg,
               ),
               child: Row(
                 children: [
                   Expanded(
-                    child: TextButton(
+                    child: AppButton.text(
+                      label: '取消',
                       onPressed: () => Navigator.of(context).pop(),
-                      child: const Text('取消'),
+                      expand: true,
                     ),
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: AppSpace.compactInset),
                   Expanded(
-                    child: FilledButton(
+                    child: AppButton.primary(
+                      label: '保存',
+                      expand: true,
                       onPressed: canSubmit
                           ? () {
                               final name = _nameController.text.trim();
@@ -203,7 +207,6 @@ class _PersonEditDialogState extends State<PersonEditDialog> {
                               }
                             }
                           : null,
-                      child: const Text('保存'),
                     ),
                   ),
                 ],

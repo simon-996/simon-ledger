@@ -48,7 +48,7 @@ class TransactionTypeSelector extends StatelessWidget {
             onChanged: onChanged,
           ),
         ),
-        const SizedBox(width: 6),
+        const SizedBox(width: AppSpace.xsPlus),
         Expanded(
           child: _TransactionTypeButton(
             label: '收入',
@@ -60,7 +60,7 @@ class TransactionTypeSelector extends StatelessWidget {
             onChanged: onChanged,
           ),
         ),
-        const SizedBox(width: 6),
+        const SizedBox(width: AppSpace.xsPlus),
         Expanded(
           child: _TransactionTypeButton(
             label: '结清',
@@ -145,7 +145,7 @@ class _TransactionTypeButton extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Icon(icon, size: 20, color: selected ? accent : mutedColor),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpace.sm),
                 Flexible(
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
@@ -225,12 +225,12 @@ class PaymentModePanel extends StatelessWidget {
         Row(
           children: [
             for (var index = 0; index < options.length; index++) ...[
-              if (index > 0) const SizedBox(width: 6),
+              if (index > 0) const SizedBox(width: AppSpace.xsPlus),
               Expanded(child: options[index]),
             ],
           ],
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: AppSpace.compactInset),
         AnimatedSwitcher(
           duration: AppMotion.fast,
           child: Text(
@@ -463,7 +463,7 @@ class CategorySelector extends StatelessWidget {
       builder: (context, constraints) {
         final available = constraints.maxWidth.isFinite
             ? constraints.maxWidth
-            : MediaQuery.sizeOf(context).width - AppSpace.page * 2;
+            : MediaQuery.sizeOf(context).width - AppTheme.pagePadding * 2;
         final cellWidth = available <= 0
             ? 0.0
             : ((available - _spacing * (columns - 1)) / columns)
@@ -545,7 +545,7 @@ class _AddCategoryQuickItem extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.symmetric(
                 horizontal: AppSpace.xs,
-                vertical: AppSpace.sm - AppSpace.xxs,
+                vertical: AppSpace.xsPlus,
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -646,7 +646,7 @@ class _CategoryCreateSheetState extends State<_CategoryCreateSheet> {
                   ),
                 ],
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpace.sm),
               AppTextField(
                 key: const ValueKey('category-create-input'),
                 controller: _controller,
@@ -662,7 +662,7 @@ class _CategoryCreateSheetState extends State<_CategoryCreateSheet> {
                 onChanged: (value) => setState(() => _value = value),
                 onSubmitted: (_) => _submit(canSubmit, normalized),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpace.md),
               AppButton.primary(
                 key: const ValueKey('category-create-submit'),
                 onPressed: canSubmit ? () => _submit(true, normalized) : null,
@@ -744,7 +744,7 @@ class _CategoryQuickItem extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.symmetric(
                 horizontal: AppSpace.xs,
-                vertical: AppSpace.sm - AppSpace.xxs,
+                vertical: AppSpace.xsPlus,
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -820,7 +820,7 @@ class TransactionResponsivePair extends StatelessWidget {
         if (constraints.maxWidth < breakpoint) {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [first, const SizedBox(height: 12), second],
+            children: [first, const SizedBox(height: AppSpace.md), second],
           );
         }
 
@@ -828,7 +828,7 @@ class TransactionResponsivePair extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(child: first),
-            const SizedBox(width: 12),
+            const SizedBox(width: AppSpace.md),
             Expanded(child: second),
           ],
         );

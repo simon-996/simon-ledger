@@ -26,8 +26,7 @@ class AppearanceSettingsPage extends ConsumerWidget {
               AppSpace.md,
               AppTheme.pagePadding,
               AppFloatingTabBar.occupiedHeight(context) +
-                  AppSpace.xl -
-                  AppSpace.xs,
+                  AppSpace.modal,
             ),
             children: [
               AppSectionCard(
@@ -35,14 +34,14 @@ class AppearanceSettingsPage extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     const AppSectionHeader(title: '深色模式'),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: AppSpace.sm),
                     Text(
                       '选择界面的明暗外观。默认跟随系统，切换后立即生效并保存在本机。',
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         color: colorScheme.onSurfaceVariant,
                       ),
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: AppSpace.compactInset),
                     _ThemeModeOption(
                       key: const ValueKey('appearance-mode-system'),
                       title: '跟随系统',
@@ -76,7 +75,7 @@ class AppearanceSettingsPage extends ConsumerWidget {
                   ],
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpace.md),
               Text(
                 '提示：使用「跟随系统」时，系统切换深色会自动同步，无需回到这里。',
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
@@ -133,7 +132,7 @@ class _ThemeModeOption extends StatelessWidget {
                       ? colorScheme.primary
                       : colorScheme.onSurfaceVariant,
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: AppSpace.md),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -142,7 +141,7 @@ class _ThemeModeOption extends StatelessWidget {
                         title,
                         style: Theme.of(context).textTheme.titleSmall,
                       ),
-                      const SizedBox(height: 2),
+                      const SizedBox(height: AppSpace.xxs),
                       Text(
                         subtitle,
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(

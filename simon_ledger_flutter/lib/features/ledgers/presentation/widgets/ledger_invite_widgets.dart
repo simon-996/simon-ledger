@@ -87,9 +87,9 @@ class _LedgerInviteShareSheetState
             width: double.infinity,
             child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(
-                AppSpace.xl - AppSpace.xs,
+                AppSpace.modal,
                 AppSpace.page,
-                AppSpace.xl - AppSpace.xs,
+                AppSpace.modal,
                 AppSpace.lg,
               ),
               child: Column(
@@ -140,7 +140,7 @@ class _LedgerInviteShareSheetState
           ],
         ),
       ),
-      const SizedBox(height: 14),
+      const SizedBox(height: AppSpace.controlInset),
       Container(
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpace.lg,
@@ -163,7 +163,7 @@ class _LedgerInviteShareSheetState
                 fontWeight: FontWeight.w700,
               ),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: AppSpace.xsPlus),
             SelectableText(
               invite.code,
               style: Theme.of(context).textTheme.headlineMedium?.copyWith(
@@ -171,7 +171,7 @@ class _LedgerInviteShareSheetState
                 fontWeight: FontWeight.w700,
               ),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: AppSpace.xsPlus),
             Text(
               _inviteStatusText(invite),
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
@@ -181,7 +181,7 @@ class _LedgerInviteShareSheetState
           ],
         ),
       ),
-      const SizedBox(height: 14),
+      const SizedBox(height: AppSpace.controlInset),
       AppButton.primary(
         label: '复制邀请链接',
         icon: Icons.link_rounded,
@@ -192,7 +192,7 @@ class _LedgerInviteShareSheetState
           '邀请链接已复制',
         ),
       ),
-      const SizedBox(height: 8),
+      const SizedBox(height: AppSpace.sm),
       _InviteCopyActions(
         onShare: () => _systemShare(invite, text),
         onCopyCode: () => _copy(context, invite.code, invite.code, '邀请码已复制'),
@@ -231,14 +231,14 @@ class _LedgerInviteShareSheetState
         title: hasExistingInvite ? '重新生成邀请码' : '生成邀请码',
         subtitle: hasExistingInvite ? '新邀请码生成后，旧邀请码会失效。' : '设置有效期和可使用次数。',
       ),
-      const SizedBox(height: 16),
+      const SizedBox(height: AppSpace.lg),
       Text(
         '有效期',
         style: Theme.of(
           context,
         ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
       ),
-      const SizedBox(height: 8),
+      const SizedBox(height: AppSpace.sm),
       SegmentedButton<int>(
         segments: [
           for (final day in _dayOptions)
@@ -252,14 +252,14 @@ class _LedgerInviteShareSheetState
                 _regenerateOperationId = null;
               }),
       ),
-      const SizedBox(height: 16),
+      const SizedBox(height: AppSpace.lg),
       Text(
         '加入后权限',
         style: Theme.of(
           context,
         ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
       ),
-      const SizedBox(height: 8),
+      const SizedBox(height: AppSpace.sm),
       SegmentedButton<String>(
         segments: const [
           ButtonSegment<String>(value: 'editor', label: Text('可记账')),
@@ -273,14 +273,14 @@ class _LedgerInviteShareSheetState
                 _regenerateOperationId = null;
               }),
       ),
-      const SizedBox(height: 16),
+      const SizedBox(height: AppSpace.lg),
       Text(
         '使用次数',
         style: Theme.of(
           context,
         ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
       ),
-      const SizedBox(height: 8),
+      const SizedBox(height: AppSpace.sm),
       Container(
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpace.compactInset,
@@ -325,14 +325,14 @@ class _LedgerInviteShareSheetState
         ),
       ),
       if (_errorText != null) ...[
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpace.md),
         _InviteMessage(
           icon: Icons.info_outline_rounded,
           message: _errorText!,
           color: colorScheme.error,
         ),
       ],
-      const SizedBox(height: 16),
+      const SizedBox(height: AppSpace.lg),
       Row(
         children: [
           if (hasExistingInvite) ...[
@@ -348,7 +348,7 @@ class _LedgerInviteShareSheetState
                       }),
               ),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: AppSpace.compactInset),
           ],
           Expanded(
             flex: hasExistingInvite ? 2 : 1,
@@ -419,13 +419,13 @@ class _LedgerInviteShareSheetState
     if (invite == null) return;
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AppAlertDialog(
         title: const Text('撤销当前邀请链接？'),
         content: const Text('撤销后，已发出的链接和邀请码会立刻失效。'),
         actions: [
-          TextButton(
+          AppButton.text(
+            label: '取消',
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('取消'),
           ),
           AppButton.destructive(
             label: '确认撤销',
@@ -509,9 +509,9 @@ class _InviteCopyActions extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               shareButton,
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpace.sm),
               codeButton,
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpace.sm),
               textButton,
             ],
           );
@@ -519,9 +519,9 @@ class _InviteCopyActions extends StatelessWidget {
         return Row(
           children: [
             Expanded(child: shareButton),
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpace.sm),
             Expanded(child: codeButton),
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpace.sm),
             Expanded(child: textButton),
           ],
         );
@@ -556,7 +556,7 @@ class _SheetHeader extends StatelessWidget {
                   context,
                 ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600),
               ),
-              const SizedBox(height: 2),
+              const SizedBox(height: AppSpace.xxs),
               Text(
                 subtitle,
                 maxLines: 1,
@@ -568,7 +568,7 @@ class _SheetHeader extends StatelessWidget {
             ],
           ),
         ),
-        if (trailing != null) ...[const SizedBox(width: 8), trailing!],
+        if (trailing != null) ...[const SizedBox(width: AppSpace.sm), trailing!],
       ],
     );
   }
@@ -654,9 +654,9 @@ class _LedgerInviteJoinPageState extends ConsumerState<LedgerInviteJoinPage> {
     final unavailableReason = invite.unavailableReason;
     return ListView(
       padding: const EdgeInsets.fromLTRB(
-        AppSpace.xl - AppSpace.xs,
+        AppSpace.modal,
         AppSpace.lg,
-        AppSpace.xl - AppSpace.xs,
+        AppSpace.modal,
         AppSpace.xxl,
       ),
       children: [
@@ -666,17 +666,17 @@ class _LedgerInviteJoinPageState extends ConsumerState<LedgerInviteJoinPage> {
             context,
           ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w600),
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: AppSpace.xs),
         Text(
           '请核对账本信息，确认后才会加入。',
           style: Theme.of(
             context,
           ).textTheme.bodyMedium?.copyWith(color: colorScheme.onSurfaceVariant),
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: AppSpace.lgPlus),
         LedgerInviteOverview(invite: invite),
         if (invite.claimablePeople.isNotEmpty) ...[
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpace.lg),
           _ClaimablePeoplePicker(
             people: invite.claimablePeople,
             selectedUuid: _claimPersonUuid,
@@ -684,7 +684,7 @@ class _LedgerInviteJoinPageState extends ConsumerState<LedgerInviteJoinPage> {
           ),
         ],
         if (unavailableReason != null) ...[
-          const SizedBox(height: 14),
+          const SizedBox(height: AppSpace.controlInset),
           _InviteMessage(
             icon: Icons.error_outline_rounded,
             message: unavailableReason,
@@ -692,7 +692,7 @@ class _LedgerInviteJoinPageState extends ConsumerState<LedgerInviteJoinPage> {
           ),
         ],
         if (_joinErrorText != null) ...[
-          const SizedBox(height: 14),
+          const SizedBox(height: AppSpace.controlInset),
           _InviteMessage(
             icon: Icons.info_outline_rounded,
             message: _joinErrorText!,
@@ -837,14 +837,14 @@ class _ClaimablePeoplePicker extends StatelessWidget {
             '账本中已有以下手动参与人，你是哪一位？',
             style: Theme.of(context).textTheme.titleSmall,
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: AppSpace.xs),
           Text(
             '认领后历史流水会合并到你的账号，不会重复出现。',
             style: Theme.of(
               context,
             ).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpace.compactInset),
           Wrap(
             spacing: 8,
             runSpacing: 8,
@@ -904,14 +904,14 @@ class LedgerInviteOverview extends StatelessWidget {
             context,
           ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600),
         ),
-        const SizedBox(height: 3),
+        const SizedBox(height: AppSpace.xs),
         Text(
           invite.ledgerDisplayCode,
           style: Theme.of(
             context,
           ).textTheme.bodySmall?.copyWith(color: colorScheme.onSurfaceVariant),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: AppSpace.controlInset),
         Container(
           padding: EdgeInsets.symmetric(
             horizontal: AppSpace.lg,
@@ -934,7 +934,7 @@ class LedgerInviteOverview extends StatelessWidget {
                   fontWeight: FontWeight.w700,
                 ),
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: AppSpace.xs),
               SelectableText(
                 invite.code,
                 style:
@@ -949,7 +949,7 @@ class LedgerInviteOverview extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: AppSpace.controlInset),
         Wrap(
           spacing: 8,
           runSpacing: 8,
@@ -972,14 +972,14 @@ class LedgerInviteOverview extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpace.lg),
         Text(
           '当前共享成员',
           style: Theme.of(
             context,
           ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpace.sm),
         if (members.isEmpty)
           Text(
             '成员信息将在加入后同步',
@@ -1093,7 +1093,7 @@ class _InviteMessage extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Icon(icon, size: 18, color: color),
-        const SizedBox(width: 8),
+        const SizedBox(width: AppSpace.sm),
         Expanded(
           child: Text(message, style: TextStyle(color: color)),
         ),

@@ -23,7 +23,7 @@ class _AuthPageHeader extends StatelessWidget {
             color: colorScheme.primary,
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpace.md),
         Text(
           isRegister ? '创建账号' : '登录 Simon Ledger',
           textAlign: TextAlign.center,
@@ -31,7 +31,7 @@ class _AuthPageHeader extends StatelessWidget {
             color: colorScheme.onSurface,
           ),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: AppSpace.xsPlus),
         Text(
           '登录后即可在多台设备同步账本。',
           textAlign: TextAlign.center,
@@ -177,7 +177,7 @@ class _AuthPanelState extends ConsumerState<AuthPanel> {
                         prefixIcon: Icons.badge_outlined,
                         textInputAction: TextInputAction.next,
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: AppSpace.md),
                       AppTextField(
                         controller: _emailController,
                         label: '邮箱',
@@ -185,7 +185,7 @@ class _AuthPanelState extends ConsumerState<AuthPanel> {
                         keyboardType: TextInputType.emailAddress,
                         textInputAction: TextInputAction.next,
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: AppSpace.md),
                       AppTextField(
                         controller: _phoneController,
                         label: '手机号',
@@ -201,7 +201,7 @@ class _AuthPanelState extends ConsumerState<AuthPanel> {
                         keyboardType: TextInputType.emailAddress,
                         textInputAction: TextInputAction.next,
                       ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: AppSpace.md),
                     AppTextField(
                       controller: _passwordController,
                       label: '密码',
@@ -217,7 +217,7 @@ class _AuthPanelState extends ConsumerState<AuthPanel> {
                       onSubmitted: (_) => _submit(),
                     ),
                     if (_errorText != null) ...[
-                      const SizedBox(height: 12),
+                      const SizedBox(height: AppSpace.md),
                       Text(
                         _errorText!,
                         style: TextStyle(
@@ -230,17 +230,14 @@ class _AuthPanelState extends ConsumerState<AuthPanel> {
               ),
             ),
             const SizedBox(height: AppTheme.spacingMedium),
-            FilledButton.icon(
-              key: const ValueKey('auth-submit'),
+            AppButton.primary(
+              buttonKey: const ValueKey('auth-submit'),
               onPressed: _submitting ? null : _submit,
-              icon: Icon(
-                _isRegister ? Icons.person_add_alt_rounded : Icons.login,
-              ),
-              label: Text(
-                _submitting
-                    ? (_isRegister ? '注册中' : '登录中')
-                    : (_isRegister ? '注册' : '登录'),
-              ),
+              icon: _isRegister ? Icons.person_add_alt_rounded : Icons.login,
+              label: _submitting
+                  ? (_isRegister ? '注册中' : '登录中')
+                  : (_isRegister ? '注册' : '登录'),
+              expand: true,
             ),
           ],
         ),
@@ -373,7 +370,7 @@ class _AuthWelcomeSheet extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const SizedBox(height: 4),
+            const SizedBox(height: AppSpace.xs),
             DecoratedBox(
               decoration: BoxDecoration(
                 color: colorScheme.primary.withValues(alpha: 0.1),
@@ -392,7 +389,7 @@ class _AuthWelcomeSheet extends StatelessWidget {
                             style: Theme.of(context).textTheme.titleLarge
                                 ?.copyWith(fontWeight: FontWeight.w700),
                           ),
-                          const SizedBox(height: 4),
+                          const SizedBox(height: AppSpace.xs),
                           Text(
                             '本地数据会保留。',
                             style: Theme.of(context).textTheme.bodySmall
@@ -405,7 +402,7 @@ class _AuthWelcomeSheet extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: AppSpace.controlInset),
             const _AuthWelcomeItem(
               title: '导入本地账本',
               message: '把本机账本加入多端，已有记录不会丢失。',
@@ -418,10 +415,11 @@ class _AuthWelcomeSheet extends StatelessWidget {
               title: '离线继续使用',
               message: '网络失败时先保存在本地，恢复后再同步。',
             ),
-            const SizedBox(height: 14),
-            FilledButton(
+            const SizedBox(height: AppSpace.controlInset),
+            AppButton.primary(
+              label: '知道了',
               onPressed: () => Navigator.of(context).pop(),
-              child: const Text('知道了'),
+              expand: true,
             ),
           ],
         ),
@@ -441,7 +439,7 @@ class _AuthWelcomeItem extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSpace.sm - AppSpace.xxs),
+      padding: const EdgeInsets.symmetric(vertical: AppSpace.xsPlus),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -455,7 +453,7 @@ class _AuthWelcomeItem extends StatelessWidget {
                     context,
                   ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
                 ),
-                const SizedBox(height: 2),
+                const SizedBox(height: AppSpace.xxs),
                 Text(
                   message,
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(

@@ -116,10 +116,10 @@ class _TransactionDetailSheetState
           ),
         ),
         padding: const EdgeInsets.fromLTRB(
-          AppSpace.lg,
+          AppSpace.modal,
           AppSpace.compactInset,
-          AppSpace.lg,
-          AppSpace.xl - AppSpace.xs,
+          AppSpace.modal,
+          AppSpace.modal,
         ),
         child: ConstrainedBox(
           constraints: BoxConstraints(maxHeight: maxHeight),
@@ -153,7 +153,7 @@ class _TransactionDetailSheetState
                           style: Theme.of(context).textTheme.titleMedium
                               ?.copyWith(color: colorScheme.onSurfaceVariant),
                         ),
-                        const SizedBox(height: 4),
+                        const SizedBox(height: AppSpace.xs),
                         FittedBox(
                           fit: BoxFit.scaleDown,
                           alignment: Alignment.centerLeft,
@@ -170,7 +170,7 @@ class _TransactionDetailSheetState
                           ),
                         ),
                         if (convertedAmount != null) ...[
-                          const SizedBox(height: 4),
+                          const SizedBox(height: AppSpace.xs),
                           Text(
                             convertedAmount,
                             style: Theme.of(context).textTheme.bodySmall
@@ -208,8 +208,8 @@ class _TransactionDetailSheetState
                       tooltip: _deleting ? '删除中' : '删除',
                       icon: _deleting
                           ? const SizedBox(
-                              width: 20,
-                              height: 20,
+                              width: AppSpace.lgPlus,
+                              height: AppSpace.modal,
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
                           : Icon(
@@ -221,7 +221,7 @@ class _TransactionDetailSheetState
                   ],
                 ],
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpace.lg),
               Flexible(
                 child: SingleChildScrollView(
                   child: Column(
@@ -377,7 +377,7 @@ class _TransactionDetailSheetState
                           ],
                         ),
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: AppSpace.lg),
                       AppSectionHeader(
                         title: transaction.isWalletSettlement
                             ? '收款方 · 共同钱包'
@@ -392,7 +392,7 @@ class _TransactionDetailSheetState
                                       ? ' · 按份数分摊'
                                       : ''}',
                       ),
-                      const SizedBox(height: 10),
+                      const SizedBox(height: AppSpace.compactInset),
                       if (splitError != null) Text(splitError),
                       ...transaction.personUuids.map((pid) {
                         final person = personOrFallback(personMap, pid);
@@ -413,7 +413,7 @@ class _TransactionDetailSheetState
                                     height: 1,
                                   ),
                                 ),
-                                const SizedBox(width: 12),
+                                const SizedBox(width: AppSpace.md),
                                 Expanded(
                                   child: Text(
                                     person.name,
@@ -424,7 +424,7 @@ class _TransactionDetailSheetState
                                     ).textTheme.titleSmall,
                                   ),
                                 ),
-                                const SizedBox(width: 12),
+                                const SizedBox(width: AppSpace.md),
                                 if (!recordOnly)
                                   Text(
                                     formatMoney(
@@ -461,7 +461,7 @@ class _TransactionDetailSheetState
     if (_deleting) return;
     final confirm = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AppAlertDialog(
         title: const Text('删除明细'),
         content: const Text('确定要删除这条记账明细吗？'),
         actions: [
@@ -510,14 +510,14 @@ class _TransactionDetailSheetState
           size: 20,
           color: Theme.of(context).colorScheme.onSurfaceVariant,
         ),
-        const SizedBox(width: 12),
+        const SizedBox(width: AppSpace.md),
         Text(
           label,
           style: TextStyle(
             color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
         ),
-        const SizedBox(width: 16),
+        const SizedBox(width: AppSpace.lg),
         Expanded(
           child: Text(
             value,

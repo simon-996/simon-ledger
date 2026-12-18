@@ -214,7 +214,7 @@ class _ConflictDetailPageState extends ConsumerState<ConflictDetailPage> {
     final result = await showDialog<bool>(
       context: context,
       builder: (context) {
-        return AlertDialog(
+        return AppAlertDialog(
           title: Text(title),
           content: Text(message),
           actions: [
@@ -329,26 +329,26 @@ class ConflictDetailContent extends StatelessWidget {
         _ConflictSummary(record: record),
         if (record.state == ConflictState.queuedLocal ||
             record.state == ConflictState.failed) ...[
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpace.md),
           _ConflictStateNotice(record: record),
         ],
-        const SizedBox(height: 18),
+        const SizedBox(height: AppSpace.page),
         Text(
           changed.isEmpty ? '版本差异' : '不同字段 ${changed.length} 项',
           style: Theme.of(
             context,
           ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: AppSpace.compactInset),
         if (changed.isEmpty)
           const AppSectionCard(child: Text('业务字段内容相同，但多端版本已经变化。仍需选择要采用的版本。'))
         else
           for (final field in changed) ...[
             _FieldComparisonCard(field: field, changed: true),
-            const SizedBox(height: 10),
+            const SizedBox(height: AppSpace.compactInset),
           ],
         if (identical.isNotEmpty) ...[
-          const SizedBox(height: 2),
+          const SizedBox(height: AppSpace.xxs),
           Align(
             alignment: Alignment.centerLeft,
             child: AppButton.text(
@@ -360,10 +360,10 @@ class ConflictDetailContent extends StatelessWidget {
             ),
           ),
           if (showIdentical) ...[
-            const SizedBox(height: 4),
+            const SizedBox(height: AppSpace.xs),
             for (final field in identical) ...[
               _FieldComparisonCard(field: field, changed: false),
-              const SizedBox(height: 10),
+              const SizedBox(height: AppSpace.compactInset),
             ],
           ],
         ],
@@ -419,7 +419,7 @@ class ConflictResolutionActions extends StatelessWidget {
                   label: '使用多端版本',
                   expand: true,
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpace.sm),
                 AppButton.primary(
                   onPressed: busy ? null : onKeepLocal,
                   icon: Icons.phone_iphone_rounded,
@@ -466,7 +466,7 @@ class _ConflictSummary extends StatelessWidget {
                     context,
                   ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: AppSpace.xs),
                 Text(
                   message,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
@@ -507,7 +507,7 @@ class _ConflictStateNotice extends StatelessWidget {
                 ? colorScheme.onErrorContainer
                 : colorScheme.onTertiaryContainer,
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: AppSpace.compactInset),
           Expanded(
             child: Text(
               failed
@@ -561,11 +561,11 @@ class _FieldComparisonCard extends StatelessWidget {
                 ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpace.md),
           _VersionValue(label: '本机版本', value: field.localValue),
-          const SizedBox(height: 9),
+          const SizedBox(height: AppSpace.sm),
           Divider(height: 1, color: colorScheme.outlineVariant),
-          const SizedBox(height: 9),
+          const SizedBox(height: AppSpace.sm),
           _VersionValue(label: '多端版本', value: field.remoteValue),
         ],
       ),

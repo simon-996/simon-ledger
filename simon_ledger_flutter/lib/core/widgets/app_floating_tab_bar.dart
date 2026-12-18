@@ -93,7 +93,7 @@ class AppFloatingTabBar extends StatelessWidget {
                     final capsule = IgnorePointer(
                       child: AppLiquidLens(
                         key: const ValueKey('floating-tab-selection'),
-                        borderRadius: 28,
+                        borderRadius: AppRadius.card,
                         child: const SizedBox.expand(),
                       ),
                     );
@@ -155,7 +155,7 @@ class AppFloatingTabBar extends StatelessWidget {
                     return SizedBox(
                       width: barWidth,
                       child: AppGlassSurface(
-                        borderRadius: 999,
+                        borderRadius: AppRadius.pill,
                         padding: const EdgeInsets.all(5),
                         blurSigma: 10,
                         enableBlur: visible,
@@ -299,7 +299,7 @@ class AppGlassSidebar extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(8, 12, 4, 12),
         child: AppGlassSurface(
-          borderRadius: 28,
+          borderRadius: AppRadius.card,
           padding: const EdgeInsets.fromLTRB(7, 14, 7, 14),
           blurSigma: 10,
           enableBlur: true,
@@ -394,7 +394,7 @@ class _SidebarTabItem extends StatelessWidget {
           onTap: onTap,
           child: AppLiquidLens(
             selected: selected,
-            borderRadius: 20,
+            borderRadius: AppRadius.md,
             child: SizedBox(
               width: 54,
               height: 52,
