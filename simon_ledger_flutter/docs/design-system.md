@@ -124,10 +124,11 @@
 - `AppSelectField` / `AppSearchField`：48dp 白色胶囊（`surfaceContainerLowest` + 发丝边 + 32dp 淡蓝紫图标托底）；顶部三页统一；搜索清除只回调一次；`trailing` 内嵌动作（如邀请码「粘贴」）。
 - 统计筛选卡：28 圆角白卡，底部保留 `AppSpace.lg`，时间标签与筛选行距 `AppSpace.md`。
 - **单选用一套组件（T013 已完成）**：`lib/core/widgets/app_selection.dart` 提供 `AppSelectionChip`、`AppSegmentedControl<T>` 与 `AppSelectionOption<T>`；选中态为 `surfaceContainerLowest` 上叠加 accent 10% 浅底 + accent 0.55 描边，未选为 `surfaceContainerLow` + `outlineVariant` 0.72；外框 ≥48dp，窄屏长标签可 `labelWrap` 换行。业务页禁止再使用 `SegmentedButton` / `ChoiceChip` / `FilterChip` 或直接引用 `AppSelectionStyles`（守卫已覆盖）。
+- **交易语义强调（T016）**：`transactionAccentTheme(context, transactionType)` 统一快速记账与编辑明细的主色强调；同一交易类型下类型/分类/支付方式/人员选择控件与主操作按钮使用同一语义 accent（浅色支出炭黑、收入绿、结清靛紫；深色支出回落主色）。
 
 ### 3.3 卡片与容器
 
-- 主卡片统一 `AppSectionCard`：28 圆角、不透明主题面、`cardBorder` 0.8 描边、轻阴影；支持 `color`/`borderColor` 表达 error 等语义，内层使用圆角裁剪的透明 `Material` 承载 `ListTile`/`InkWell` 水波。
+- 主卡片统一 `AppSectionCard`：28 圆角、不透明主题面、`cardBorder` 0.8 描边、轻阴影；支持 `color`/`borderColor` 表达 error 等语义，内层使用圆角裁剪的透明 `Material` 承载 `ListTile`/`InkWell` 水波。**内边距必须放在裁剪 `Material` 内部**（T016）：裁剪范围须等于整张卡片而非卡片内边距盒子，否则靠近四角的输入框描边、按钮与标题会被内圆角裁切。
 - 扁平 20 圆角 `Container` 仅用于卡片内部子块/选项，不得与 `AppSectionCard` 在同一列表里做同级主卡；「我的」外观/账户安全、云备份主卡、账号安全与注销/转让警告卡已在 T013 统一为 `AppSectionCard`。
 - 阴影只用于 `AppSectionCard` 与悬浮层（底栏/侧栏/弹层），列表项与子块不加阴影。
 

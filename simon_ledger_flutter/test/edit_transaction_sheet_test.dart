@@ -7,6 +7,7 @@ import 'package:simon_ledger_flutter/core/di/providers.dart';
 import 'package:simon_ledger_flutter/core/models/ledger.dart';
 import 'package:simon_ledger_flutter/core/models/person.dart';
 import 'package:simon_ledger_flutter/core/models/transaction_record.dart';
+import 'package:simon_ledger_flutter/core/theme/app_theme.dart';
 import 'package:simon_ledger_flutter/features/transactions/presentation/widgets/edit_transaction_sheet.dart';
 
 void main() {
@@ -50,6 +51,16 @@ void main() {
       expect(find.text('个人垫付'), findsOneWidget);
       expect(find.text('Simon'), findsOneWidget);
       expect(find.text('保存修改'), findsOneWidget);
+
+      // Editing shares quick entry's transaction accent for secondary choices.
+      final paymentChoice = find.byKey(
+        const ValueKey('payment-mode-option-共同支出'),
+      );
+      final paymentContext = tester.element(paymentChoice);
+      expect(
+        Theme.of(paymentContext).colorScheme.primary,
+        AppColors.of(paymentContext).expense,
+      );
     },
   );
 

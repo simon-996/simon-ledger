@@ -406,389 +406,403 @@ class _EditTransactionSheetState extends ConsumerState<EditTransactionSheet> {
       personProvider(includeDeleted: true, ledgerUuid: widget.ledger.uuid),
     );
 
-    return Padding(
-      padding: EdgeInsets.only(
-        left: AppSpace.modal,
-        right: AppSpace.modal,
-        top: AppSpace.sm,
-        bottom: bottomInset + AppSpace.lg,
-      ),
-      child: SafeArea(
-        top: false,
-        child: SizedBox(
-          height: sheetHeight,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _EditSheetHeader(ledger: widget.ledger),
-              const SizedBox(height: AppSpace.controlInset),
-              Flexible(
-                child: SingleChildScrollView(
-                  clipBehavior: Clip.hardEdge,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      AppSectionCard(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            TransactionTypeSelector(
-                              selectedType: _transactionType,
-                              onChanged: _setTransactionType,
-                            ),
-                            const SizedBox(height: AppSpace.controlInset),
-                            TransactionResponsivePair(
-                              breakpoint: 0,
-                              first: SizedBox(
-                                height: _amountError == null
-                                    ? transactionAmountControlHeight
-                                    : 118,
-                                child: AppTextField(
-                                  fieldKey: _amountAnchor,
-                                  focusNode: _amountFocus,
-                                  controller: _amountController,
-                                  keyboardType:
-                                      const TextInputType.numberWithOptions(
-                                        decimal: true,
-                                      ),
-                                  style: Theme.of(
-                                    context,
-                                  ).textTheme.headlineSmall,
-                                  label: '金额',
-                                  errorText: _amountError,
-                                  errorMaxLines: 3,
-                                  hint: '0.00',
-                                  hintStyle: Theme.of(context)
-                                      .textTheme
-                                      .titleMedium
-                                      ?.copyWith(
-                                        color: colorScheme.onSurfaceVariant,
-                                      ),
-                                  prefixText: '$_selectedCurrency ',
-                                  prefixStyle: Theme.of(context)
-                                      .textTheme
-                                      .labelLarge
-                                      ?.copyWith(
-                                        color: colorScheme.onSurfaceVariant,
-                                      ),
-                                  onChanged: (value) {
-                                    _limitAmountPrecision(value);
-                                    if (_usesCustomSplit) _syncSplitInputs();
-                                    setState(() {});
+    return AnimatedTheme(
+      duration: AppMotion.fast,
+      curve: AppMotion.standard,
+      data: transactionAccentTheme(context, _transactionType),
+      child: Padding(
+        padding: EdgeInsets.only(
+          left: AppSpace.modal,
+          right: AppSpace.modal,
+          top: AppSpace.sm,
+          bottom: bottomInset + AppSpace.lg,
+        ),
+        child: SafeArea(
+          top: false,
+          child: SizedBox(
+            height: sheetHeight,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _EditSheetHeader(ledger: widget.ledger),
+                const SizedBox(height: AppSpace.controlInset),
+                Flexible(
+                  child: SingleChildScrollView(
+                    clipBehavior: Clip.hardEdge,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        AppSectionCard(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              TransactionTypeSelector(
+                                selectedType: _transactionType,
+                                onChanged: _setTransactionType,
+                              ),
+                              const SizedBox(height: AppSpace.controlInset),
+                              TransactionResponsivePair(
+                                breakpoint: 0,
+                                first: SizedBox(
+                                  height: _amountError == null
+                                      ? transactionAmountControlHeight
+                                      : 118,
+                                  child: AppTextField(
+                                    fieldKey: _amountAnchor,
+                                    focusNode: _amountFocus,
+                                    controller: _amountController,
+                                    keyboardType:
+                                        const TextInputType.numberWithOptions(
+                                          decimal: true,
+                                        ),
+                                    style: Theme.of(
+                                      context,
+                                    ).textTheme.headlineSmall,
+                                    label: '金额',
+                                    errorText: _amountError,
+                                    errorMaxLines: 3,
+                                    hint: '0.00',
+                                    hintStyle: Theme.of(context)
+                                        .textTheme
+                                        .titleMedium
+                                        ?.copyWith(
+                                          color: colorScheme.onSurfaceVariant,
+                                        ),
+                                    prefixText: '$_selectedCurrency ',
+                                    prefixStyle: Theme.of(context)
+                                        .textTheme
+                                        .labelLarge
+                                        ?.copyWith(
+                                          color: colorScheme.onSurfaceVariant,
+                                        ),
+                                    onChanged: (value) {
+                                      _limitAmountPrecision(value);
+                                      if (_usesCustomSplit) _syncSplitInputs();
+                                      setState(() {});
+                                    },
+                                  ),
+                                ),
+                                second: CurrencySelector(
+                                  currencies: currencyOptions,
+                                  selectedCurrency: _selectedCurrency,
+                                  onChanged: (currency) {
+                                    setState(() {
+                                      _selectedCurrency = currency;
+                                    });
                                   },
                                 ),
                               ),
-                              second: CurrencySelector(
-                                currencies: currencyOptions,
-                                selectedCurrency: _selectedCurrency,
-                                onChanged: (currency) {
-                                  setState(() {
-                                    _selectedCurrency = currency;
-                                  });
-                                },
-                              ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: AppSpace.controlInset),
-                      AppSectionCard(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            AppAnimatedSwitcher(
-                              child: AppSectionHeader(
-                                key: ValueKey(
-                                  'edit-category-header-$_transactionType',
-                                ),
-                                title: '分类',
-                                trailing: Icon(
-                                  _transactionType == 0
-                                      ? Icons.trending_down_rounded
-                                      : Icons.trending_up_rounded,
-                                  color: transactionAccentColor(
-                                    context,
-                                    _transactionType,
+                        const SizedBox(height: AppSpace.controlInset),
+                        AppSectionCard(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              AppAnimatedSwitcher(
+                                child: AppSectionHeader(
+                                  key: ValueKey(
+                                    'edit-category-header-$_transactionType',
+                                  ),
+                                  title: '分类',
+                                  trailing: Icon(
+                                    _transactionType == 0
+                                        ? Icons.trending_down_rounded
+                                        : Icons.trending_up_rounded,
+                                    color: transactionAccentColor(
+                                      context,
+                                      _transactionType,
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
-                            const SizedBox(height: AppSpace.md),
-                            CategorySelector(
-                              key: _categoryAnchor,
-                              categories: _currentCategories,
-                              selectedCategory: _selectedCategory,
-                              isIncome: _transactionType == 1,
-                              onChanged: (category) {
-                                setState(() {
-                                  _selectedCategory = category;
-                                });
-                              },
-                              onAddCategory: _addCurrentCategory,
-                            ),
-                            TransactionFieldError(message: _categoryError),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: AppSpace.controlInset),
-                      peopleAsyncValue.when(
-                        loading: () => const AppSectionCard(
-                          child: Center(
-                            child: SizedBox.square(
-                              dimension: AppSpace.modal,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            ),
+                              const SizedBox(height: AppSpace.md),
+                              CategorySelector(
+                                key: _categoryAnchor,
+                                categories: _currentCategories,
+                                selectedCategory: _selectedCategory,
+                                isIncome: _transactionType == 1,
+                                onChanged: (category) {
+                                  setState(() {
+                                    _selectedCategory = category;
+                                  });
+                                },
+                                onAddCategory: _addCurrentCategory,
+                              ),
+                              TransactionFieldError(message: _categoryError),
+                            ],
                           ),
                         ),
-                        error: (err, st) => AppSectionCard(
-                          child: Text(
-                            FriendlyError.message(
-                              err,
-                              fallback: '人员加载失败，请稍后重试。',
+                        const SizedBox(height: AppSpace.controlInset),
+                        peopleAsyncValue.when(
+                          loading: () => const AppSectionCard(
+                            child: Center(
+                              child: SizedBox.square(
+                                dimension: AppSpace.modal,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              ),
                             ),
                           ),
-                        ),
-                        data: (peoplePool) {
-                          final visiblePersonIds = _visiblePersonIds();
-                          if (visiblePersonIds.isEmpty) {
-                            return const SizedBox.shrink();
-                          }
+                          error: (err, st) => AppSectionCard(
+                            child: Text(
+                              FriendlyError.message(
+                                err,
+                                fallback: '人员加载失败，请稍后重试。',
+                              ),
+                            ),
+                          ),
+                          data: (peoplePool) {
+                            final visiblePersonIds = _visiblePersonIds();
+                            if (visiblePersonIds.isEmpty) {
+                              return const SizedBox.shrink();
+                            }
 
-                          final personMap = peopleByUuid(peoplePool);
-                          final personChoices = visiblePersonIds.map((pid) {
-                            final person = personOrFallback(personMap, pid);
-                            return AppPersonChoiceItem(
-                              id: pid,
-                              name: person.isDeleted
-                                  ? '${person.name}（已删除）'
-                                  : person.name,
-                              avatar: person.avatar,
-                            );
-                          }).toList();
+                            final personMap = peopleByUuid(peoplePool);
+                            final personChoices = visiblePersonIds.map((pid) {
+                              final person = personOrFallback(personMap, pid);
+                              return AppPersonChoiceItem(
+                                id: pid,
+                                name: person.isDeleted
+                                    ? '${person.name}（已删除）'
+                                    : person.name,
+                                avatar: person.avatar,
+                              );
+                            }).toList();
 
-                          return AppAnimatedSwitcher(
-                            child: AppSectionCard(
-                              key: _peopleAnchor,
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  TransactionAnimatedVisibility(
-                                    visible: _transactionType != 2,
-                                    visibleKey: 'edit-payment-mode-panel',
-                                    hiddenKey: 'edit-payment-mode-empty',
-                                    child: Padding(
-                                      padding: const EdgeInsets.only(
-                                        bottom: AppSpace.compactInset,
-                                      ),
-                                      child: PaymentModePanel(
-                                        mode: _paymentMode,
-                                        isIncome: _transactionType == 1,
-                                        description: _paymentModeDescription,
-                                        onChanged: (mode) => _selectPaymentMode(
-                                          mode,
-                                          visiblePersonIds,
+                            return AppAnimatedSwitcher(
+                              child: AppSectionCard(
+                                key: _peopleAnchor,
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    TransactionAnimatedVisibility(
+                                      visible: _transactionType != 2,
+                                      visibleKey: 'edit-payment-mode-panel',
+                                      hiddenKey: 'edit-payment-mode-empty',
+                                      child: Padding(
+                                        padding: const EdgeInsets.only(
+                                          bottom: AppSpace.compactInset,
+                                        ),
+                                        child: PaymentModePanel(
+                                          mode: _paymentMode,
+                                          isIncome: _transactionType == 1,
+                                          description: _paymentModeDescription,
+                                          onChanged: (mode) =>
+                                              _selectPaymentMode(
+                                                mode,
+                                                visiblePersonIds,
+                                              ),
                                         ),
                                       ),
                                     ),
-                                  ),
-                                  AppSectionHeader(
-                                    title: _isRecordOnly
-                                        ? '关联成员'
-                                        : _transactionType == 0
-                                        ? '谁分摊'
-                                        : '谁收款',
-                                    trailing: AppButton.text(
-                                      label:
-                                          _selectedPersonIds.length ==
-                                              visiblePersonIds.length
-                                          ? '取消全选'
-                                          : '全选',
-                                      alignment: Alignment.centerRight,
-                                      onPressed: () {
+                                    AppSectionHeader(
+                                      title: _isRecordOnly
+                                          ? '关联成员'
+                                          : _transactionType == 0
+                                          ? '谁分摊'
+                                          : '谁收款',
+                                      trailing: AppButton.text(
+                                        label:
+                                            _selectedPersonIds.length ==
+                                                visiblePersonIds.length
+                                            ? '取消全选'
+                                            : '全选',
+                                        alignment: Alignment.centerRight,
+                                        onPressed: () {
+                                          setState(() {
+                                            if (_selectedPersonIds.length ==
+                                                visiblePersonIds.length) {
+                                              _selectedPersonIds.clear();
+                                            } else {
+                                              _selectedPersonIds
+                                                ..clear()
+                                                ..addAll(visiblePersonIds);
+                                            }
+                                            _syncSplitInputs();
+                                          });
+                                        },
+                                      ),
+                                    ),
+                                    const SizedBox(
+                                      height: AppSpace.compactInset,
+                                    ),
+                                    AppPersonChoiceGrid(
+                                      items: personChoices,
+                                      selectedIds: _selectedPersonIds,
+                                      onToggle: (pid, selected) {
                                         setState(() {
-                                          if (_selectedPersonIds.length ==
-                                              visiblePersonIds.length) {
-                                            _selectedPersonIds.clear();
+                                          if (selected) {
+                                            _selectedPersonIds.add(pid);
                                           } else {
-                                            _selectedPersonIds
-                                              ..clear()
-                                              ..addAll(visiblePersonIds);
+                                            _selectedPersonIds.remove(pid);
                                           }
                                           _syncSplitInputs();
                                         });
                                       },
                                     ),
-                                  ),
-                                  const SizedBox(height: AppSpace.compactInset),
-                                  AppPersonChoiceGrid(
-                                    items: personChoices,
-                                    selectedIds: _selectedPersonIds,
-                                    onToggle: (pid, selected) {
-                                      setState(() {
-                                        if (selected) {
-                                          _selectedPersonIds.add(pid);
-                                        } else {
-                                          _selectedPersonIds.remove(pid);
-                                        }
-                                        _syncSplitInputs();
-                                      });
-                                    },
-                                  ),
-                                  if (!_isRecordOnly)
-                                    TransactionSplitEditor(
-                                      selectionOrder: _selectedPersonIds
-                                          .toList(),
-                                      splitMode: _split.mode,
-                                      people: personChoices
-                                          .where(
-                                            (person) => _selectedPersonIds
-                                                .contains(person.id),
-                                          )
-                                          .toList(),
-                                      amounts: _split.amounts,
-                                      ratios: _split.ratios,
-                                      totalAmount: double.tryParse(
-                                        _amountController.text,
-                                      ),
-                                      currencyCode: _selectedCurrency,
-                                      enabled: !_saving,
-                                      onModeChanged: _setSplitMode,
-                                      onAmountChanged: (id, value) =>
-                                          setState(() {
-                                            _split.amounts[id] = value;
-                                            _maybeFillTotalFromShares();
-                                          }),
-                                      onRatioChanged: (id, value) => setState(
-                                        () => _split.ratios[id] = value,
-                                      ),
-                                      errorText: _splitError,
-                                    ),
-                                  TransactionFieldError(message: _peopleError),
-                                  if (!_isRecordOnly)
-                                    TransactionSplitSummary(
-                                      showAverage: !_usesCustomSplit,
-                                      ledger: widget.ledger,
-                                      type: _transactionType,
-                                      amount: double.tryParse(
-                                        _amountController.text,
-                                      ),
-                                      currency: _selectedCurrency,
-                                      participantCount:
-                                          _selectedPersonIds.length,
-                                      payerName: _payerPersonUuid == null
-                                          ? null
-                                          : personMap[_payerPersonUuid]?.name,
-                                    ),
-                                  TransactionAnimatedVisibility(
-                                    visible:
-                                        _transactionType == 0 &&
-                                        !_isRecordOnly &&
-                                        _payerPersonUuid != null,
-                                    visibleKey: 'edit-payer-person-panel',
-                                    hiddenKey: 'edit-payer-person-empty',
-                                    child: Padding(
-                                      padding: const EdgeInsets.only(
-                                        top: AppSpace.lg,
-                                      ),
-                                      child: DecoratedBox(
-                                        decoration: BoxDecoration(
-                                          color:
-                                              colorScheme.surfaceContainerLow,
-                                          borderRadius: AppBorderRadius.control,
-                                          border: Border.all(
-                                            color: colorScheme.borderSubtle,
-                                          ),
+                                    if (!_isRecordOnly)
+                                      TransactionSplitEditor(
+                                        selectionOrder: _selectedPersonIds
+                                            .toList(),
+                                        splitMode: _split.mode,
+                                        people: personChoices
+                                            .where(
+                                              (person) => _selectedPersonIds
+                                                  .contains(person.id),
+                                            )
+                                            .toList(),
+                                        amounts: _split.amounts,
+                                        ratios: _split.ratios,
+                                        totalAmount: double.tryParse(
+                                          _amountController.text,
                                         ),
-                                        child: Padding(
-                                          padding: const EdgeInsets.all(
-                                            AppSpace.md,
+                                        currencyCode: _selectedCurrency,
+                                        enabled: !_saving,
+                                        onModeChanged: _setSplitMode,
+                                        onAmountChanged: (id, value) =>
+                                            setState(() {
+                                              _split.amounts[id] = value;
+                                              _maybeFillTotalFromShares();
+                                            }),
+                                        onRatioChanged: (id, value) => setState(
+                                          () => _split.ratios[id] = value,
+                                        ),
+                                        errorText: _splitError,
+                                      ),
+                                    TransactionFieldError(
+                                      message: _peopleError,
+                                    ),
+                                    if (!_isRecordOnly)
+                                      TransactionSplitSummary(
+                                        showAverage: !_usesCustomSplit,
+                                        ledger: widget.ledger,
+                                        type: _transactionType,
+                                        amount: double.tryParse(
+                                          _amountController.text,
+                                        ),
+                                        currency: _selectedCurrency,
+                                        participantCount:
+                                            _selectedPersonIds.length,
+                                        payerName: _payerPersonUuid == null
+                                            ? null
+                                            : personMap[_payerPersonUuid]?.name,
+                                      ),
+                                    TransactionAnimatedVisibility(
+                                      visible:
+                                          _transactionType == 0 &&
+                                          !_isRecordOnly &&
+                                          _payerPersonUuid != null,
+                                      visibleKey: 'edit-payer-person-panel',
+                                      hiddenKey: 'edit-payer-person-empty',
+                                      child: Padding(
+                                        padding: const EdgeInsets.only(
+                                          top: AppSpace.lg,
+                                        ),
+                                        child: DecoratedBox(
+                                          decoration: BoxDecoration(
+                                            color:
+                                                colorScheme.surfaceContainerLow,
+                                            borderRadius:
+                                                AppBorderRadius.control,
+                                            border: Border.all(
+                                              color: colorScheme.borderSubtle,
+                                            ),
                                           ),
-                                          child: Column(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.stretch,
-                                            children: [
-                                              Text(
-                                                '谁付款',
-                                                style: Theme.of(
-                                                  context,
-                                                ).textTheme.titleSmall,
-                                              ),
-                                              const SizedBox(
-                                                height: AppSpace.sm,
-                                              ),
-                                              AppPersonChoiceGrid(
-                                                items: personChoices,
-                                                selectedId: _payerPersonUuid,
-                                                onSelect: (pid) {
-                                                  setState(() {
-                                                    _payerPersonUuid = pid;
-                                                  });
-                                                },
-                                              ),
-                                            ],
+                                          child: Padding(
+                                            padding: const EdgeInsets.all(
+                                              AppSpace.md,
+                                            ),
+                                            child: Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.stretch,
+                                              children: [
+                                                Text(
+                                                  '谁付款',
+                                                  style: Theme.of(
+                                                    context,
+                                                  ).textTheme.titleSmall,
+                                                ),
+                                                const SizedBox(
+                                                  height: AppSpace.sm,
+                                                ),
+                                                AppPersonChoiceGrid(
+                                                  items: personChoices,
+                                                  selectedId: _payerPersonUuid,
+                                                  onSelect: (pid) {
+                                                    setState(() {
+                                                      _payerPersonUuid = pid;
+                                                    });
+                                                  },
+                                                ),
+                                              ],
+                                            ),
                                           ),
                                         ),
                                       ),
                                     ),
-                                  ),
-                                ],
+                                  ],
+                                ),
                               ),
-                            ),
-                          );
-                        },
-                      ),
-                      const SizedBox(height: AppSpace.controlInset),
-                      TransactionDateControl(
-                        date: _date,
-                        hasTime: !TransactionDatePrecision.isDay(
-                          _datePrecision,
+                            );
+                          },
                         ),
-                        onTimePrecisionChanged: (hasTime) {
-                          setState(() {
-                            _datePrecision = hasTime
-                                ? TransactionDatePrecision.time
-                                : TransactionDatePrecision.day;
-                          });
-                        },
-                        onChanged: (date) => setState(() => _date = date),
-                      ),
-                      KeyedSubtree(
-                        key: _noteAnchor,
-                        child: AppTextField(
-                          controller: _noteController,
-                          maxLength: 512,
-                          maxLengthEnforcement: MaxLengthEnforcement.none,
-                          label: '备注（选填）',
-                          errorText: _noteError,
-                          prefixIcon: Icons.notes_outlined,
-                          maxLines: 2,
-                          minLines: 1,
+                        const SizedBox(height: AppSpace.controlInset),
+                        TransactionDateControl(
+                          date: _date,
+                          hasTime: !TransactionDatePrecision.isDay(
+                            _datePrecision,
+                          ),
+                          onTimePrecisionChanged: (hasTime) {
+                            setState(() {
+                              _datePrecision = hasTime
+                                  ? TransactionDatePrecision.time
+                                  : TransactionDatePrecision.day;
+                            });
+                          },
+                          onChanged: (date) => setState(() => _date = date),
                         ),
-                      ),
-                      const SizedBox(height: AppSpace.page),
-                    ],
+                        KeyedSubtree(
+                          key: _noteAnchor,
+                          child: AppTextField(
+                            controller: _noteController,
+                            maxLength: 512,
+                            maxLengthEnforcement: MaxLengthEnforcement.none,
+                            label: '备注（选填）',
+                            errorText: _noteError,
+                            prefixIcon: Icons.notes_outlined,
+                            maxLines: 2,
+                            minLines: 1,
+                          ),
+                        ),
+                        const SizedBox(height: AppSpace.page),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  color: colorScheme.surfaceCard,
-                  border: Border(
-                    top: BorderSide(color: colorScheme.borderSubtle),
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: colorScheme.surfaceCard,
+                    border: Border(
+                      top: BorderSide(color: colorScheme.borderSubtle),
+                    ),
+                  ),
+                  child: SafeArea(
+                    top: false,
+                    minimum: const EdgeInsets.only(top: AppSpace.md),
+                    child: TransactionSaveButton(
+                      onPressed: _saving ? null : _saveChanges,
+                      loading: _saving,
+                      readyLabel: '保存修改',
+                      loadingLabel: '保存中',
+                    ),
                   ),
                 ),
-                child: SafeArea(
-                  top: false,
-                  minimum: const EdgeInsets.only(top: AppSpace.md),
-                  child: TransactionSaveButton(
-                    onPressed: _saving ? null : _saveChanges,
-                    loading: _saving,
-                    readyLabel: '保存修改',
-                    loadingLabel: '保存中',
-                  ),
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

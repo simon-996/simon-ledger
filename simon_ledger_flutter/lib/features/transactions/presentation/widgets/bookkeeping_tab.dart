@@ -1137,7 +1137,7 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
     return AnimatedTheme(
       duration: AppMotion.fast,
       curve: AppMotion.standard,
-      data: _bookkeepingAccentTheme(context),
+      data: transactionAccentTheme(context, _transactionType),
       child: Builder(
         builder: (context) {
           final colorScheme = Theme.of(context).colorScheme;
@@ -1767,72 +1767,6 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
             ],
           );
         },
-      ),
-    );
-  }
-
-  ThemeData _bookkeepingAccentTheme(BuildContext context) {
-    final baseTheme = Theme.of(context);
-    final baseScheme = baseTheme.colorScheme;
-    final isDark = baseTheme.brightness == Brightness.dark;
-    final accent = isDark && _transactionType == 0
-        ? baseScheme.primary
-        : transactionAccentColor(context, _transactionType);
-    final onAccent = isDark && _transactionType == 0
-        ? baseScheme.onPrimary
-        : transactionOnAccentColor(context, _transactionType);
-    final colorScheme = baseScheme.copyWith(
-      primary: accent,
-      onPrimary: onAccent,
-      primaryContainer: baseScheme.softStrong(accent),
-      onPrimaryContainer: accent,
-    );
-    final disabledBackground = baseScheme.surfaceContainerHighest;
-    final disabledForeground = baseScheme.onSurfaceVariant;
-    final filledButtonStyle =
-        baseTheme.filledButtonTheme.style ?? const ButtonStyle();
-    final textButtonStyle =
-        baseTheme.textButtonTheme.style ?? const ButtonStyle();
-    final outlinedButtonStyle =
-        baseTheme.outlinedButtonTheme.style ?? const ButtonStyle();
-
-    return baseTheme.copyWith(
-      colorScheme: colorScheme,
-      filledButtonTheme: FilledButtonThemeData(
-        style: filledButtonStyle.copyWith(
-          backgroundColor: WidgetStateProperty.resolveWith((states) {
-            if (states.contains(WidgetState.disabled)) {
-              return disabledBackground;
-            }
-            return accent;
-          }),
-          foregroundColor: WidgetStateProperty.resolveWith((states) {
-            if (states.contains(WidgetState.disabled)) {
-              return disabledForeground;
-            }
-            return onAccent;
-          }),
-        ),
-      ),
-      textButtonTheme: TextButtonThemeData(
-        style: textButtonStyle.copyWith(
-          foregroundColor: WidgetStateProperty.resolveWith((states) {
-            if (states.contains(WidgetState.disabled)) {
-              return disabledForeground;
-            }
-            return accent;
-          }),
-        ),
-      ),
-      outlinedButtonTheme: OutlinedButtonThemeData(
-        style: outlinedButtonStyle.copyWith(
-          foregroundColor: WidgetStateProperty.resolveWith((states) {
-            if (states.contains(WidgetState.disabled)) {
-              return baseScheme.onSurfaceVariant;
-            }
-            return accent;
-          }),
-        ),
       ),
     );
   }

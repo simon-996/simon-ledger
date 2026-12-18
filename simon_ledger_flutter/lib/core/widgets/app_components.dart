@@ -988,7 +988,6 @@ class AppSectionCard extends StatelessWidget {
     return RepaintBoundary(
       child: Container(
         margin: margin,
-        padding: padding,
         decoration: BoxDecoration(
           color: color,
           gradient: color == null
@@ -1025,7 +1024,9 @@ class AppSectionCard extends StatelessWidget {
           type: MaterialType.transparency,
           borderRadius: BorderRadius.circular(radius),
           clipBehavior: Clip.antiAlias,
-          child: child,
+          // Keep padding inside the clipped Material: clipping the inner
+          // content box with the outer card radius cuts children near corners.
+          child: Padding(padding: padding, child: child),
         ),
       ),
     );
