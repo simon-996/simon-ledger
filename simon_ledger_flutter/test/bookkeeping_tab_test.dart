@@ -373,10 +373,7 @@ void main() {
     expect(decoration.color, colorScheme.surfaceContainerLowest);
     expect(borderRadius.topLeft.x, AppRadius.card);
     expect(borderRadius.topRight.x, AppRadius.card);
-    expect(
-      border.top.color,
-      colorScheme.outlineVariant.withValues(alpha: 0.45),
-    );
+    expect(border.top.color, colorScheme.borderSubtle);
     expect(decoration.boxShadow, isNull);
   });
 

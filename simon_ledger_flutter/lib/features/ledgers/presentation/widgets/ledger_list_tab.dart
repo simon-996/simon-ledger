@@ -602,10 +602,10 @@ class _DeleteLedgerConfirmPanelState extends State<_DeleteLedgerConfirmPanel> {
                   Container(
                     padding: const EdgeInsets.all(AppSpace.md),
                     decoration: BoxDecoration(
-                      color: actionContainerColor.withValues(alpha: 0.54),
+                      color: actionContainerColor,
                       borderRadius: AppBorderRadius.sm,
                       border: Border.all(
-                        color: actionColor.withValues(alpha: 0.18),
+                        color: colorScheme.borderTint(actionColor),
                       ),
                     ),
                     child: Row(
@@ -768,15 +768,10 @@ class _LedgerCard extends StatelessWidget {
         .where((person) => person.linkedUserUuid == null && !person.isDeleted)
         .toList();
     final cardRadius = AppBorderRadius.card;
-    final cardColor = isBusy
-        ? Color.alphaBlend(
-            colorScheme.primary.withValues(alpha: 0.09),
-            colorScheme.surface,
-          )
-        : null;
+    final cardColor = isBusy ? colorScheme.soft(colorScheme.primary) : null;
     final borderColor = isBusy
-        ? colorScheme.primary.withValues(alpha: 0.30)
-        : colorScheme.outlineVariant.withValues(alpha: 0.64);
+        ? colorScheme.borderTint(colorScheme.primary)
+        : colorScheme.borderSubtle;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpace.md),
@@ -790,20 +785,14 @@ class _LedgerCard extends StatelessWidget {
               ? LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
-                  colors: [
-                    colorScheme.surface,
-                    Color.alphaBlend(
-                      colorScheme.surfaceContainerLow.withValues(alpha: 0.68),
-                      colorScheme.surface,
-                    ),
-                  ],
+                  colors: [colorScheme.surface, colorScheme.surfaceSubtle],
                 )
               : null,
           borderRadius: cardRadius,
           border: Border.all(color: borderColor),
           boxShadow: [
             BoxShadow(
-              color: colorScheme.shadow.withValues(alpha: isBusy ? 0.08 : 0.06),
+              color: colorScheme.shadowSoft,
               blurRadius: isBusy ? 16 : 12,
               spreadRadius: -6,
               offset: Offset(0, isBusy ? 8 : 6),
@@ -873,8 +862,7 @@ class _LedgerCard extends StatelessWidget {
                                 shape: RoundedRectangleBorder(
                                   borderRadius: AppBorderRadius.md,
                                   side: BorderSide(
-                                    color: colorScheme.outlineVariant
-                                        .withValues(alpha: 0.7),
+                                    color: colorScheme.borderSubtle,
                                   ),
                                 ),
                                 constraints: const BoxConstraints(
@@ -1135,7 +1123,7 @@ class _LedgerOperationOverlay extends StatelessWidget {
     };
 
     return ColoredBox(
-      color: colorScheme.surface.withValues(alpha: 0.5),
+      color: colorScheme.surfaceCard,
       child: Center(
         child: Semantics(
           liveRegion: true,
@@ -1145,11 +1133,11 @@ class _LedgerOperationOverlay extends StatelessWidget {
               color: colorScheme.surfaceContainerLowest,
               borderRadius: AppBorderRadius.pill,
               border: Border.all(
-                color: colorScheme.primary.withValues(alpha: 0.2),
+                color: colorScheme.borderTint(colorScheme.primary),
               ),
               boxShadow: [
                 BoxShadow(
-                  color: colorScheme.shadow.withValues(alpha: 0.08),
+                  color: colorScheme.shadowSoft,
                   blurRadius: 16,
                   offset: const Offset(0, 6),
                 ),
@@ -1208,8 +1196,8 @@ class _MetaChip extends StatelessWidget {
         ),
         decoration: BoxDecoration(
           color: emphasized
-              ? colorScheme.tertiaryContainer.withValues(alpha: 0.7)
-              : colorScheme.surfaceContainerHigh.withValues(alpha: 0.7),
+              ? colorScheme.warningSoft
+              : colorScheme.surfaceMuted,
           borderRadius: AppBorderRadius.pill,
         ),
         child: Text(
@@ -1257,9 +1245,9 @@ class _SyncMetaChip extends StatelessWidget {
           vertical: AppSpace.xs,
         ),
         decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.1),
+          color: colorScheme.soft(color),
           borderRadius: AppBorderRadius.pill,
-          border: Border.all(color: color.withValues(alpha: 0.24)),
+          border: Border.all(color: colorScheme.borderTint(color)),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -1328,9 +1316,7 @@ class _LedgerInfoDialog extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: AppBorderRadius.dialog,
-        side: BorderSide(
-          color: colorScheme.outlineVariant.withValues(alpha: 0.7),
-        ),
+        side: BorderSide(color: colorScheme.borderSubtle),
       ),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 420),
@@ -1352,7 +1338,7 @@ class _LedgerInfoDialog extends StatelessWidget {
                     width: 40,
                     height: 40,
                     decoration: BoxDecoration(
-                      color: colorScheme.primary.withValues(alpha: 0.1),
+                      color: colorScheme.soft(colorScheme.primary),
                       borderRadius: AppBorderRadius.control,
                     ),
                     child: Icon(
@@ -1389,10 +1375,7 @@ class _LedgerInfoDialog extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: AppSpace.md),
-              Divider(
-                height: 1,
-                color: colorScheme.outlineVariant.withValues(alpha: 0.6),
-              ),
+              Divider(height: 1, color: colorScheme.borderSubtle),
               const SizedBox(height: AppSpace.xsPlus),
               _LedgerInfoRow(
                 label: '账本编号',
@@ -1487,13 +1470,14 @@ class _StatPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpace.compactInset,
         vertical: AppSpace.compactInset,
       ),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.08),
+        color: colorScheme.soft(color),
         borderRadius: AppBorderRadius.control,
       ),
       child: Column(

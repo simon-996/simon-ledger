@@ -336,6 +336,7 @@ class _AddCategoryQuickItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final accent = transactionAccentColor(context, isIncome ? 1 : 0);
+    final colorScheme = Theme.of(context).colorScheme;
 
     return Tooltip(
       message: '添加自定义分类',
@@ -345,10 +346,7 @@ class _AddCategoryQuickItem extends StatelessWidget {
         curve: AppMotion.standard,
         constraints: const BoxConstraints(minHeight: AppLayout.minTapTarget),
         decoration: BoxDecoration(
-          color: Color.alphaBlend(
-            accent.withValues(alpha: 0.10),
-            Theme.of(context).colorScheme.surfaceContainerLowest,
-          ),
+          color: colorScheme.soft(accent),
           borderRadius: AppBorderRadius.sm,
         ),
         child: Material(

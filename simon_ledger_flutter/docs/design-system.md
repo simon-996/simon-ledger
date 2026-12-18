@@ -22,7 +22,7 @@
 4. **业务页面层**（`lib/features/`）：只组合语义组件与 Token，禁止魔法值。
 5. **静态守卫**（`test/design_system_guards_test.dart`）：扫描 `lib/features/`，拦截回归。
 
-性能红线：`BackdropFilter` 仅允许 `AppFloatingTabBar`、`AppGlassSidebar`、`AppAiProcessingOverlay`；有效 `sigma ≤ 10`；禁止 `AnimatedPadding(viewInsets)`；禁止在列表/普通表面恢复 `AppSpecularRimPainter`；`shrinkWrap` 仅计算器键盘豁免；玻璃在 `highContrast` 下退回不透明实底，`disableAnimations` 下动画归零。
+性能红线：`BackdropFilter` 仅允许 `AppFloatingTabBar`、`AppGlassSidebar`、`AppAiProcessingOverlay`；有效 `sigma ≤ 10`（`AppGlassSurface.maxBlurSigma`）；禁止 `AnimatedPadding(viewInsets)`；禁止在列表/普通表面恢复 `AppSpecularRimPainter`；`shrinkWrap` 仅计算器键盘豁免；玻璃在 `highContrast` 或 Reduce Transparency 下退回不透明实底且不挂 `BackdropFilter`，`disableAnimations` 下动画归零。
 
 ---
 
@@ -66,10 +66,10 @@
 ### 1.4 颜色语义与深色适配
 
 - **角色分工**：`primary` 只做交互/选中；`primaryContainer` 选中底；`error` 只表示失败/破坏性操作；`tertiary` 在本项目表示警告/待同步（已登记的 M3 角色映射例外）；`secondaryContainer` 不再当中性表面使用。
-- **内容表面**：浅色用 `surface` / `surfaceContainerLow` / `surfaceContainerLowest` / `surfaceContainerHighest`，边界用 `outlineVariant`；深色走 `darkSurface*`；普通卡片必须不透明（显式传色 alpha = 1），玻璃不得进入内容层。
+- **内容表面**：浅色用 `surface` / `surfaceContainerLow` / `surfaceContainerLowest` / `surfaceContainerHighest`，边界用 `outlineVariant`；深色走 `darkSurface*`；普通卡片与深色 `cardTheme` 必须不透明（alpha = 1），玻璃不得进入内容层；`ColorScheme.secondaryContainer` 浅色映射 `surfaceMuted`、深色映射 `darkSurfaceMuted`，不再承担选中态底色。
 - **语义色**：`income`（浅色 `#0B7A5F`，深色 `#34D399`）、`expense`（炭黑）、`settlement`（靛紫）、`success`、`warning`；禁止用支出色/红色表示收入或普通支出。图表固定使用 `chartColors` 8 槽位。
 - **对比度**：常规文字 ≥ `4.5:1`（含 `income` 金额与占位文字），大号粗体或图形边界 ≥ `3:1`；`app_theme_test.dart` 守住浅色关键色对。
-- 现有业务页里 48 种手调 `withValues(alpha:)` 表面色属于历史债，按 T015 收口到语义 surface 档位，新代码不得再新增。
+- **语义 surface 档位（T015 已完成）**：`app_surfaces.dart` 在 `ColorScheme` 上提供统一档位——`surfaceCard`（主卡/弹层）、`surfaceSubtle`（内嵌/列表子块）、`surfaceMuted`（次级控件块）、`surfaceStrong`（强调中性块）、`borderSubtle`（发丝边）、`accentSoft` / `warningSoft` / `dangerSoft`（M3 容器底）、`soft(accent)`（10% 柔和底）、`softStrong(accent)`（16% 强调底）、`borderTint(accent)`（24% 描边）、`borderStrong(accent)`（50% 聚焦描边）、`shadowSoft`、`scrimSubtle`、`surfaceOverlay`、`surfaceFadeStart/Mid/End` 与自定义色 `fadeStart/Mid/End`。`lib/features/` 内（离线分享位图导出白名单除外）已无手调 `withValues(alpha:)` 与 `Color.alphaBlend`，全部改走上述 Token 或 `ColorScheme` 角色；守卫已覆盖，新代码不得再新增。
 
 ### 1.5 文字排版（`AppTypography`）
 
@@ -140,8 +140,9 @@
 ### 3.5 Apple 功能层（Liquid Glass）约束
 
 - 玻璃只允许出现在 `AppFloatingTabBar`、`AppGlassSidebar`、`AppAiProcessingOverlay`；内容卡片、表单、普通弹窗与提示一律实色表面。
-- `AppGlassSurface` 默认 `enableBlur: false`；开启时 `sigma ≤ 10` 且仅当前路由；`highContrast` 退回 0.96 不透明实底，`disableAnimations` 时长归零。
-- 底栏沿用 iOS 26 风格悬浮胶囊 + `AppLiquidLens` 选中态；Cupertino 转场只做页面切换，不把 Cupertino 控件扩散进内容层；iOS 26 原生 `UIGlassEffect` 仅作为后续可选增强（T015），不作为全平台依赖。
+- `AppGlassSurface` 默认 `enableBlur: false`、`blurSigma = 10`；开启时 `sigma` 上限 10 且仅当前路由；提供 `AppGlassVariant.regular`（遮罩默认）与 `AppGlassVariant.clear`（底栏/侧栏轻胶囊，更低着染层），底栏与侧栏使用 `clear` 档；`highContrast` 退回 0.96 不透明实底，`AppGlassAccessibility(reduceTransparency: true)` 退回 alpha 1.0 实底且不挂 `BackdropFilter`（Flutter 未暴露系统 Reduce Transparency 开关，宿主可通过该 InheritedWidget 桥接 `UIAccessibility.isReduceTransparencyEnabled`）；`AppAiProcessingOverlay` 同步遵守 `highContrast`/Reduce Transparency；`disableAnimations` 时长归零但保留当前路由的静态遮罩层。
+- **iOS 26 原生玻璃评估（T015）**：`UIGlassEffect` / SwiftUI `.glassEffect` 目前只能经 platform view 嵌入，与 Flutter 现有胶囊导航、滚动联动和 120Hz 预算冲突，且无法在 Android/Web 复用；继续保留 `BackdropFilter(sigma ≤ 10)` + `AppLiquidLens` 的跨端实现，以 `AppGlassVariant.clear` 对齐轻量观感。后续若 Flutter SDK 暴露官方原生 glass 适配层，再评估通过条件分支只替换功能层组件，内容层与布局不变。
+- 底栏沿用 iOS 26 风格悬浮胶囊 + `AppLiquidLens` 选中态；Cupertino 转场只做页面切换，不把 Cupertino 控件扩散进内容层。
 
 ---
 

@@ -142,20 +142,20 @@ class _LedgerPickerItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final metadataStyle = Theme.of(context).textTheme.labelSmall?.copyWith(
-      color: colorScheme.onSurfaceVariant.withValues(alpha: 0.72),
-    );
+    final metadataStyle = Theme.of(
+      context,
+    ).textTheme.labelSmall?.copyWith(color: colorScheme.onSurfaceVariant);
     final localManualPeople = ledger.personUuids
         .map((uuid) => personOrFallback(peopleById, uuid, name: '人员'))
         .where((person) => person.linkedUserUuid == null && !person.isDeleted)
         .toList();
     final hasPeople = ledger.members.isNotEmpty || localManualPeople.isNotEmpty;
     final backgroundColor = selected
-        ? colorScheme.primaryContainer.withValues(alpha: 0.76)
-        : colorScheme.surfaceContainerHigh.withValues(alpha: 0.88);
+        ? colorScheme.accentSoft
+        : colorScheme.surfaceMuted;
     final borderColor = selected
-        ? colorScheme.primary.withValues(alpha: 0.72)
-        : colorScheme.outlineVariant.withValues(alpha: 0.92);
+        ? colorScheme.borderStrong(colorScheme.primary)
+        : colorScheme.borderSubtle;
 
     return AnimatedContainer(
       duration: AppMotion.fast,
@@ -253,7 +253,7 @@ class _LedgerMetaChip extends StatelessWidget {
         vertical: AppSpace.xs,
       ),
       decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.7),
+        color: colorScheme.surfaceStrong,
         borderRadius: AppBorderRadius.pill,
       ),
       child: Row(

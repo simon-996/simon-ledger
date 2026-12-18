@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'app_fonts.dart';
+export 'app_surfaces.dart';
 
 /// Spacing scale. Business pages must compose layout from these values instead
 /// of writing raw numeric padding or gaps.

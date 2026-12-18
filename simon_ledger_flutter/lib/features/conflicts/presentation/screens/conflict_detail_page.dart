@@ -399,11 +399,7 @@ class ConflictResolutionActions extends StatelessWidget {
         ),
         child: DecoratedBox(
           decoration: BoxDecoration(
-            border: Border(
-              top: BorderSide(
-                color: colorScheme.outlineVariant.withValues(alpha: 0.58),
-              ),
-            ),
+            border: Border(top: BorderSide(color: colorScheme.borderSubtle)),
           ),
           child: Padding(
             padding: const EdgeInsets.only(top: AppSpace.compactInset),
@@ -450,7 +446,7 @@ class _ConflictSummary extends StatelessWidget {
         : '本机和多端都发生了变化。请比较不同字段后，明确选择一个版本。';
     return AppSectionCard(
       color: colorScheme.primaryContainer,
-      borderColor: colorScheme.primary.withValues(alpha: 0.12),
+      borderColor: colorScheme.borderTint(colorScheme.primary),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -487,9 +483,7 @@ class _ConflictStateNotice extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(AppSpace.md),
       decoration: BoxDecoration(
-        color: failed
-            ? colorScheme.errorContainer.withValues(alpha: 0.48)
-            : colorScheme.tertiaryContainer.withValues(alpha: 0.48),
+        color: failed ? colorScheme.dangerSoft : colorScheme.warningSoft,
         borderRadius: AppBorderRadius.control,
       ),
       child: Row(
@@ -530,7 +524,7 @@ class _FieldComparisonCard extends StatelessWidget {
       color: changed
           ? colorScheme.primaryContainer
           : colorScheme.surfaceContainerLowest,
-      borderColor: changed ? colorScheme.primary.withValues(alpha: 0.16) : null,
+      borderColor: changed ? colorScheme.borderTint(colorScheme.primary) : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

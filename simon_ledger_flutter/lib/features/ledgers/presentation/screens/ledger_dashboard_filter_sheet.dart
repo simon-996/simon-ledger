@@ -404,7 +404,7 @@ class _ShareOptionTile extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
 
     return Material(
-      color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.45),
+      color: colorScheme.surfaceStrong,
       borderRadius: AppBorderRadius.control,
       child: InkWell(
         borderRadius: AppBorderRadius.control,

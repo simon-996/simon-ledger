@@ -1421,9 +1421,8 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
                                                 borderRadius:
                                                     AppBorderRadius.control,
                                                 border: Border.all(
-                                                  color: colorScheme
-                                                      .outlineVariant
-                                                      .withValues(alpha: 0.72),
+                                                  color:
+                                                      colorScheme.borderSubtle,
                                                 ),
                                               ),
                                               child: Padding(
@@ -1485,9 +1484,8 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
                                                 borderRadius:
                                                     AppBorderRadius.control,
                                                 border: Border.all(
-                                                  color: colorScheme
-                                                      .outlineVariant
-                                                      .withValues(alpha: 0.6),
+                                                  color:
+                                                      colorScheme.borderSubtle,
                                                 ),
                                               ),
                                               child: Row(
@@ -1786,10 +1784,7 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
     final colorScheme = baseScheme.copyWith(
       primary: accent,
       onPrimary: onAccent,
-      primaryContainer: Color.alphaBlend(
-        accent.withValues(alpha: 0.14),
-        baseScheme.surfaceContainerLowest,
-      ),
+      primaryContainer: baseScheme.softStrong(accent),
       onPrimaryContainer: accent,
     );
     final disabledBackground = baseScheme.surfaceContainerHighest;

@@ -202,7 +202,7 @@ class _ProfileAvatarPreview extends StatelessWidget {
         height: 86,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: colorScheme.primary.withValues(alpha: 0.1),
+          color: colorScheme.soft(colorScheme.primary),
           shape: BoxShape.circle,
         ),
         child: AnimatedSwitcher(
@@ -294,8 +294,8 @@ class _ProfileAvatarChoice extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final borderColor = selected
-        ? colorScheme.primary.withValues(alpha: 0.42)
-        : colorScheme.outlineVariant.withValues(alpha: 0.36);
+        ? colorScheme.borderStrong(colorScheme.primary)
+        : colorScheme.borderSubtle;
 
     return SizedBox(
       width: 58,
@@ -308,8 +308,8 @@ class _ProfileAvatarChoice extends StatelessWidget {
           curve: AppMotion.standard,
           decoration: BoxDecoration(
             color: selected
-                ? colorScheme.primary.withValues(alpha: 0.12)
-                : colorScheme.surfaceContainerHigh.withValues(alpha: 0.54),
+                ? colorScheme.soft(colorScheme.primary)
+                : colorScheme.surfaceMuted,
             borderRadius: AppBorderRadius.control,
             border: Border.all(color: borderColor),
           ),
@@ -363,8 +363,8 @@ class _ProfileAvatarPageIndicator extends StatelessWidget {
           margin: const EdgeInsets.symmetric(horizontal: AppSpace.xs),
           decoration: BoxDecoration(
             color: selected
-                ? colorScheme.primary.withValues(alpha: 0.62)
-                : colorScheme.outlineVariant.withValues(alpha: 0.74),
+                ? colorScheme.borderStrong(colorScheme.primary)
+                : colorScheme.borderSubtle,
             borderRadius: AppBorderRadius.pill,
           ),
         );

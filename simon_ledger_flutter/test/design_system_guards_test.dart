@@ -435,6 +435,20 @@ void main() {
         );
       },
     );
+
+    test('surface tints go through semantic surface tokens', () {
+      expect(
+        _report(
+          RegExp(r'\.withValues\s*\(\s*alpha\s*:'),
+          skipShareExport: true,
+        ),
+        isEmpty,
+      );
+      expect(
+        _report(RegExp(r'\bColor\.alphaBlend\s*\('), skipShareExport: true),
+        isEmpty,
+      );
+    });
   });
 
   group('scanner fixtures', () {

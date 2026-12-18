@@ -275,7 +275,7 @@ class _LedgerDashboardPageState extends ConsumerState<LedgerDashboardPage> {
                     vertical: AppSpace.sm,
                   ),
                   decoration: BoxDecoration(
-                    color: colorScheme.primary.withValues(alpha: 0.08),
+                    color: colorScheme.soft(colorScheme.primary),
                     borderRadius: AppBorderRadius.sm,
                   ),
                   child: Column(
@@ -944,7 +944,7 @@ class _LedgerDashboardPageState extends ConsumerState<LedgerDashboardPage> {
                     child: AppSectionCard(
                       padding: const EdgeInsets.all(AppSpace.modal),
                       color: colorScheme.primaryContainer,
-                      borderColor: colorScheme.primary.withValues(alpha: 0.12),
+                      borderColor: colorScheme.borderTint(colorScheme.primary),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [

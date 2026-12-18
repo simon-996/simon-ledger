@@ -150,10 +150,10 @@ class _LedgerInviteShareSheetState
           vertical: AppSpace.controlInset,
         ),
         decoration: BoxDecoration(
-          color: colorScheme.primaryContainer.withValues(alpha: 0.72),
+          color: colorScheme.accentSoft,
           borderRadius: AppBorderRadius.control,
           border: Border.all(
-            color: colorScheme.primary.withValues(alpha: 0.18),
+            color: colorScheme.borderTint(colorScheme.primary),
           ),
         ),
         child: Column(
@@ -176,7 +176,7 @@ class _LedgerInviteShareSheetState
             Text(
               _inviteStatusText(invite),
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: colorScheme.onPrimaryContainer.withValues(alpha: 0.78),
+                color: colorScheme.onPrimaryContainer,
               ),
             ),
           ],
@@ -805,7 +805,7 @@ class _ClaimablePeoplePicker extends StatelessWidget {
       decoration: BoxDecoration(
         color: colors.surfaceContainerLow,
         borderRadius: AppBorderRadius.md,
-        border: Border.all(color: colors.outlineVariant.withValues(alpha: 0.6)),
+        border: Border.all(color: colors.borderSubtle),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -895,10 +895,10 @@ class LedgerInviteOverview extends StatelessWidget {
             vertical: emphasizeCode ? AppSpace.lg : AppSpace.md,
           ),
           decoration: BoxDecoration(
-            color: colorScheme.primaryContainer.withValues(alpha: 0.7),
+            color: colorScheme.accentSoft,
             borderRadius: AppBorderRadius.control,
             border: Border.all(
-              color: colorScheme.primary.withValues(alpha: 0.3),
+              color: colorScheme.borderTint(colorScheme.primary),
             ),
           ),
           child: Column(

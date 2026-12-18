@@ -19,7 +19,7 @@ class ConflictNoticeBanner extends StatelessWidget {
       duration: AppMotion.normal,
       curve: AppMotion.standard,
       child: Material(
-        color: colorScheme.tertiaryContainer.withValues(alpha: 0.46),
+        color: colorScheme.warningSoft,
         borderRadius: radius,
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -38,7 +38,7 @@ class ConflictNoticeBanner extends StatelessWidget {
                   width: 34,
                   height: 34,
                   decoration: BoxDecoration(
-                    color: colorScheme.tertiary.withValues(alpha: 0.1),
+                    color: colorScheme.soft(colorScheme.tertiary),
                     borderRadius: AppBorderRadius.sm,
                   ),
                   child: Icon(
@@ -95,10 +95,10 @@ class LedgerConflictChip extends StatelessWidget {
           vertical: AppSpace.xs,
         ),
         decoration: BoxDecoration(
-          color: colorScheme.tertiaryContainer.withValues(alpha: 0.62),
+          color: colorScheme.warningSoft,
           borderRadius: AppBorderRadius.pill,
           border: Border.all(
-            color: colorScheme.tertiary.withValues(alpha: 0.2),
+            color: colorScheme.borderTint(colorScheme.tertiary),
           ),
         ),
         child: Text(

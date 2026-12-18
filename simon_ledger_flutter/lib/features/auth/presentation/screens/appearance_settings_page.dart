@@ -25,8 +25,7 @@ class AppearanceSettingsPage extends ConsumerWidget {
               AppTheme.pagePadding,
               AppSpace.md,
               AppTheme.pagePadding,
-              AppFloatingTabBar.occupiedHeight(context) +
-                  AppSpace.modal,
+              AppFloatingTabBar.occupiedHeight(context) + AppSpace.modal,
             ),
             children: [
               AppSectionCard(
@@ -112,9 +111,7 @@ class _ThemeModeOption extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(top: AppSpace.sm),
       child: Material(
-        color: selected
-            ? colorScheme.primaryContainer.withValues(alpha: 0.36)
-            : colorScheme.surfaceContainerLow.withValues(alpha: 0.32),
+        color: selected ? colorScheme.accentSoft : colorScheme.surfaceSubtle,
         borderRadius: AppBorderRadius.control,
         child: InkWell(
           borderRadius: AppBorderRadius.control,

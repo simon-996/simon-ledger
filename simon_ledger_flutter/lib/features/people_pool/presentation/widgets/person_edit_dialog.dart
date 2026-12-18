@@ -101,7 +101,7 @@ class _PersonEditDialogState extends State<PersonEditDialog> {
                         height: 76,
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
-                          color: colorScheme.primary.withValues(alpha: 0.1),
+                          color: colorScheme.soft(colorScheme.primary),
                           shape: BoxShape.circle,
                         ),
                         child: Text(
@@ -142,10 +142,7 @@ class _PersonEditDialogState extends State<PersonEditDialog> {
                 ),
               ),
             ),
-            Divider(
-              height: 1,
-              color: colorScheme.outlineVariant.withValues(alpha: 0.6),
-            ),
+            Divider(height: 1, color: colorScheme.borderSubtle),
             Padding(
               key: const ValueKey('person-dialog-actions'),
               padding: const EdgeInsets.fromLTRB(

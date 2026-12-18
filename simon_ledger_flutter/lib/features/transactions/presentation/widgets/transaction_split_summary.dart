@@ -200,7 +200,11 @@ class _SplitCurrencyRow extends StatelessWidget {
                 if (scaledWidth < 280) {
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [totalText, const SizedBox(height: AppSpace.xs), splitText],
+                    children: [
+                      totalText,
+                      const SizedBox(height: AppSpace.xs),
+                      splitText,
+                    ],
                   );
                 }
                 return Row(

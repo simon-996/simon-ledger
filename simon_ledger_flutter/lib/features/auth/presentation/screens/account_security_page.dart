@@ -58,11 +58,8 @@ class AccountSecurityPage extends ConsumerWidget {
               const SizedBox(height: AppSpace.sm),
               AppSectionCard(
                 padding: EdgeInsets.zero,
-                color: Color.alphaBlend(
-                  colorScheme.error.withValues(alpha: 0.06),
-                  colorScheme.surface,
-                ),
-                borderColor: colorScheme.error.withValues(alpha: 0.2),
+                color: colorScheme.soft(colorScheme.error),
+                borderColor: colorScheme.borderTint(colorScheme.error),
                 child: ListTile(
                   key: const ValueKey('account-deletion-entry'),
                   contentPadding: const EdgeInsets.symmetric(

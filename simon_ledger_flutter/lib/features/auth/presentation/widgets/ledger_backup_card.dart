@@ -351,9 +351,9 @@ class _BackupNotice extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(AppSpace.md),
       decoration: BoxDecoration(
-        color: colorScheme.tertiaryContainer.withValues(alpha: 0.46),
+        color: colorScheme.warningSoft,
         borderRadius: AppBorderRadius.md,
-        border: Border.all(color: colorScheme.tertiary.withValues(alpha: 0.2)),
+        border: Border.all(color: colorScheme.borderTint(colorScheme.tertiary)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -402,11 +402,9 @@ class _RestoreBoundaryNote extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(AppSpace.md),
       decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerLow.withValues(alpha: 0.58),
+        color: colorScheme.surfaceSubtle,
         borderRadius: AppBorderRadius.control,
-        border: Border.all(
-          color: colorScheme.outlineVariant.withValues(alpha: 0.52),
-        ),
+        border: Border.all(color: colorScheme.borderSubtle),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -511,11 +509,9 @@ class _PreviewStatTile extends StatelessWidget {
         vertical: AppSpace.compactInset,
       ),
       decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerLow.withValues(alpha: 0.6),
+        color: colorScheme.surfaceSubtle,
         borderRadius: AppBorderRadius.control,
-        border: Border.all(
-          color: colorScheme.outlineVariant.withValues(alpha: 0.6),
-        ),
+        border: Border.all(color: colorScheme.borderSubtle),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -552,7 +548,7 @@ TextStyle? _secondaryBodyStyle(BuildContext context) {
 TextStyle? _captionStyle(BuildContext context) {
   final colorScheme = Theme.of(context).colorScheme;
   return Theme.of(context).textTheme.bodySmall?.copyWith(
-    color: colorScheme.onSurfaceVariant.withValues(alpha: 0.82),
+    color: colorScheme.onSurfaceVariant,
     height: 1.4,
   );
 }

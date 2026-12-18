@@ -247,10 +247,10 @@ class _LogoutConfirmSheet extends StatelessWidget {
               key: const ValueKey('logout-pending-warning'),
               padding: const EdgeInsets.all(AppSpace.md),
               decoration: BoxDecoration(
-                color: colorScheme.errorContainer.withValues(alpha: 0.28),
+                color: colorScheme.dangerSoft,
                 borderRadius: AppBorderRadius.control,
                 border: Border.all(
-                  color: colorScheme.error.withValues(alpha: 0.28),
+                  color: colorScheme.borderTint(colorScheme.error),
                 ),
               ),
               child: Row(
@@ -446,11 +446,9 @@ class AccountSyncCenterContent extends StatelessWidget {
             key: const ValueKey('sync-center-status-panel'),
             padding: const EdgeInsets.all(AppSpace.controlInset),
             decoration: BoxDecoration(
-              color: colorScheme.surfaceContainerLow.withValues(alpha: 0.58),
+              color: colorScheme.surfaceSubtle,
               borderRadius: AppBorderRadius.md,
-              border: Border.all(
-                color: colorScheme.outlineVariant.withValues(alpha: 0.52),
-              ),
+              border: Border.all(color: colorScheme.borderSubtle),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -462,7 +460,7 @@ class AccountSyncCenterContent extends StatelessWidget {
                       width: 42,
                       height: 42,
                       decoration: BoxDecoration(
-                        color: statusColor.withValues(alpha: 0.1),
+                        color: colorScheme.soft(statusColor),
                         borderRadius: AppBorderRadius.control,
                       ),
                       child: Icon(statusIcon, color: statusColor, size: 22),
@@ -480,9 +478,7 @@ class AccountSyncCenterContent extends StatelessWidget {
                                 ?.copyWith(
                                   color: hasPending || hasFailures
                                       ? colorScheme.onSurfaceVariant
-                                      : colorScheme.onSurfaceVariant.withValues(
-                                          alpha: 0.52,
-                                        ),
+                                      : colorScheme.onSurfaceVariant,
                                 ),
                           ),
                         ],
@@ -621,7 +617,7 @@ class _ConflictCenterAction extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final radius = AppBorderRadius.control;
     return Material(
-      color: colorScheme.tertiaryContainer.withValues(alpha: 0.42),
+      color: colorScheme.warningSoft,
       borderRadius: radius,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -682,11 +678,9 @@ class _SyncCountChip extends StatelessWidget {
         vertical: AppSpace.xsPlus,
       ),
       decoration: BoxDecoration(
-        color: colorScheme.surface.withValues(alpha: 0.58),
+        color: colorScheme.surfaceCard,
         borderRadius: AppBorderRadius.pill,
-        border: Border.all(
-          color: colorScheme.outlineVariant.withValues(alpha: 0.62),
-        ),
+        border: Border.all(color: colorScheme.borderSubtle),
       ),
       child: Text(
         '$label $count',
@@ -741,7 +735,7 @@ class _AccountLoadingOverlay extends StatelessWidget {
               child: loading
                   ? ColoredBox(
                       key: ValueKey(message),
-                      color: colorScheme.surface.withValues(alpha: 0.5),
+                      color: colorScheme.surfaceCard,
                       child: Center(
                         child: Semantics(
                           liveRegion: true,
@@ -751,15 +745,13 @@ class _AccountLoadingOverlay extends StatelessWidget {
                               color: colorScheme.surfaceContainerLowest,
                               borderRadius: AppBorderRadius.pill,
                               border: Border.all(
-                                color: colorScheme.primary.withValues(
-                                  alpha: 0.2,
+                                color: colorScheme.borderTint(
+                                  colorScheme.primary,
                                 ),
                               ),
                               boxShadow: [
                                 BoxShadow(
-                                  color: colorScheme.shadow.withValues(
-                                    alpha: 0.08,
-                                  ),
+                                  color: colorScheme.shadowSoft,
                                   blurRadius: 16,
                                   offset: const Offset(0, 6),
                                 ),
@@ -1031,8 +1023,7 @@ class _UnifiedProfileCardState extends ConsumerState<_UnifiedProfileCard> {
                         children: [
                           CircleAvatar(
                             radius: 34,
-                            backgroundColor: colorScheme.primaryContainer
-                                .withValues(alpha: 0.72),
+                            backgroundColor: colorScheme.accentSoft,
                             child: Text(
                               profile.personAvatar,
                               style: Theme.of(context).textTheme.headlineMedium,
@@ -1187,9 +1178,9 @@ class _ProfileSyncBanner extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(AppSpace.md),
       decoration: BoxDecoration(
-        color: colorScheme.tertiaryContainer.withValues(alpha: 0.46),
+        color: colorScheme.warningSoft,
         borderRadius: AppBorderRadius.control,
-        border: Border.all(color: colorScheme.tertiary.withValues(alpha: 0.18)),
+        border: Border.all(color: colorScheme.borderTint(colorScheme.tertiary)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,

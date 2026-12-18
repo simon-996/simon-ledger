@@ -279,11 +279,7 @@ class _ConflictGroupCard extends StatelessWidget {
                     : () => onRecordTap!(records[index]),
               ),
               if (index < records.length - 1)
-                Divider(
-                  height: 1,
-                  indent: 58,
-                  color: colorScheme.outlineVariant.withValues(alpha: 0.64),
-                ),
+                Divider(height: 1, indent: 58, color: colorScheme.borderSubtle),
             ],
           ],
         ),
@@ -313,7 +309,7 @@ class _ConflictRecordTile extends StatelessWidget {
           width: 38,
           height: 38,
           decoration: BoxDecoration(
-            color: colorScheme.tertiaryContainer.withValues(alpha: 0.5),
+            color: colorScheme.warningSoft,
             borderRadius: AppBorderRadius.sm,
           ),
           child: Icon(
@@ -347,7 +343,7 @@ class _ConflictRecordTile extends StatelessWidget {
             const SizedBox(width: AppSpace.xxs),
             Icon(
               Icons.chevron_right_rounded,
-              color: colorScheme.onSurfaceVariant.withValues(alpha: 0.54),
+              color: colorScheme.onSurfaceVariant,
             ),
           ],
         ),

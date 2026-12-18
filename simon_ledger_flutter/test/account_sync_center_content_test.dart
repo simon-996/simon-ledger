@@ -116,15 +116,9 @@ void main() {
     final borderRadius = decoration.borderRadius! as BorderRadius;
     final border = decoration.border! as Border;
 
-    expect(
-      decoration.color,
-      colorScheme.surfaceContainerLow.withValues(alpha: 0.58),
-    );
+    expect(decoration.color, colorScheme.surfaceSubtle);
     expect(borderRadius.topLeft.x, AppRadius.md);
-    expect(
-      border.top.color,
-      colorScheme.outlineVariant.withValues(alpha: 0.52),
-    );
+    expect(border.top.color, colorScheme.borderSubtle);
   });
 
   testWidgets('sync center keeps empty state visually quiet', (tester) async {

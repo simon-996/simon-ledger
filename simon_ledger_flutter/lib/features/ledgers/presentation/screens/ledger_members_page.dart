@@ -295,14 +295,14 @@ class _HeaderCard extends StatelessWidget {
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: [
-            colorScheme.primary.withValues(alpha: 0.14),
-            colorScheme.primary.withValues(alpha: 0.04),
+            colorScheme.softStrong(colorScheme.primary),
+            colorScheme.soft(colorScheme.primary),
           ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         borderRadius: AppBorderRadius.md,
-        border: Border.all(color: colorScheme.primary.withValues(alpha: 0.18)),
+        border: Border.all(color: colorScheme.borderTint(colorScheme.primary)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

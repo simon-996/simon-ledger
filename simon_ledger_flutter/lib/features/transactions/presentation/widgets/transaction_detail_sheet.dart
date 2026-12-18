@@ -135,7 +135,7 @@ class _TransactionDetailSheetState
                   height: 4,
                   margin: const EdgeInsets.only(bottom: AppSpace.md),
                   decoration: BoxDecoration(
-                    color: colorScheme.onSurfaceVariant.withValues(alpha: 0.35),
+                    color: colorScheme.onSurfaceVariant,
                     borderRadius: AppBorderRadius.hairline,
                   ),
                 ),

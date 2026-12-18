@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+export 'app_surfaces.dart';
+
 /// Raw color values live here; widgets consume ColorScheme or AppColors.
 ///
 /// Palette A · Alpine Indigo. Interaction color is deliberately separated
@@ -18,6 +20,7 @@ abstract final class AppPalette {
   static const error = Color(0xFFDC2626);
   static const errorContainer = Color(0xFFFEE2E2);
   static const onErrorContainer = Color(0xFF7F1D1D);
+
   /// 收入绿：白底 5.3:1、surfaceLow 5.11:1，16px 金额文本满足 AA。
   static const income = Color(0xFF0B7A5F);
   static const incomeContainer = Color(0xFFECFDF5);

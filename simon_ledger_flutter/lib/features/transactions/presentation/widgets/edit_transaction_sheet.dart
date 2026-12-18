@@ -462,8 +462,7 @@ class _EditTransactionSheetState extends ConsumerState<EditTransactionSheet> {
                                       .textTheme
                                       .titleMedium
                                       ?.copyWith(
-                                        color: colorScheme.onSurfaceVariant
-                                            .withValues(alpha: 0.62),
+                                        color: colorScheme.onSurfaceVariant,
                                       ),
                                   prefixText: '$_selectedCurrency ',
                                   prefixStyle: Theme.of(context)
@@ -697,8 +696,7 @@ class _EditTransactionSheetState extends ConsumerState<EditTransactionSheet> {
                                               colorScheme.surfaceContainerLow,
                                           borderRadius: AppBorderRadius.control,
                                           border: Border.all(
-                                            color: colorScheme.outlineVariant
-                                                .withValues(alpha: 0.72),
+                                            color: colorScheme.borderSubtle,
                                           ),
                                         ),
                                         child: Padding(
@@ -774,11 +772,9 @@ class _EditTransactionSheetState extends ConsumerState<EditTransactionSheet> {
               ),
               DecoratedBox(
                 decoration: BoxDecoration(
-                  color: colorScheme.surface.withValues(alpha: 0.96),
+                  color: colorScheme.surfaceCard,
                   border: Border(
-                    top: BorderSide(
-                      color: colorScheme.outlineVariant.withValues(alpha: 0.7),
-                    ),
+                    top: BorderSide(color: colorScheme.borderSubtle),
                   ),
                 ),
                 child: SafeArea(

@@ -130,9 +130,7 @@ class _BookkeepingAmountPanelState extends State<_BookkeepingAmountPanel> {
       decoration: BoxDecoration(
         color: colorScheme.surfaceContainerLowest,
         borderRadius: AppBorderRadius.card,
-        border: Border.all(
-          color: colorScheme.outlineVariant.withValues(alpha: 0.45),
-        ),
+        border: Border.all(color: colorScheme.borderSubtle),
       ),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(
@@ -186,11 +184,7 @@ class _BookkeepingAmountPanelState extends State<_BookkeepingAmountPanel> {
                         errorMaxLines: 3,
                         hint: '0.00',
                         hintStyle: Theme.of(context).textTheme.titleMedium
-                            ?.copyWith(
-                              color: colorScheme.onSurfaceVariant.withValues(
-                                alpha: 0.58,
-                              ),
-                            ),
+                            ?.copyWith(color: colorScheme.onSurfaceVariant),
                         prefixText: widget.currencies.length <= 1
                             ? null
                             : '${widget.selectedCurrency} ',
@@ -278,9 +272,9 @@ class _BookkeepingSyncBanner extends StatelessWidget {
         vertical: AppSpace.sm,
       ),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.08),
+        color: colorScheme.soft(color),
         borderRadius: AppBorderRadius.sm,
-        border: Border.all(color: color.withValues(alpha: 0.18)),
+        border: Border.all(color: colorScheme.borderTint(color)),
       ),
       child: Row(
         children: [
@@ -448,9 +442,9 @@ class _BookkeepingSaveTray extends StatelessWidget {
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                     colors: [
-                      surfaceColor.withValues(alpha: 0),
-                      surfaceColor.withValues(alpha: 0.72),
-                      surfaceColor.withValues(alpha: 0.96),
+                      surfaceColor.fadeStart,
+                      surfaceColor.fadeMid,
+                      surfaceColor.fadeEnd,
                     ],
                     stops: const [0, 0.32, 0.62],
                   ),

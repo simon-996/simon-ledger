@@ -14,7 +14,7 @@ class _AuthPageHeader extends StatelessWidget {
           width: 56,
           height: 56,
           decoration: BoxDecoration(
-            color: colorScheme.primaryContainer.withValues(alpha: 0.55),
+            color: colorScheme.accentSoft,
             borderRadius: AppBorderRadius.md,
           ),
           child: Icon(
@@ -364,7 +364,7 @@ class _AuthWelcomeSheet extends StatelessWidget {
           const SizedBox(height: AppSpace.xs),
           DecoratedBox(
             decoration: BoxDecoration(
-              color: colorScheme.primary.withValues(alpha: 0.1),
+              color: colorScheme.soft(colorScheme.primary),
               borderRadius: AppBorderRadius.card,
             ),
             child: Padding(

@@ -968,7 +968,7 @@ class _SummaryChartCard extends StatelessWidget {
                 width: 42,
                 height: 42,
                 decoration: BoxDecoration(
-                  color: accent.withValues(alpha: 0.1),
+                  color: colorScheme.soft(accent),
                   borderRadius: AppBorderRadius.control,
                 ),
                 child: Icon(
@@ -1230,10 +1230,8 @@ class _DailyTrend extends StatelessWidget {
                   show: true,
                   drawVerticalLine: false,
                   horizontalInterval: axisInterval,
-                  getDrawingHorizontalLine: (_) => FlLine(
-                    color: colorScheme.outlineVariant.withValues(alpha: 0.4),
-                    strokeWidth: 1,
-                  ),
+                  getDrawingHorizontalLine: (_) =>
+                      FlLine(color: colorScheme.borderSubtle, strokeWidth: 1),
                 ),
                 titlesData: FlTitlesData(
                   topTitles: const AxisTitles(
@@ -1337,7 +1335,7 @@ class _SummaryMetric extends StatelessWidget {
         vertical: AppSpace.compactInset,
       ),
       decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerLow.withValues(alpha: 0.72),
+        color: colorScheme.surfaceSubtle,
         borderRadius: AppBorderRadius.control,
       ),
       child: Column(
@@ -1439,7 +1437,7 @@ class _CategoryBreakdownTile extends StatelessWidget {
                           minHeight: 6,
                           value: progress.clamp(0, 1),
                           color: color,
-                          backgroundColor: color.withValues(alpha: 0.12),
+                          backgroundColor: colorScheme.soft(color),
                         ),
                       ),
                     ],
@@ -1552,9 +1550,7 @@ class _StatsFilterPanel extends StatelessWidget {
           decoration: BoxDecoration(
             color: colorScheme.surfaceContainerLowest,
             borderRadius: AppBorderRadius.card,
-            border: Border.all(
-              color: colorScheme.outlineVariant.withValues(alpha: 0.55),
-            ),
+            border: Border.all(color: colorScheme.borderSubtle),
           ),
           child: Padding(
             padding: EdgeInsets.fromLTRB(
@@ -1679,7 +1675,7 @@ class _LedgerPickerTile extends StatelessWidget {
 
     return Material(
       color: selected
-          ? colorScheme.primaryContainer.withValues(alpha: 0.62)
+          ? colorScheme.accentSoft
           : colorScheme.surfaceContainerLow,
       borderRadius: AppBorderRadius.control,
       child: InkWell(

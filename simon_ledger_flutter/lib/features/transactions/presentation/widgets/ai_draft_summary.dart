@@ -328,7 +328,7 @@ class _AiDraftSummaryState extends State<AiDraftSummary> {
                       color: colorScheme.errorContainer,
                       borderRadius: AppBorderRadius.sm,
                       border: Border.all(
-                        color: colorScheme.error.withValues(alpha: 0.22),
+                        color: colorScheme.soft(colorScheme.error),
                       ),
                     ),
                     padding: const EdgeInsets.all(AppSpace.md),
@@ -402,7 +402,7 @@ class _AiDraftSummaryState extends State<AiDraftSummary> {
       margin: const EdgeInsets.only(bottom: AppSpace.sm),
       padding: EdgeInsets.zero,
       color: blocked ? colorScheme.errorContainer : null,
-      borderColor: blocked ? colorScheme.error.withValues(alpha: 0.34) : null,
+      borderColor: blocked ? colorScheme.borderTint(colorScheme.error) : null,
       child: InkWell(
         key: ValueKey('ai-summary-edit-$field'),
         onTap: widget.busy ? null : () => widget.onEdit(field),

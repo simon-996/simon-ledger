@@ -121,11 +121,8 @@ class _AccountDeletionPageState extends ConsumerState<AccountDeletionPage> {
       ),
       children: [
         AppSectionCard(
-          color: Color.alphaBlend(
-            colorScheme.errorContainer.withValues(alpha: 0.08),
-            colorScheme.surface,
-          ),
-          borderColor: colorScheme.error.withValues(alpha: 0.2),
+          color: colorScheme.dangerSoft,
+          borderColor: colorScheme.borderTint(colorScheme.error),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

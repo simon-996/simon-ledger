@@ -214,8 +214,7 @@ class _CategoryManagerSheetState extends State<_CategoryManagerSheet> {
                               leading: _saving
                                   ? Icon(
                                       Icons.drag_indicator_rounded,
-                                      color: colorScheme.onSurfaceVariant
-                                          .withValues(alpha: 0.38),
+                                      color: colorScheme.onSurfaceVariant,
                                     )
                                   : ReorderableDragStartListener(
                                       key: ValueKey(

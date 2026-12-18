@@ -14,7 +14,7 @@ Future<OnboardingAction?> showOnboardingFlow(BuildContext context) {
     context: context,
     barrierDismissible: false,
     barrierLabel: '新用户引导',
-    barrierColor: Theme.of(context).colorScheme.scrim.withValues(alpha: 0.12),
+    barrierColor: Theme.of(context).colorScheme.scrimSubtle,
     transitionDuration: AppMotion.normal,
     pageBuilder: (context, animation, secondaryAnimation) {
       return const SimonOnboardingFlow();

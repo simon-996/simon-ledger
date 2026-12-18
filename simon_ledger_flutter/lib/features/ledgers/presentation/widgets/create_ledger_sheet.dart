@@ -1264,7 +1264,7 @@ class _CountPill extends StatelessWidget {
         vertical: AppSpace.xs,
       ),
       decoration: BoxDecoration(
-        color: colorScheme.primary.withValues(alpha: 0.1),
+        color: colorScheme.soft(colorScheme.primary),
         borderRadius: AppBorderRadius.pill,
       ),
       child: Text(
@@ -1391,8 +1391,8 @@ class _PersonSelectTile extends StatelessWidget {
           ),
           decoration: BoxDecoration(
             color: selected
-                ? colorScheme.primary.withValues(alpha: 0.12)
-                : colorScheme.surfaceContainerHigh.withValues(alpha: 0.72),
+                ? colorScheme.soft(colorScheme.primary)
+                : colorScheme.surfaceMuted,
             borderRadius: AppBorderRadius.control,
           ),
           child: Row(
@@ -1400,7 +1400,7 @@ class _PersonSelectTile extends StatelessWidget {
               CircleAvatar(
                 radius: 17,
                 backgroundColor: selected
-                    ? colorScheme.primary.withValues(alpha: 0.12)
+                    ? colorScheme.soft(colorScheme.primary)
                     : colorScheme.surfaceContainerHigh,
                 child: Text(person.avatar, style: context.text.appBarTitle),
               ),
@@ -1526,10 +1526,10 @@ class _SyncToCloudSwitch extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     return Material(
-      color: colorScheme.primary.withValues(alpha: 0.06),
+      color: colorScheme.soft(colorScheme.primary),
       shape: RoundedRectangleBorder(
         borderRadius: AppBorderRadius.control,
-        side: BorderSide(color: colorScheme.primary.withValues(alpha: 0.12)),
+        side: BorderSide(color: colorScheme.borderTint(colorScheme.primary)),
       ),
       clipBehavior: Clip.antiAlias,
       child: SwitchListTile(
