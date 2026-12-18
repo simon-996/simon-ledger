@@ -73,7 +73,7 @@
 
 ### 1.5 文字排版（`AppTypography`）
 
-唯一入口是 `Theme.of(context).textTheme` 的 M3 角色；`context.text.*` 是与主题同值的语义快捷别名，仅设计系统组件内部使用，业务页新增代码统一走 `textTheme`，不得覆盖 `fontWeight` / `fontSize`（历史覆盖按 T014 清理）。
+唯一入口是 `Theme.of(context).textTheme` 的 M3 角色（金额等专用语义样式走 `AppTextStyles`）；`context.text.*` 是与主题同值的语义快捷别名，仅设计系统组件内部使用，业务页统一走 `textTheme`，不得覆盖 `fontWeight` / `fontSize`。T014 已清理 `lib/features/` 内全部 `copyWith(fontWeight: ...)`、裸 `TextStyle(` 与局部 `fontSize`（离线分享位图导出 `share_ledger_image_widget.dart` 除外，守卫已覆盖）。
 
 | 用途 | textTheme 角色 | 字号 / 字重 | 行高 |
 | --- | --- | --- | --- |
@@ -93,7 +93,7 @@
 ## 2. 页面与弹层基线和视觉对齐
 
 1. **一条页面基线**：页面左右内距固定 `AppTheme.pagePadding = 18`，页面内所有标题、工具栏、列表、卡片、整列按钮共用同一左/右边线；卡片内层沿自己的 16 内距对齐。
-2. **一条弹层基线**：底部弹层与居中弹窗左右内距固定 `AppSpace.modal = 20`（`AppSpace.sheet` 预设同步），弹窗统一通过 `AppAlertDialog` 构建（默认内距 20，禁止直接使用 `AlertDialog`），不再在 16/18/20 之间混用。
+2. **一条弹层基线**：底部弹层与居中弹窗左右内距固定 `AppSpace.modal = 20`（`AppSpace.sheet` 预设同步）。底部弹层统一由 `showAppSheet` 打开（默认 `isScrollControlled`、`useSafeArea`、`showDragHandle`），标准弹层内容用 `AppSheetScaffold`（默认 `AppSpace.sheet` 内距、底部键盘避让、最高 `0.92` 屏高）；全屏复杂表单（创建/编辑账本、记账/明细/分摊/分类管理）保留自身滚动布局，但仍通过 `showAppSheet` 统一容器参数。弹窗统一通过 `AppAlertDialog` 构建（默认内距 20，禁止直接使用 `AlertDialog`）；简单确认使用 `showAppConfirmDialog(context, title:, message:, confirmLabel:)`，复杂表单/自定义内容继续用 `AppAlertDialog`。
 3. **统一内容列宽**：引导/登录 520、记账/我的 680、账本/统计/全部下钻页 840（`AppContentFrame` 默认 840），宽屏留白由 `Center` 居中吸收；外层桌面壳允许 1240。
 4. **分组节奏**：组内 8、字段 12、卡片内 16、区块 24、首屏 32；标题与正文/插图间距只选 `AppSpace.sm/lg/xl` 之一；不得用 Token 算术拼出 5/9/11/13/22 这类暗值。
 5. **分组表达关系**：相关项用容器或分割线成组；不同组之间用留白分隔；不对每个列表项堆卡片或阴影。
@@ -120,7 +120,7 @@
 
 ### 3.2 输入与选择（`app_inputs.dart`）
 
-- `AppTextField`：统一表单输入（`AppRadius.md` / 主题 InputDecoration），含前置图标、`helperText`、`maxLength`、密码显隐；业务页不直接用裸 `TextField`（历史 8 处按 T014 清理）。
+- `AppTextField`（T014 已完成统一入口）：业务页统一使用，支持 `fieldKey`（透传底层 `TextField`/`TextFormField` 以兼容既有测试探针）、`controller`/`initialValue`、`label`/`hint`、`prefixText`/`suffixText`、`prefixIcon`、`suffixIcon`、`helperText`/`errorText` 与 `helperMaxLines`/`errorMaxLines`、`maxLength`、`validator`（存在时内部用 `TextFormField`）、`autofillHints`、密码显隐（48dp 切换）；业务页禁止直接写裸 `TextField` / `TextFormField`（守卫已覆盖）。
 - `AppSelectField` / `AppSearchField`：48dp 白色胶囊（`surfaceContainerLowest` + 发丝边 + 32dp 淡蓝紫图标托底）；顶部三页统一；搜索清除只回调一次；`trailing` 内嵌动作（如邀请码「粘贴」）。
 - 统计筛选卡：28 圆角白卡，底部保留 `AppSpace.lg`，时间标签与筛选行距 `AppSpace.md`。
 - **单选用一套组件（T013 已完成）**：`lib/core/widgets/app_selection.dart` 提供 `AppSelectionChip`、`AppSegmentedControl<T>` 与 `AppSelectionOption<T>`；选中态为 `surfaceContainerLowest` 上叠加 accent 10% 浅底 + accent 0.55 描边，未选为 `surfaceContainerLow` + `outlineVariant` 0.72；外框 ≥48dp，窄屏长标签可 `labelWrap` 换行。业务页禁止再使用 `SegmentedButton` / `ChoiceChip` / `FilterChip` 或直接引用 `AppSelectionStyles`（守卫已覆盖）。
@@ -150,5 +150,5 @@
 - 热区 ≥48dp（仅 `AppButton.secondary`/`subtleDestructive` 允许 44 视觉高度并由 `MaterialTapTargetSize.padded` 补足）。
 - 常规文字对比度 ≥4.5:1；关键浅色对由 `test/app_theme_test.dart` 断言（含 `income`）。
 - 文字缩放 1.8x、280dp 窄屏、深色主题均有布局测试；`disableAnimations`/`highContrast` 走降级路径。
-- `test/design_system_guards_test.dart` 必须拦住：数字 `EdgeInsets`/`BorderRadius`/`fontSize`、`*Button.styleFrom`、`FontWeight.w800/w900`、新增 `BackdropFilter`；以及 v3 新增规则：`lib/features` 内的原生文字/描边/填充按钮（白名单除外）、`< 40` 的数字 `SizedBox`、Token 算术、`lib/core` 中新增裸半径、业务层 `SegmentedButton`/`ChoiceChip`/`FilterChip`/`AppSelectionStyles`。
+- `test/design_system_guards_test.dart` 必须拦住：数字 `EdgeInsets`/`BorderRadius`/`fontSize`、`*Button.styleFrom`、`FontWeight.w800/w900`、新增 `BackdropFilter`；以及 v3 新增规则：`lib/features` 内的原生文字/描边/填充按钮（白名单除外）、`< 40` 的数字 `SizedBox`、Token 算术、`lib/core` 中新增裸半径、业务层 `SegmentedButton`/`ChoiceChip`/`FilterChip`/`AppSelectionStyles`、直接 `showModalBottomSheet`、裸 `TextField`/`TextFormField`、业务层 `fontWeight` 覆盖与裸 `TextStyle(`（分享导出位图白名单除外）。
 - 每次 UI 改动：先跑 `flutter analyze --no-fatal-infos`，再跑 `flutter test`；涉及视觉的条目在 TODO 记验收证据。

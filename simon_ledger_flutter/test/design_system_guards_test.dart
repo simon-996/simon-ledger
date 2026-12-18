@@ -403,6 +403,38 @@ void main() {
       expect(_report(RegExp(r'AppSelectionStyles\.')), isEmpty);
     });
 
+    test('sheets enter through the unified sheet helper', () {
+      expect(
+        _report(
+          RegExp(r'(?<![A-Za-z0-9_.])showModalBottomSheet\s*(?:<[^>]*>)?\s*\('),
+        ),
+        isEmpty,
+      );
+    });
+
+    test('inputs enter through AppTextField', () {
+      expect(
+        _report(RegExp(r'(?<![A-Za-z0-9_])(?:TextField|TextFormField)\s*\(')),
+        isEmpty,
+      );
+    });
+
+    test(
+      'features use theme typography instead of local fontWeight/TextStyle',
+      () {
+        expect(
+          _report(RegExp(r'fontWeight\s*:'), skipShareExport: true),
+          isEmpty,
+        );
+        expect(
+          _report(
+            RegExp(r'(?<![A-Za-z0-9_])TextStyle\s*\('),
+            skipShareExport: true,
+          ),
+          isEmpty,
+        );
+      },
+    );
   });
 
   group('scanner fixtures', () {

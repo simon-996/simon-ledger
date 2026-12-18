@@ -170,8 +170,7 @@ class AiDraftOverview extends StatelessWidget {
                                       '未命名事项',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: Theme.of(context).textTheme.bodyMedium
-                                ?.copyWith(fontWeight: FontWeight.w700),
+                            style: Theme.of(context).textTheme.bodyMedium,
                           ),
                           const Spacer(),
                           Row(

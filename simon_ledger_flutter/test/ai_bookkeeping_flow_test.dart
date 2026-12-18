@@ -10,6 +10,7 @@ import 'package:simon_ledger_flutter/core/models/ai_draft.dart';
 import 'package:simon_ledger_flutter/core/models/ledger.dart';
 import 'package:simon_ledger_flutter/core/models/person.dart';
 import 'package:simon_ledger_flutter/core/models/transaction_record.dart';
+import 'package:simon_ledger_flutter/core/widgets/app_selection.dart';
 import 'package:simon_ledger_flutter/core/preferences/transaction_category_preference.dart';
 import 'package:simon_ledger_flutter/core/network/api_client.dart';
 import 'package:simon_ledger_flutter/core/network/token_store.dart';
@@ -1272,7 +1273,10 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final paymentChips = tester.widgetList<ChoiceChip>(find.byType(ChoiceChip));
+    final paymentChips = tester
+        .widgetList<AppSelectionChip>(find.byType(AppSelectionChip))
+        .where((chip) => chip.label == '个人垫付' || chip.label == '共同支出');
+    expect(paymentChips, hasLength(2));
     expect(paymentChips.map((chip) => chip.selected), everyElement(isFalse));
     await tester.ensureVisible(find.text('确认记账'));
     await tester.tap(find.text('确认记账'));

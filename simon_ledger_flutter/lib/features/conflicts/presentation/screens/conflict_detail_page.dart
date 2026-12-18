@@ -335,9 +335,7 @@ class ConflictDetailContent extends StatelessWidget {
         const SizedBox(height: AppSpace.page),
         Text(
           changed.isEmpty ? '版本差异' : '不同字段 ${changed.length} 项',
-          style: Theme.of(
-            context,
-          ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+          style: Theme.of(context).textTheme.titleMedium,
         ),
         const SizedBox(height: AppSpace.compactInset),
         if (changed.isEmpty)
@@ -460,12 +458,7 @@ class _ConflictSummary extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  '需要你的选择',
-                  style: Theme.of(
-                    context,
-                  ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
-                ),
+                Text('需要你的选择', style: Theme.of(context).textTheme.titleSmall),
                 const SizedBox(height: AppSpace.xs),
                 Text(
                   message,
@@ -546,18 +539,15 @@ class _FieldComparisonCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   field.label,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+                  style: Theme.of(context).textTheme.titleSmall,
                 ),
               ),
               if (changed)
                 Text(
                   '有差异',
-                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    color: colorScheme.primary,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.labelSmall?.copyWith(color: colorScheme.primary),
                 ),
             ],
           ),
@@ -591,17 +581,11 @@ class _VersionValue extends StatelessWidget {
             label,
             style: Theme.of(context).textTheme.labelMedium?.copyWith(
               color: colorScheme.onSurfaceVariant,
-              fontWeight: FontWeight.w700,
             ),
           ),
         ),
         Expanded(
-          child: Text(
-            value,
-            style: Theme.of(
-              context,
-            ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
-          ),
+          child: Text(value, style: Theme.of(context).textTheme.bodyMedium),
         ),
       ],
     );

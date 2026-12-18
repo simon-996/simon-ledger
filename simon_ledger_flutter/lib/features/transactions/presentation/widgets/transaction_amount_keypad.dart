@@ -36,10 +36,9 @@ class BookkeepingAmountKeypad extends StatelessWidget {
                   preview,
                   key: const ValueKey('bookkeeping-expression-preview'),
                   textAlign: TextAlign.right,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: colorScheme.primary,
-                    fontWeight: FontWeight.w700,
-                  ),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.bodySmall?.copyWith(color: colorScheme.primary),
                 ),
               );
             },

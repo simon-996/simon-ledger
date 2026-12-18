@@ -25,6 +25,7 @@ import '../../../../core/widgets/app_components.dart';
 import 'ai_draft_overview.dart';
 import 'ai_draft_review.dart';
 import 'ai_draft_summary.dart';
+import '../../../../core/widgets/app_inputs.dart';
 
 bool isAiBookkeepingEligible(Ledger ledger, bool signedIn) =>
     signedIn && ledger.isCloudManaged && ledger.canRecordTransactions;
@@ -168,10 +169,7 @@ class _AiBookkeepingFlowState extends State<AiBookkeepingFlow> {
           '多语种识别会增加识别耗时，建议只在小票包含这些语言时勾选。',
         ),
         actions: [
-          AppButton.text(
-            label: '知道了',
-            onPressed: () => Navigator.pop(context),
-          ),
+          AppButton.text(label: '知道了', onPressed: () => Navigator.pop(context)),
         ],
       ),
     );
@@ -1016,7 +1014,7 @@ class _AiBookkeepingFlowState extends State<AiBookkeepingFlow> {
                     ),
                     child: Text(
                       _error!,
-                      style: TextStyle(
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         color: Theme.of(context).colorScheme.error,
                       ),
                     ),
@@ -1043,17 +1041,15 @@ class _AiBookkeepingFlowState extends State<AiBookkeepingFlow> {
                         children: [
                           const Text('描述一笔或多笔流水，生成后逐笔复核。'),
                           const SizedBox(height: AppSpace.md),
-                          TextField(
+                          AppTextField(
                             controller: _text,
                             enabled: !_busy,
                             maxLines: 4,
                             maxLength: 1000,
                             onChanged: _persistInput,
-                            decoration: const InputDecoration(
-                              labelText: '描述要记的流水',
-                              hintText:
-                                  '例如：张三吃早餐花了20元，所有人一起坐地铁花了30泰铢，所有人吃零食花了80元，李四垫付的',
-                            ),
+                            label: '描述要记的流水',
+                            hint:
+                                '例如：张三吃早餐花了20元，所有人一起坐地铁花了30泰铢，所有人吃零食花了80元，李四垫付的',
                           ),
                           const SizedBox(height: AppSpace.md),
                           if (widget.canParseImage) ...[
@@ -1165,11 +1161,12 @@ class _AiBookkeepingFlowState extends State<AiBookkeepingFlow> {
                                 Text(
                                   _recordingHint!,
                                   key: const ValueKey('ai-recording-hint'),
-                                  style: TextStyle(
-                                    color: Theme.of(
-                                      context,
-                                    ).colorScheme.tertiary,
-                                  ),
+                                  style: Theme.of(context).textTheme.bodySmall
+                                      ?.copyWith(
+                                        color: Theme.of(
+                                          context,
+                                        ).colorScheme.tertiary,
+                                      ),
                                 ),
                               ],
                               const SizedBox(height: AppSpace.sm),

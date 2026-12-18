@@ -75,7 +75,6 @@ class _SettlementPeopleSection extends StatelessWidget {
             key: const ValueKey('settlement-amount'),
             style: theme.textTheme.headlineSmall?.copyWith(
               color: theme.colorScheme.primary,
-              fontWeight: FontWeight.bold,
             ),
           ),
         ],
@@ -169,8 +168,8 @@ class _BookkeepingAmountPanelState extends State<_BookkeepingAmountPanel> {
                       height: widget.errorText == null
                           ? transactionAmountControlHeight
                           : 118,
-                      child: TextField(
-                        key: const ValueKey('bookkeeping-amount-input'),
+                      child: AppTextField(
+                        fieldKey: const ValueKey('bookkeeping-amount-input'),
                         enabled: widget.enabled,
                         controller: widget.amountController,
                         focusNode: widget.amountFocusNode,
@@ -182,40 +181,32 @@ class _BookkeepingAmountPanelState extends State<_BookkeepingAmountPanel> {
                                     ? context.text.amountInputLarge
                                     : context.text.amountInputCompact)
                                 .copyWith(height: 1.05),
-                        decoration: InputDecoration(
-                          labelText: '金额',
-                          errorText: widget.errorText,
-                          errorMaxLines: 3,
-                          hintText: '0.00',
-                          hintStyle: Theme.of(context).textTheme.titleMedium
-                              ?.copyWith(
-                                color: colorScheme.onSurfaceVariant.withValues(
-                                  alpha: 0.58,
-                                ),
-                                fontWeight: FontWeight.w700,
+                        label: '金额',
+                        errorText: widget.errorText,
+                        errorMaxLines: 3,
+                        hint: '0.00',
+                        hintStyle: Theme.of(context).textTheme.titleMedium
+                            ?.copyWith(
+                              color: colorScheme.onSurfaceVariant.withValues(
+                                alpha: 0.58,
                               ),
-                          prefixText: widget.currencies.length <= 1
-                              ? null
-                              : '${widget.selectedCurrency} ',
-                          prefixStyle: Theme.of(context).textTheme.labelLarge
-                              ?.copyWith(
-                                color: colorScheme.onSurfaceVariant,
-                                fontWeight: AppTheme.emphasisWeight,
-                              ),
-                          suffixIcon: IconButton(
-                            key: const ValueKey('bookkeeping-keypad-toggle'),
-                            tooltip: _keypadVisible ? '收起计算器' : '打开计算器',
-                            icon: Icon(
-                              _keypadVisible
-                                  ? Icons.keyboard_hide_outlined
-                                  : Icons.calculate_outlined,
                             ),
-                            onPressed: widget.enabled
-                                ? () => setState(
-                                    () => _keypadVisible = !_keypadVisible,
-                                  )
-                                : null,
-                          ),
+                        prefixText: widget.currencies.length <= 1
+                            ? null
+                            : '${widget.selectedCurrency} ',
+                        prefixStyle: Theme.of(context).textTheme.labelLarge
+                            ?.copyWith(color: colorScheme.onSurfaceVariant),
+                        suffixIcon: AppIconButton(
+                          key: const ValueKey('bookkeeping-keypad-toggle'),
+                          tooltip: _keypadVisible ? '收起计算器' : '打开计算器',
+                          icon: _keypadVisible
+                              ? Icons.keyboard_hide_outlined
+                              : Icons.calculate_outlined,
+                          onPressed: widget.enabled
+                              ? () => setState(
+                                  () => _keypadVisible = !_keypadVisible,
+                                )
+                              : null,
                         ),
                         onChanged: widget.onAmountChanged,
                       ),
@@ -245,7 +236,6 @@ class _BookkeepingAmountPanelState extends State<_BookkeepingAmountPanel> {
                       textAlign: TextAlign.right,
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         color: colorScheme.primary,
-                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   );
@@ -305,10 +295,9 @@ class _BookkeepingSyncBanner extends StatelessWidget {
               failed
                   ? '部分数据同步失败，已保存在本机'
                   : '待同步 ${status.pendingCount} 项，联网后自动上传',
-              style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                color: color,
-                fontWeight: FontWeight.w700,
-              ),
+              style: Theme.of(
+                context,
+              ).textTheme.labelMedium?.copyWith(color: color),
             ),
           ),
         ],
@@ -372,7 +361,7 @@ class _QuickEntryHeader extends StatelessWidget {
   }
 
   Future<void> _showLedgerPicker(BuildContext context) async {
-    final picked = await showModalBottomSheet<String>(
+    final picked = await showAppSheet<String>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
@@ -419,9 +408,7 @@ class _BookkeepingSaveTray extends StatelessWidget {
     required double keyboardBottom,
   }) {
     final barReserve = math.max(navigationReserve, bottomSafeInset);
-    return contentHeight +
-        AppSpace.xxl +
-        math.max(barReserve, keyboardBottom);
+    return contentHeight + AppSpace.xxl + math.max(barReserve, keyboardBottom);
   }
 
   final double navigationReserve;

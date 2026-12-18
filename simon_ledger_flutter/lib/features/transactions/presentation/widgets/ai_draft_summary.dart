@@ -159,9 +159,7 @@ class _AiDraftSummaryState extends State<AiDraftSummary> {
             children: [
               Text(
                 '第 ${widget.item.position}/${widget.item.total} 笔',
-                style: Theme.of(
-                  context,
-                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+                style: Theme.of(context).textTheme.titleMedium,
               ),
               const SizedBox(height: AppSpace.compactInset),
               LinearProgressIndicator(
@@ -193,9 +191,7 @@ class _AiDraftSummaryState extends State<AiDraftSummary> {
                     padding: const EdgeInsets.symmetric(vertical: AppSpace.xxs),
                     child: Text(
                       _draft.categorySuggestion ?? '待选择分类',
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
+                      style: Theme.of(context).textTheme.titleMedium,
                     ),
                   ),
                 ),
@@ -212,7 +208,6 @@ class _AiDraftSummaryState extends State<AiDraftSummary> {
                       _amountLabel,
                       style: Theme.of(context).textTheme.headlineSmall
                           ?.copyWith(
-                            fontWeight: FontWeight.w700,
                             color: _amountLabel == '金额待核对'
                                 ? colorScheme.error
                                 : colorScheme.onSurface,
@@ -342,8 +337,7 @@ class _AiDraftSummaryState extends State<AiDraftSummary> {
                       children: [
                         Text(
                           '还有 ${blockers.length} 项待确认',
-                          style: Theme.of(context).textTheme.titleSmall
-                              ?.copyWith(fontWeight: FontWeight.w700),
+                          style: Theme.of(context).textTheme.titleSmall,
                         ),
                         for (final field in blockers)
                           AppButton.text(
@@ -433,14 +427,13 @@ class _AiDraftSummaryState extends State<AiDraftSummary> {
                       color: blocked
                           ? colorScheme.onErrorContainer
                           : colorScheme.onSurfaceVariant,
-                      fontWeight: blocked ? FontWeight.w600 : null,
                     ),
                   ),
                 ),
                 Expanded(
                   child: Text(
                     value,
-                    style: TextStyle(
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
                       color: blocked ? colorScheme.onErrorContainer : null,
                     ),
                   ),

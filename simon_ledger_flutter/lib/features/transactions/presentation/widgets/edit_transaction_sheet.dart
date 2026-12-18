@@ -17,6 +17,7 @@ import '../providers/transaction_provider.dart';
 import 'transaction_form_components.dart';
 import 'transaction_split_draft.dart';
 import 'transaction_split_editor.dart';
+import '../../../../core/widgets/app_inputs.dart';
 
 class EditTransactionSheet extends ConsumerStatefulWidget {
   const EditTransactionSheet({
@@ -442,42 +443,35 @@ class _EditTransactionSheetState extends ConsumerState<EditTransactionSheet> {
                                 height: _amountError == null
                                     ? transactionAmountControlHeight
                                     : 118,
-                                child: TextField(
-                                  key: _amountAnchor,
+                                child: AppTextField(
+                                  fieldKey: _amountAnchor,
                                   focusNode: _amountFocus,
                                   controller: _amountController,
                                   keyboardType:
                                       const TextInputType.numberWithOptions(
                                         decimal: true,
                                       ),
-                                  style: Theme.of(context)
+                                  style: Theme.of(
+                                    context,
+                                  ).textTheme.headlineSmall,
+                                  label: '金额',
+                                  errorText: _amountError,
+                                  errorMaxLines: 3,
+                                  hint: '0.00',
+                                  hintStyle: Theme.of(context)
                                       .textTheme
-                                      .headlineSmall
+                                      .titleMedium
                                       ?.copyWith(
-                                        fontWeight: AppTheme.emphasisWeight,
+                                        color: colorScheme.onSurfaceVariant
+                                            .withValues(alpha: 0.62),
                                       ),
-                                  decoration: InputDecoration(
-                                    labelText: '金额',
-                                    errorText: _amountError,
-                                    errorMaxLines: 3,
-                                    hintText: '0.00',
-                                    hintStyle: Theme.of(context)
-                                        .textTheme
-                                        .titleMedium
-                                        ?.copyWith(
-                                          color: colorScheme.onSurfaceVariant
-                                              .withValues(alpha: 0.62),
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                    prefixText: '$_selectedCurrency ',
-                                    prefixStyle: Theme.of(context)
-                                        .textTheme
-                                        .labelLarge
-                                        ?.copyWith(
-                                          color: colorScheme.onSurfaceVariant,
-                                          fontWeight: AppTheme.emphasisWeight,
-                                        ),
-                                  ),
+                                  prefixText: '$_selectedCurrency ',
+                                  prefixStyle: Theme.of(context)
+                                      .textTheme
+                                      .labelLarge
+                                      ?.copyWith(
+                                        color: colorScheme.onSurfaceVariant,
+                                      ),
                                   onChanged: (value) {
                                     _limitAmountPrecision(value);
                                     if (_usesCustomSplit) _syncSplitInputs();
@@ -721,7 +715,9 @@ class _EditTransactionSheetState extends ConsumerState<EditTransactionSheet> {
                                                   context,
                                                 ).textTheme.titleSmall,
                                               ),
-                                              const SizedBox(height: AppSpace.sm),
+                                              const SizedBox(
+                                                height: AppSpace.sm,
+                                              ),
                                               AppPersonChoiceGrid(
                                                 items: personChoices,
                                                 selectedId: _payerPersonUuid,
@@ -760,15 +756,13 @@ class _EditTransactionSheetState extends ConsumerState<EditTransactionSheet> {
                       ),
                       KeyedSubtree(
                         key: _noteAnchor,
-                        child: TextField(
+                        child: AppTextField(
                           controller: _noteController,
                           maxLength: 512,
                           maxLengthEnforcement: MaxLengthEnforcement.none,
-                          decoration: InputDecoration(
-                            labelText: '备注（选填）',
-                            errorText: _noteError,
-                            prefixIcon: const Icon(Icons.notes_outlined),
-                          ),
+                          label: '备注（选填）',
+                          errorText: _noteError,
+                          prefixIcon: Icons.notes_outlined,
                           maxLines: 2,
                           minLines: 1,
                         ),
@@ -853,12 +847,7 @@ class _EditSheetHeader extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
-                '编辑明细',
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  fontWeight: AppTheme.headingWeight,
-                ),
-              ),
+              Text('编辑明细', style: Theme.of(context).textTheme.titleLarge),
               const SizedBox(height: AppSpace.xxs),
               Text(
                 '${ledger.name} · ${ledger.isLocalOnly ? '本机账本' : '多端同步'}',
@@ -866,7 +855,6 @@ class _EditSheetHeader extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: Theme.of(context).textTheme.labelSmall?.copyWith(
                   color: colorScheme.onSurfaceVariant,
-                  fontWeight: FontWeight.w700,
                 ),
               ),
             ],

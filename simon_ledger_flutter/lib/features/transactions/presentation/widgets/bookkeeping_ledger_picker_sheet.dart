@@ -34,72 +34,65 @@ class _LedgerPickerSheetState extends State<_LedgerPickerSheet> {
 
     return FractionallySizedBox(
       heightFactor: 0.78,
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpace.modal,
-            0,
-            AppSpace.modal,
-            AppSpace.lg,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      '选择所属账本',
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: AppTheme.headingWeight,
-                      ),
-                    ),
+      child: AppSheetScaffold(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpace.modal,
+          0,
+          AppSpace.modal,
+          AppSpace.lg,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    '选择所属账本',
+                    style: Theme.of(context).textTheme.titleMedium,
                   ),
-                  Text(
-                    '${visibleLedgers.length}/${widget.ledgers.length}',
-                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
-                      fontWeight: FontWeight.w700,
-                    ),
+                ),
+                Text(
+                  '${visibleLedgers.length}/${widget.ledgers.length}',
+                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                    color: colorScheme.onSurfaceVariant,
                   ),
-                ],
-              ),
-              const SizedBox(height: AppSpace.md),
-              _LedgerPickerSearchField(
-                controller: _searchController,
-                onChanged: (value) {
-                  setState(() => _keyword = value.trim().toLowerCase());
-                },
-              ),
-              const SizedBox(height: AppSpace.md),
-              Expanded(
-                child: visibleLedgers.isEmpty
-                    ? const AppEmptyState(
-                        icon: Icons.search_off_rounded,
-                        title: '没有匹配的账本',
-                        message: '换个账本名称试试。',
-                      )
-                    : ListView.separated(
-                        clipBehavior: Clip.hardEdge,
-                        itemCount: visibleLedgers.length,
-                        separatorBuilder: (context, index) =>
-                            const SizedBox(height: AppSpace.sm),
-                        itemBuilder: (context, index) {
-                          final item = visibleLedgers[index];
-                          final selected =
-                              item.uuid == widget.selectedLedgerUuid;
-                          return _LedgerPickerItem(
-                            ledger: item,
-                            peopleById: widget.peopleById,
-                            selected: selected,
-                            onTap: () => Navigator.of(context).pop(item.uuid),
-                          );
-                        },
-                      ),
-              ),
-            ],
-          ),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpace.md),
+            _LedgerPickerSearchField(
+              controller: _searchController,
+              onChanged: (value) {
+                setState(() => _keyword = value.trim().toLowerCase());
+              },
+            ),
+            const SizedBox(height: AppSpace.md),
+            Expanded(
+              child: visibleLedgers.isEmpty
+                  ? const AppEmptyState(
+                      icon: Icons.search_off_rounded,
+                      title: '没有匹配的账本',
+                      message: '换个账本名称试试。',
+                    )
+                  : ListView.separated(
+                      clipBehavior: Clip.hardEdge,
+                      itemCount: visibleLedgers.length,
+                      separatorBuilder: (context, index) =>
+                          const SizedBox(height: AppSpace.sm),
+                      itemBuilder: (context, index) {
+                        final item = visibleLedgers[index];
+                        final selected = item.uuid == widget.selectedLedgerUuid;
+                        return _LedgerPickerItem(
+                          ledger: item,
+                          peopleById: widget.peopleById,
+                          selected: selected,
+                          onTap: () => Navigator.of(context).pop(item.uuid),
+                        );
+                      },
+                    ),
+            ),
+          ],
         ),
       ),
     );
@@ -151,7 +144,6 @@ class _LedgerPickerItem extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final metadataStyle = Theme.of(context).textTheme.labelSmall?.copyWith(
       color: colorScheme.onSurfaceVariant.withValues(alpha: 0.72),
-      fontWeight: FontWeight.w500,
     );
     final localManualPeople = ledger.personUuids
         .map((uuid) => personOrFallback(peopleById, uuid, name: '人员'))
@@ -195,8 +187,7 @@ class _LedgerPickerItem extends StatelessWidget {
                         ledger.name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.titleMedium
-                            ?.copyWith(fontWeight: AppTheme.headingWeight),
+                        style: Theme.of(context).textTheme.titleMedium,
                       ),
                     ),
                     const SizedBox(width: AppSpace.sm),
@@ -276,7 +267,6 @@ class _LedgerMetaChip extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: Theme.of(context).textTheme.labelSmall?.copyWith(
               color: colorScheme.onSurfaceVariant,
-              fontWeight: FontWeight.w700,
             ),
           ),
         ],

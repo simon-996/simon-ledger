@@ -75,9 +75,7 @@ class _ProfileDialogState extends State<_ProfileDialog> {
             Text(
               '选择头像',
               textAlign: TextAlign.center,
-              style: Theme.of(
-                context,
-              ).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600),
+              style: Theme.of(context).textTheme.labelLarge,
             ),
             const SizedBox(height: AppSpace.compactInset),
             SizedBox(
@@ -241,7 +239,10 @@ class _ProfileAvatarPreview extends StatelessWidget {
           child: Text(
             avatar,
             key: ValueKey('profile-avatar-preview-$avatarKey'),
-            style: const TextStyle(fontSize: AppAvatarSize.hero, height: 1),
+            style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+              fontSize: AppAvatarSize.hero,
+              height: 1,
+            ),
           ),
         ),
       ),
@@ -322,7 +323,10 @@ class _ProfileAvatarChoice extends StatelessWidget {
               child: Center(
                 child: Text(
                   option.avatar,
-                  style: const TextStyle(fontSize: AppAvatarSize.md, height: 1),
+                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                    fontSize: AppAvatarSize.md,
+                    height: 1,
+                  ),
                 ),
               ),
             ),
@@ -356,9 +360,7 @@ class _ProfileAvatarPageIndicator extends StatelessWidget {
           curve: AppMotion.standard,
           width: selected ? 18 : 6,
           height: 6,
-          margin: const EdgeInsets.symmetric(
-            horizontal: AppSpace.xs,
-          ),
+          margin: const EdgeInsets.symmetric(horizontal: AppSpace.xs),
           decoration: BoxDecoration(
             color: selected
                 ? colorScheme.primary.withValues(alpha: 0.62)

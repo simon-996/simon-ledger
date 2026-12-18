@@ -53,7 +53,6 @@ class ConflictNoticeBanner extends StatelessWidget {
                     '$count 项待确认',
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                       color: colorScheme.onTertiaryContainer,
-                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
@@ -62,7 +61,6 @@ class ConflictNoticeBanner extends StatelessWidget {
                   '处理',
                   style: Theme.of(context).textTheme.labelLarge?.copyWith(
                     color: colorScheme.onTertiaryContainer,
-                    fontWeight: FontWeight.w600,
                   ),
                 ),
                 Icon(
@@ -109,7 +107,6 @@ class LedgerConflictChip extends StatelessWidget {
           softWrap: false,
           style: Theme.of(context).textTheme.labelSmall?.copyWith(
             color: colorScheme.onTertiaryContainer,
-            fontWeight: FontWeight.w600,
           ),
         ),
       ),

@@ -12,6 +12,8 @@ import '../../../../core/network/friendly_error.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/app_buttons.dart';
 import '../../../../core/widgets/app_components.dart';
+import '../../../../core/widgets/app_sheets.dart';
+import '../../../../core/widgets/app_dialogs.dart';
 import '../providers/transaction_provider.dart';
 import 'edit_transaction_sheet.dart';
 
@@ -162,11 +164,9 @@ class _TransactionDetailSheetState
                               transaction.currencyCode,
                               transaction.amount,
                             ),
-                            style: Theme.of(context).textTheme.headlineMedium
-                                ?.copyWith(
-                                  fontWeight: FontWeight.w700,
-                                  color: accent,
-                                ),
+                            style: Theme.of(
+                              context,
+                            ).textTheme.headlineMedium?.copyWith(color: accent),
                           ),
                         ),
                         if (convertedAmount != null) ...[
@@ -174,10 +174,7 @@ class _TransactionDetailSheetState
                           Text(
                             convertedAmount,
                             style: Theme.of(context).textTheme.bodySmall
-                                ?.copyWith(
-                                  color: colorScheme.onSurfaceVariant,
-                                  fontWeight: FontWeight.w700,
-                                ),
+                                ?.copyWith(color: colorScheme.onSurfaceVariant),
                           ),
                         ],
                       ],
@@ -189,7 +186,7 @@ class _TransactionDetailSheetState
                         tooltip: '编辑',
                         icon: Icons.edit_outlined,
                         onPressed: () async {
-                          final updated = await showModalBottomSheet<bool>(
+                          final updated = await showAppSheet<bool>(
                             context: context,
                             isScrollControlled: true,
                             useSafeArea: true,
@@ -408,10 +405,11 @@ class _TransactionDetailSheetState
                               children: [
                                 Text(
                                   person.avatar,
-                                  style: const TextStyle(
-                                    fontSize: AppAvatarSize.md,
-                                    height: 1,
-                                  ),
+                                  style: Theme.of(context).textTheme.titleMedium
+                                      ?.copyWith(
+                                        fontSize: AppAvatarSize.md,
+                                        height: 1,
+                                      ),
                                 ),
                                 const SizedBox(width: AppSpace.md),
                                 Expanded(
@@ -436,10 +434,7 @@ class _TransactionDetailSheetState
                                     style: Theme.of(context)
                                         .textTheme
                                         .titleSmall
-                                        ?.copyWith(
-                                          color: accent,
-                                          fontWeight: FontWeight.w600,
-                                        ),
+                                        ?.copyWith(color: accent),
                                   ),
                               ],
                             ),
@@ -459,24 +454,14 @@ class _TransactionDetailSheetState
 
   Future<void> _deleteTransaction() async {
     if (_deleting) return;
-    final confirm = await showDialog<bool>(
-      context: context,
-      builder: (context) => AppAlertDialog(
-        title: const Text('删除明细'),
-        content: const Text('确定要删除这条记账明细吗？'),
-        actions: [
-          AppButton.text(
-            label: '取消',
-            onPressed: () => Navigator.pop(context, false),
-          ),
-          AppButton.destructive(
-            label: '删除',
-            onPressed: () => Navigator.pop(context, true),
-          ),
-        ],
-      ),
+    final confirm = await showAppConfirmDialog(
+      context,
+      title: '删除明细',
+      message: '确定要删除这条记账明细吗？',
+      confirmLabel: '删除',
+      destructive: true,
     );
-    if (confirm != true || !mounted) return;
+    if (!confirm || !mounted) return;
 
     setState(() => _deleting = true);
     try {
@@ -513,7 +498,7 @@ class _TransactionDetailSheetState
         const SizedBox(width: AppSpace.md),
         Text(
           label,
-          style: TextStyle(
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(
             color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
         ),
@@ -522,7 +507,7 @@ class _TransactionDetailSheetState
           child: Text(
             value,
             textAlign: TextAlign.right,
-            style: const TextStyle(fontWeight: FontWeight.w500),
+            style: Theme.of(context).textTheme.titleSmall,
           ),
         ),
       ],

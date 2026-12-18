@@ -26,6 +26,7 @@ import '../../../../core/services/ai_draft_readiness.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/amount_expression.dart';
 import '../../../../core/widgets/app_components.dart';
+import '../../../../core/widgets/app_sheets.dart';
 import '../../../../core/widgets/app_feature_tip.dart';
 import '../../../../core/widgets/app_inputs.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
@@ -913,7 +914,7 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
       return;
     }
     if (!mounted) return;
-    await showModalBottomSheet<void>(
+    await showAppSheet<void>(
       context: context,
       isScrollControlled: true,
       showDragHandle: false,
@@ -1440,7 +1441,9 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
                                                         context,
                                                       ).textTheme.titleSmall,
                                                     ),
-                                                    const SizedBox(height: AppSpace.sm),
+                                                    const SizedBox(
+                                                      height: AppSpace.sm,
+                                                    ),
                                                     AppPersonChoiceGrid(
                                                       items: personChoices,
                                                       selectedId:
@@ -1494,7 +1497,9 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
                                                     size: 18,
                                                     color: colorScheme.primary,
                                                   ),
-                                                  const SizedBox(width: AppSpace.sm),
+                                                  const SizedBox(
+                                                    width: AppSpace.sm,
+                                                  ),
                                                   Expanded(
                                                     child: Text(
                                                       _isRecordOnly
@@ -1547,7 +1552,9 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
                                                   : '全选',
                                             ),
                                           ),
-                                          const SizedBox(height: AppSpace.compactInset),
+                                          const SizedBox(
+                                            height: AppSpace.compactInset,
+                                          ),
                                           AppPersonChoiceGrid(
                                             items: personChoices,
                                             selectedIds: _selectedPersonIds,
@@ -1627,7 +1634,8 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
                               );
                             },
                           ),
-                        if (selectedLedger != null) const SizedBox(height: AppSpace.controlInset),
+                        if (selectedLedger != null)
+                          const SizedBox(height: AppSpace.controlInset),
                         TransactionDateControl(
                           date: _date,
                           hasTime: !TransactionDatePrecision.isDay(
@@ -1692,10 +1700,12 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
                                 '${record.type == 1 ? '+' : '−'} ${record.currencyCode} ${record.amount.toStringAsFixed(2)}',
                               ),
                               onTap: () {
-                                showModalBottomSheet<void>(
+                                showAppSheet<void>(
                                   context: context,
                                   isScrollControlled: true,
-                                  backgroundColor: AppPalette.transparent,
+                                  useSafeArea: false,
+                                  showDragHandle: false,
+                                  transparent: true,
                                   builder: (context) => TransactionDetailSheet(
                                     transaction: record,
                                     peoplePool:

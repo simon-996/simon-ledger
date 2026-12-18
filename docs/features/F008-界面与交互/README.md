@@ -47,3 +47,4 @@
 - 组件收口：弹窗统一 `AppAlertDialog`（默认 20 内距），按钮统一 `AppButton`（仅保留计算器键盘、日期切换、邀请码输入 trailing、T013 待迁的两个自定义选择项共 6 处白名单），`AppButton.buttonKey` 透传底层按钮 key。
 - 可访问性：常规文字对比度 ≥4.5:1（收入绿改为 `#0B7A5F`），热区 ≥48dp，玻璃在高对比/减弱动效下自动降级。守卫见 `test/design_system_guards_test.dart`；任务拆分与验收证据见 [F008 待办](../../todolists/F008-界面与交互/TODO.md)。
 - 定向统一（T013）：单选控件统一为 `AppSelectionChip`/`AppSegmentedControl`（≥48dp、长标签可换行）；主卡片统一 `AppSectionCard`，覆盖「我的」外观/安全、备份主卡及注销/安全警告摘要卡。[T013 交接](../../handoff/F008-界面与交互/2026-12-18-T013.md)
+- 定向统一（T014）：业务页排版统一走主题 `textTheme`/`AppTextStyles`，禁止局部 `fontWeight`/裸 `TextStyle`；输入统一 `AppTextField`；弹层统一 `showAppSheet` + `AppSheetScaffold`，简单确认统一 `showAppConfirmDialog`，由静态守卫守住。[T014 交接](../../handoff/F008-界面与交互/2026-12-18-T014.md)

@@ -248,9 +248,7 @@ class _ConflictGroupCard extends StatelessWidget {
                   Expanded(
                     child: Text(
                       title,
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
+                      style: Theme.of(context).textTheme.titleMedium,
                     ),
                   ),
                   Container(
@@ -266,7 +264,6 @@ class _ConflictGroupCard extends StatelessWidget {
                       '${records.length} 项',
                       style: Theme.of(context).textTheme.labelSmall?.copyWith(
                         color: colorScheme.onSurfaceVariant,
-                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ),
@@ -329,9 +326,7 @@ class _ConflictRecordTile extends StatelessWidget {
           _recordTitle(record),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: Theme.of(
-            context,
-          ).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w700),
+          style: Theme.of(context).textTheme.bodyLarge,
         ),
         subtitle: Text(
           '${_operationLabel(record.operation)} · ${_detectedAtLabel(record.detectedAt)}',
@@ -347,7 +342,6 @@ class _ConflictRecordTile extends StatelessWidget {
                 color: record.state == ConflictState.failed
                     ? colorScheme.error
                     : colorScheme.onSurfaceVariant,
-                fontWeight: FontWeight.w700,
               ),
             ),
             const SizedBox(width: AppSpace.xxs),
