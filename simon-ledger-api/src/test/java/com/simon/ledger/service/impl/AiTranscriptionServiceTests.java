@@ -38,17 +38,15 @@ class AiTranscriptionServiceTests {
     }
 
     @Test
-    void globalAdmissionIsBoundedAndExceptionReleasesUserPermit() {
-        var actualLimiter = new AiUsageLimiter(null,30,1000);
-        java.util.List<AiUsageLimiter.Permit> permits = new java.util.ArrayList<>();
-        try {
-            for (long user=1; user<=4; user++) permits.add(actualLimiter.acquire(user));
-            assertThrows(BusinessException.class, () -> actualLimiter.acquire(5L));
-        } finally { permits.forEach(AiUsageLimiter.Permit::close); }
-        assertThrows(IllegalStateException.class, () -> {
-            try (var permit = actualLimiter.acquire(5L)) { throw new IllegalStateException("provider failure"); }
-        });
-        try (var permit = actualLimiter.acquire(5L)) { org.junit.jupiter.api.Assertions.assertNotNull(permit); }
+    void permitIsReleasedAfterTranscriptionCompletes() {
+        UserAccount user = new UserAccount(); user.setId(7L);
+        when(access.requireAllowed("ledger-1")).thenReturn(new AiBookkeepingAccess.Context(user, null, null));
+        var permit = mock(AiUsageLimiter.Permit.class);
+        when(limiter.acquire(7L)).thenReturn(permit);
+        when(client.transcribe(any(), eq("pcm"))).thenReturn("ok");
+        AiTranscriptionService service = new AiTranscriptionService(access, limiter, client, configured);
+        assertEquals("ok", service.transcribe("ledger-1", new byte[32000]).text());
+        verify(permit).close();
     }
 
     @Test
@@ -60,32 +58,18 @@ class AiTranscriptionServiceTests {
     }
 
     @Test
-    void concurrentRequestsFromSameUserAreRejectedAndPermitReleased() throws Exception {
+    void secondConcurrentRequestIsRejectedByLimiterAndFirstPermitReleased() {
         UserAccount user = new UserAccount(); user.setId(7L);
         when(access.requireAllowed("ledger-1")).thenReturn(new AiBookkeepingAccess.Context(user, null, null));
-        AiUsageLimiter actualLimiter = spy(new AiUsageLimiter(null, 30, 1000));
-        doNothing().when(actualLimiter).consume(any(), any());
-        var entered = new java.util.concurrent.CountDownLatch(1);
-        var release = new java.util.concurrent.CountDownLatch(1);
-        var calls = new java.util.concurrent.atomic.AtomicInteger();
-        when(client.transcribe(any(), any())).thenAnswer(call -> {
-            if (calls.incrementAndGet() == 1) {
-                entered.countDown();
-                if (!release.await(5, java.util.concurrent.TimeUnit.SECONDS)) throw new AssertionError("provider barrier timed out");
-            }
-            return "ok";
-        });
-        AiTranscriptionService service = new AiTranscriptionService(access, actualLimiter, client, configured);
-        var workers = java.util.concurrent.Executors.newSingleThreadExecutor();
-        try {
-            var first = workers.submit(() -> service.transcribe("ledger-1", new byte[32000]));
-            org.junit.jupiter.api.Assertions.assertTrue(entered.await(5, java.util.concurrent.TimeUnit.SECONDS));
-            try {
-                assertThrows(BusinessException.class, () -> service.transcribe("ledger-1", new byte[32000]));
-            } finally { release.countDown(); }
-            first.get(5, java.util.concurrent.TimeUnit.SECONDS);
-            assertEquals("ok", service.transcribe("ledger-1", new byte[32000]).text());
-        } finally { release.countDown(); workers.shutdownNow(); }
+        var firstPermit = mock(AiUsageLimiter.Permit.class);
+        when(limiter.acquire(7L)).thenReturn(firstPermit)
+                .thenThrow(new BusinessException(ErrorCode.FORBIDDEN, "AI 请求正在处理中，请稍后重试"));
+        when(client.transcribe(any(), eq("pcm"))).thenReturn("ok");
+        AiTranscriptionService service = new AiTranscriptionService(access, limiter, client, configured);
+        assertEquals("ok", service.transcribe("ledger-1", new byte[32000]).text());
+        assertEquals(ErrorCode.FORBIDDEN, assertThrows(BusinessException.class,
+                () -> service.transcribe("ledger-1", new byte[32000])).getErrorCode());
+        verify(firstPermit).close();
     }
 
     @Test

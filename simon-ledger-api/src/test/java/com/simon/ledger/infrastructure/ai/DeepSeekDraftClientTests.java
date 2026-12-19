@@ -101,6 +101,38 @@ class DeepSeekDraftClientTests {
     }
 
     @Test
+    void visionReceiptSendsInputImageDataUrlAndDraftSchema() throws Exception {
+        HttpClient http = mock(HttpClient.class);
+        HttpResponse<String> response = mock(HttpResponse.class);
+        when(response.statusCode()).thenReturn(200);
+        when(response.body()).thenReturn("""
+                {"status":"completed","output":[{"type":"message","content":[
+                  {"type":"output_text","text":"{\\\"entries\\\":[]}"}]}]}
+                """);
+        doReturn(response).when(http).send(any(), any());
+        var mapper = new ObjectMapper();
+        var client = new DeepSeekDraftClient(new AiProviderConfig("test-key", "deepseek-flash", "", ""),
+                mapper, http);
+        var context = new AiParsingContext("便利店早餐100元", "旅行", "CNY", ZoneId.of("Asia/Shanghai"),
+                LocalDate.of(2026, 10, 5), List.of(), List.of("餐饮"), List.of("工资"));
+        String dataUrl = "data:image/jpeg;base64,QUJD";
+
+        client.parseReceiptImage(context, dataUrl);
+
+        var request = org.mockito.ArgumentCaptor.forClass(HttpRequest.class);
+        verify(http).send(request.capture(), any(HttpResponse.BodyHandler.class));
+        JsonNode body = mapper.readTree(readBody(request.getValue().bodyPublisher().orElseThrow()));
+        JsonNode input = body.path("input");
+        assertTrue(input.isArray());
+        assertEquals("input_text", input.get(0).path("type").asText());
+        JsonNode imagePart = input.get(1);
+        assertEquals("input_image", imagePart.path("type").asText());
+        assertEquals(dataUrl, imagePart.path("image_url").asText());
+        assertEquals("auto", imagePart.path("detail").asText());
+        assertTrue(body.at("/text/format/schema/properties/entries").isObject());
+    }
+
+    @Test
     void untrustedProviderStatusCannotExposeUserTextOrKeysInLogs() throws Exception {
         HttpClient http = mock(HttpClient.class);
         HttpResponse<String> response = mock(HttpResponse.class);

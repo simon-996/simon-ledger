@@ -1,0 +1,738 @@
+[
+  {
+    "id": "R01",
+    "text": "张三早餐花了18元",
+    "scenario": "餐饮",
+    "context": {
+      "referenceDate": "2026-10-05",
+      "zone": "Asia/Shanghai",
+      "currencyCode": "CNY",
+      "people": [
+        {"uuid": "p-zhang", "name": "张三", "self": true},
+        {"uuid": "p-li", "name": "李四", "self": false},
+        {"uuid": "p-wang", "name": "王五", "self": false},
+        {"uuid": "p-zhao", "name": "赵六", "self": false}
+      ],
+      "expenseCategories": ["餐饮", "交通", "居住", "购物"],
+      "incomeCategories": ["工资"]
+    },
+    "expected": {
+      "type": 0,
+      "amount": "18.00",
+      "currencyCode": "CNY",
+      "categorySuggestion": "餐饮",
+      "paymentMode": "UNKNOWN",
+      "payerPersonUuid": null,
+      "participantScope": "UNKNOWN",
+      "personUuids": [],
+      "issueCodes": []
+    }
+  },
+  {
+    "id": "R02",
+    "text": "午餐李四和王五一起吃，花了60元",
+    "scenario": "餐饮-多人",
+    "context": {
+      "referenceDate": "2026-10-05",
+      "zone": "Asia/Shanghai",
+      "currencyCode": "CNY",
+      "people": [
+        {"uuid": "p-zhang", "name": "张三", "self": true},
+        {"uuid": "p-li", "name": "李四", "self": false},
+        {"uuid": "p-wang", "name": "王五", "self": false},
+        {"uuid": "p-zhao", "name": "赵六", "self": false}
+      ],
+      "expenseCategories": ["餐饮", "交通", "居住", "购物"],
+      "incomeCategories": ["工资"]
+    },
+    "expected": {
+      "type": 0,
+      "amount": "60.00",
+      "currencyCode": "CNY",
+      "categorySuggestion": "餐饮",
+      "paymentMode": "UNKNOWN",
+      "payerPersonUuid": null,
+      "participantScope": "SPECIFIED",
+      "personUuids": ["p-li", "p-wang"],
+      "issueCodes": []
+    }
+  },
+  {
+    "id": "R03",
+    "text": "打车去机场花了45元，我付的",
+    "scenario": "交通-本人付款",
+    "context": {
+      "referenceDate": "2026-10-05",
+      "zone": "Asia/Shanghai",
+      "currencyCode": "CNY",
+      "people": [
+        {"uuid": "p-zhang", "name": "张三", "self": true},
+        {"uuid": "p-li", "name": "李四", "self": false},
+        {"uuid": "p-wang", "name": "王五", "self": false},
+        {"uuid": "p-zhao", "name": "赵六", "self": false}
+      ],
+      "expenseCategories": ["餐饮", "交通", "居住", "购物"],
+      "incomeCategories": ["工资"]
+    },
+    "expected": {
+      "type": 0,
+      "amount": "45.00",
+      "currencyCode": "CNY",
+      "categorySuggestion": "交通",
+      "paymentMode": "PERSON_PAID",
+      "payerPersonUuid": "p-zhang",
+      "participantScope": "UNKNOWN",
+      "personUuids": [],
+      "issueCodes": []
+    }
+  },
+  {
+    "id": "R04",
+    "text": "坐公交花了2元",
+    "scenario": "交通",
+    "context": {
+      "referenceDate": "2026-10-05",
+      "zone": "Asia/Shanghai",
+      "currencyCode": "CNY",
+      "people": [
+        {"uuid": "p-zhang", "name": "张三", "self": true},
+        {"uuid": "p-li", "name": "李四", "self": false},
+        {"uuid": "p-wang", "name": "王五", "self": false},
+        {"uuid": "p-zhao", "name": "赵六", "self": false}
+      ],
+      "expenseCategories": ["餐饮", "交通", "居住", "购物"],
+      "incomeCategories": ["工资"]
+    },
+    "expected": {
+      "type": 0,
+      "amount": "2.00",
+      "currencyCode": "CNY",
+      "categorySuggestion": "交通",
+      "paymentMode": "UNKNOWN",
+      "payerPersonUuid": null,
+      "participantScope": "UNKNOWN",
+      "personUuids": [],
+      "issueCodes": []
+    }
+  },
+  {
+    "id": "R05",
+    "text": "昨晚酒店住宿400元，张三垫付，大家都住",
+    "scenario": "住宿-全体",
+    "context": {
+      "referenceDate": "2026-10-05",
+      "zone": "Asia/Shanghai",
+      "currencyCode": "CNY",
+      "people": [
+        {"uuid": "p-zhang", "name": "张三", "self": true},
+        {"uuid": "p-li", "name": "李四", "self": false},
+        {"uuid": "p-wang", "name": "王五", "self": false},
+        {"uuid": "p-zhao", "name": "赵六", "self": false}
+      ],
+      "expenseCategories": ["餐饮", "交通", "居住", "购物"],
+      "incomeCategories": ["工资"]
+    },
+    "expected": {
+      "type": 0,
+      "amount": "400.00",
+      "currencyCode": "CNY",
+      "categorySuggestion": "居住",
+      "paymentMode": "PERSON_PAID",
+      "payerPersonUuid": "p-zhang",
+      "participantScope": "ALL",
+      "personUuids": ["p-zhang", "p-li", "p-wang", "p-zhao"],
+      "issueCodes": []
+    }
+  },
+  {
+    "id": "R06",
+    "text": "买衣服花了299元",
+    "scenario": "购物",
+    "context": {
+      "referenceDate": "2026-10-05",
+      "zone": "Asia/Shanghai",
+      "currencyCode": "CNY",
+      "people": [
+        {"uuid": "p-zhang", "name": "张三", "self": true},
+        {"uuid": "p-li", "name": "李四", "self": false},
+        {"uuid": "p-wang", "name": "王五", "self": false},
+        {"uuid": "p-zhao", "name": "赵六", "self": false}
+      ],
+      "expenseCategories": ["餐饮", "交通", "居住", "购物"],
+      "incomeCategories": ["工资"]
+    },
+    "expected": {
+      "type": 0,
+      "amount": "299.00",
+      "currencyCode": "CNY",
+      "categorySuggestion": "购物",
+      "paymentMode": "UNKNOWN",
+      "payerPersonUuid": null,
+      "participantScope": "UNKNOWN",
+      "personUuids": [],
+      "issueCodes": []
+    }
+  },
+  {
+    "id": "R07",
+    "text": "这个月工资到账8000元",
+    "scenario": "工资-收入",
+    "context": {
+      "referenceDate": "2026-10-05",
+      "zone": "Asia/Shanghai",
+      "currencyCode": "CNY",
+      "people": [
+        {"uuid": "p-zhang", "name": "张三", "self": true},
+        {"uuid": "p-li", "name": "李四", "self": false},
+        {"uuid": "p-wang", "name": "王五", "self": false},
+        {"uuid": "p-zhao", "name": "赵六", "self": false}
+      ],
+      "expenseCategories": ["餐饮", "交通", "居住", "购物"],
+      "incomeCategories": ["工资"]
+    },
+    "expected": {
+      "type": 1,
+      "amount": "8000.00",
+      "currencyCode": "CNY",
+      "categorySuggestion": "工资",
+      "paymentMode": "UNKNOWN",
+      "payerPersonUuid": null,
+      "participantScope": "UNKNOWN",
+      "personUuids": [],
+      "issueCodes": []
+    }
+  },
+  {
+    "id": "R08",
+    "text": "买牛仔裤花了30美元",
+    "scenario": "多币种-USD",
+    "context": {
+      "referenceDate": "2026-10-05",
+      "zone": "Asia/Shanghai",
+      "currencyCode": "CNY",
+      "people": [
+        {"uuid": "p-zhang", "name": "张三", "self": true},
+        {"uuid": "p-li", "name": "李四", "self": false},
+        {"uuid": "p-wang", "name": "王五", "self": false},
+        {"uuid": "p-zhao", "name": "赵六", "self": false}
+      ],
+      "expenseCategories": ["餐饮", "交通", "居住", "购物"],
+      "incomeCategories": ["工资"]
+    },
+    "expected": {
+      "type": 0,
+      "amount": "30.00",
+      "currencyCode": "USD",
+      "categorySuggestion": "购物",
+      "paymentMode": "UNKNOWN",
+      "payerPersonUuid": null,
+      "participantScope": "UNKNOWN",
+      "personUuids": [],
+      "issueCodes": []
+    }
+  },
+  {
+    "id": "R09",
+    "text": "打车花了2000日元",
+    "scenario": "多币种-JPY",
+    "context": {
+      "referenceDate": "2026-10-05",
+      "zone": "Asia/Shanghai",
+      "currencyCode": "CNY",
+      "people": [
+        {"uuid": "p-zhang", "name": "张三", "self": true},
+        {"uuid": "p-li", "name": "李四", "self": false},
+        {"uuid": "p-wang", "name": "王五", "self": false},
+        {"uuid": "p-zhao", "name": "赵六", "self": false}
+      ],
+      "expenseCategories": ["餐饮", "交通", "居住", "购物"],
+      "incomeCategories": ["工资"]
+    },
+    "expected": {
+      "type": 0,
+      "amount": "2000.00",
+      "currencyCode": "JPY",
+      "categorySuggestion": "交通",
+      "paymentMode": "UNKNOWN",
+      "payerPersonUuid": null,
+      "participantScope": "UNKNOWN",
+      "personUuids": [],
+      "issueCodes": []
+    }
+  },
+  {
+    "id": "R10",
+    "text": "张三买材料120元，李四买材料80元",
+    "scenario": "多人分摊-不等额",
+    "context": {
+      "referenceDate": "2026-10-05",
+      "zone": "Asia/Shanghai",
+      "currencyCode": "CNY",
+      "people": [
+        {"uuid": "p-zhang", "name": "张三", "self": true},
+        {"uuid": "p-li", "name": "李四", "self": false},
+        {"uuid": "p-wang", "name": "王五", "self": false},
+        {"uuid": "p-zhao", "name": "赵六", "self": false}
+      ],
+      "expenseCategories": ["餐饮", "交通", "居住", "购物"],
+      "incomeCategories": ["工资"]
+    },
+    "expected": {
+      "type": 0,
+      "amount": "120.00",
+      "currencyCode": "CNY",
+      "categorySuggestion": "购物",
+      "paymentMode": "UNKNOWN",
+      "payerPersonUuid": null,
+      "participantScope": "SPECIFIED",
+      "personUuids": ["p-zhang"],
+      "issueCodes": ["UNSUPPORTED_SPLIT"]
+    }
+  },
+  {
+    "id": "R11",
+    "text": "公共钱包付了一顿饭88元",
+    "scenario": "共同钱包",
+    "context": {
+      "referenceDate": "2026-10-05",
+      "zone": "Asia/Shanghai",
+      "currencyCode": "CNY",
+      "people": [
+        {"uuid": "p-zhang", "name": "张三", "self": true},
+        {"uuid": "p-li", "name": "李四", "self": false},
+        {"uuid": "p-wang", "name": "王五", "self": false},
+        {"uuid": "p-zhao", "name": "赵六", "self": false}
+      ],
+      "expenseCategories": ["餐饮", "交通", "居住", "购物"],
+      "incomeCategories": ["工资"]
+    },
+    "expected": {
+      "type": 0,
+      "amount": "88.00",
+      "currencyCode": "CNY",
+      "categorySuggestion": "餐饮",
+      "paymentMode": "SHARED_POOL",
+      "payerPersonUuid": null,
+      "participantScope": "UNKNOWN",
+      "personUuids": [],
+      "issueCodes": []
+    }
+  },
+  {
+    "id": "R12",
+    "text": "昨天吃饭花了35元",
+    "scenario": "日期-昨天",
+    "context": {
+      "referenceDate": "2026-10-05",
+      "zone": "Asia/Shanghai",
+      "currencyCode": "CNY",
+      "people": [
+        {"uuid": "p-zhang", "name": "张三", "self": true},
+        {"uuid": "p-li", "name": "李四", "self": false},
+        {"uuid": "p-wang", "name": "王五", "self": false},
+        {"uuid": "p-zhao", "name": "赵六", "self": false}
+      ],
+      "expenseCategories": ["餐饮", "交通", "居住", "购物"],
+      "incomeCategories": ["工资"]
+    },
+    "expected": {
+      "type": 0,
+      "amount": "35.00",
+      "currencyCode": "CNY",
+      "categorySuggestion": "餐饮",
+      "paymentMode": "UNKNOWN",
+      "payerPersonUuid": null,
+      "participantScope": "UNKNOWN",
+      "personUuids": [],
+      "happenedAt": "2026-10-04T00:00:00",
+      "issueCodes": []
+    }
+  },
+  {
+    "id": "R13",
+    "text": "前天打车22元",
+    "scenario": "日期-前天",
+    "context": {
+      "referenceDate": "2026-10-05",
+      "zone": "Asia/Shanghai",
+      "currencyCode": "CNY",
+      "people": [
+        {"uuid": "p-zhang", "name": "张三", "self": true},
+        {"uuid": "p-li", "name": "李四", "self": false},
+        {"uuid": "p-wang", "name": "王五", "self": false},
+        {"uuid": "p-zhao", "name": "赵六", "self": false}
+      ],
+      "expenseCategories": ["餐饮", "交通", "居住", "购物"],
+      "incomeCategories": ["工资"]
+    },
+    "expected": {
+      "type": 0,
+      "amount": "22.00",
+      "currencyCode": "CNY",
+      "categorySuggestion": "交通",
+      "paymentMode": "UNKNOWN",
+      "payerPersonUuid": null,
+      "participantScope": "UNKNOWN",
+      "personUuids": [],
+      "happenedAt": "2026-10-03T00:00:00",
+      "issueCodes": []
+    }
+  },
+  {
+    "id": "R14",
+    "text": "上周五聚餐120元",
+    "scenario": "日期-周几",
+    "context": {
+      "referenceDate": "2026-10-05",
+      "zone": "Asia/Shanghai",
+      "currencyCode": "CNY",
+      "people": [
+        {"uuid": "p-zhang", "name": "张三", "self": true},
+        {"uuid": "p-li", "name": "李四", "self": false},
+        {"uuid": "p-wang", "name": "王五", "self": false},
+        {"uuid": "p-zhao", "name": "赵六", "self": false}
+      ],
+      "expenseCategories": ["餐饮", "交通", "居住", "购物"],
+      "incomeCategories": ["工资"]
+    },
+    "expected": {
+      "type": 0,
+      "amount": "120.00",
+      "currencyCode": "CNY",
+      "categorySuggestion": "餐饮",
+      "paymentMode": "UNKNOWN",
+      "payerPersonUuid": null,
+      "participantScope": "UNKNOWN",
+      "personUuids": [],
+      "issueCodes": []
+    }
+  },
+  {
+    "id": "R15",
+    "text": "10月2号买奶茶16元",
+    "scenario": "日期-月日",
+    "context": {
+      "referenceDate": "2026-10-05",
+      "zone": "Asia/Shanghai",
+      "currencyCode": "CNY",
+      "people": [
+        {"uuid": "p-zhang", "name": "张三", "self": true},
+        {"uuid": "p-li", "name": "李四", "self": false},
+        {"uuid": "p-wang", "name": "王五", "self": false},
+        {"uuid": "p-zhao", "name": "赵六", "self": false}
+      ],
+      "expenseCategories": ["餐饮", "交通", "居住", "购物"],
+      "incomeCategories": ["工资"]
+    },
+    "expected": {
+      "type": 0,
+      "amount": "16.00",
+      "currencyCode": "CNY",
+      "categorySuggestion": "餐饮",
+      "paymentMode": "UNKNOWN",
+      "payerPersonUuid": null,
+      "participantScope": "UNKNOWN",
+      "personUuids": [],
+      "happenedAt": "2026-10-02T00:00:00",
+      "issueCodes": []
+    }
+  },
+  {
+    "id": "R16",
+    "text": "收到退款200元",
+    "scenario": "收入-退款",
+    "context": {
+      "referenceDate": "2026-10-05",
+      "zone": "Asia/Shanghai",
+      "currencyCode": "CNY",
+      "people": [
+        {"uuid": "p-zhang", "name": "张三", "self": true},
+        {"uuid": "p-li", "name": "李四", "self": false},
+        {"uuid": "p-wang", "name": "王五", "self": false},
+        {"uuid": "p-zhao", "name": "赵六", "self": false}
+      ],
+      "expenseCategories": ["餐饮", "交通", "居住", "购物"],
+      "incomeCategories": ["工资"]
+    },
+    "expected": {
+      "type": 1,
+      "amount": "200.00",
+      "currencyCode": "CNY",
+      "categorySuggestion": "工资",
+      "paymentMode": "UNKNOWN",
+      "payerPersonUuid": null,
+      "participantScope": "UNKNOWN",
+      "personUuids": [],
+      "issueCodes": []
+    }
+  },
+  {
+    "id": "R17",
+    "text": "今天买了水果",
+    "scenario": "边界失败-缺金额",
+    "failure": "MISSING_AMOUNT",
+    "context": {
+      "referenceDate": "2026-10-05",
+      "zone": "Asia/Shanghai",
+      "currencyCode": "CNY",
+      "people": [
+        {"uuid": "p-zhang", "name": "张三", "self": true},
+        {"uuid": "p-li", "name": "李四", "self": false},
+        {"uuid": "p-wang", "name": "王五", "self": false},
+        {"uuid": "p-zhao", "name": "赵六", "self": false}
+      ],
+      "expenseCategories": ["餐饮", "交通", "居住", "购物"],
+      "incomeCategories": ["工资"]
+    },
+    "expected": null
+  },
+  {
+    "id": "R18",
+    "text": "   ",
+    "scenario": "边界失败-空描述",
+    "failure": "EMPTY_DESCRIPTION",
+    "context": {
+      "referenceDate": "2026-10-05",
+      "zone": "Asia/Shanghai",
+      "currencyCode": "CNY",
+      "people": [
+        {"uuid": "p-zhang", "name": "张三", "self": true}
+      ],
+      "expenseCategories": ["餐饮"],
+      "incomeCategories": ["工资"]
+    },
+    "expected": null
+  },
+  {
+    "id": "R19",
+    "text": "大家一起聚餐300元，王五买单",
+    "scenario": "全体-付款人",
+    "context": {
+      "referenceDate": "2026-10-05",
+      "zone": "Asia/Shanghai",
+      "currencyCode": "CNY",
+      "people": [
+        {"uuid": "p-zhang", "name": "张三", "self": true},
+        {"uuid": "p-li", "name": "李四", "self": false},
+        {"uuid": "p-wang", "name": "王五", "self": false},
+        {"uuid": "p-zhao", "name": "赵六", "self": false}
+      ],
+      "expenseCategories": ["餐饮", "交通", "居住", "购物"],
+      "incomeCategories": ["工资"]
+    },
+    "expected": {
+      "type": 0,
+      "amount": "300.00",
+      "currencyCode": "CNY",
+      "categorySuggestion": "餐饮",
+      "paymentMode": "PERSON_PAID",
+      "payerPersonUuid": "p-wang",
+      "participantScope": "ALL",
+      "personUuids": ["p-zhang", "p-li", "p-wang", "p-zhao"],
+      "issueCodes": []
+    }
+  },
+  {
+    "id": "R20",
+    "text": "除了赵六，大家一起吃火锅150元",
+    "scenario": "排除成员",
+    "context": {
+      "referenceDate": "2026-10-05",
+      "zone": "Asia/Shanghai",
+      "currencyCode": "CNY",
+      "people": [
+        {"uuid": "p-zhang", "name": "张三", "self": true},
+        {"uuid": "p-li", "name": "李四", "self": false},
+        {"uuid": "p-wang", "name": "王五", "self": false},
+        {"uuid": "p-zhao", "name": "赵六", "self": false}
+      ],
+      "expenseCategories": ["餐饮", "交通", "居住", "购物"],
+      "incomeCategories": ["工资"]
+    },
+    "expected": {
+      "type": 0,
+      "amount": "150.00",
+      "currencyCode": "CNY",
+      "categorySuggestion": "餐饮",
+      "paymentMode": "UNKNOWN",
+      "payerPersonUuid": null,
+      "participantScope": "ALL",
+      "personUuids": ["p-zhang", "p-li", "p-wang"],
+      "issueCodes": []
+    }
+  },
+  {
+    "id": "R21",
+    "text": "晚餐吃拉面26元",
+    "scenario": "餐饮-晚餐",
+    "context": {
+      "referenceDate": "2026-10-05",
+      "zone": "Asia/Shanghai",
+      "currencyCode": "CNY",
+      "people": [
+        {"uuid": "p-zhang", "name": "张三", "self": true},
+        {"uuid": "p-li", "name": "李四", "self": false},
+        {"uuid": "p-wang", "name": "王五", "self": false},
+        {"uuid": "p-zhao", "name": "赵六", "self": false}
+      ],
+      "expenseCategories": ["餐饮", "交通", "居住", "购物"],
+      "incomeCategories": ["工资"]
+    },
+    "expected": {
+      "type": 0,
+      "amount": "26.00",
+      "currencyCode": "CNY",
+      "categorySuggestion": "餐饮",
+      "paymentMode": "UNKNOWN",
+      "payerPersonUuid": null,
+      "participantScope": "UNKNOWN",
+      "personUuids": [],
+      "issueCodes": []
+    }
+  },
+  {
+    "id": "R22",
+    "text": "高铁票320元",
+    "scenario": "交通-高铁",
+    "context": {
+      "referenceDate": "2026-10-05",
+      "zone": "Asia/Shanghai",
+      "currencyCode": "CNY",
+      "people": [
+        {"uuid": "p-zhang", "name": "张三", "self": true},
+        {"uuid": "p-li", "name": "李四", "self": false},
+        {"uuid": "p-wang", "name": "王五", "self": false},
+        {"uuid": "p-zhao", "name": "赵六", "self": false}
+      ],
+      "expenseCategories": ["餐饮", "交通", "居住", "购物"],
+      "incomeCategories": ["工资"]
+    },
+    "expected": {
+      "type": 0,
+      "amount": "320.00",
+      "currencyCode": "CNY",
+      "categorySuggestion": "交通",
+      "paymentMode": "UNKNOWN",
+      "payerPersonUuid": null,
+      "participantScope": "UNKNOWN",
+      "personUuids": [],
+      "issueCodes": []
+    }
+  },
+  {
+    "id": "R23",
+    "text": "民宿两晚680元",
+    "scenario": "住宿-民宿",
+    "context": {
+      "referenceDate": "2026-10-05",
+      "zone": "Asia/Shanghai",
+      "currencyCode": "CNY",
+      "people": [
+        {"uuid": "p-zhang", "name": "张三", "self": true},
+        {"uuid": "p-li", "name": "李四", "self": false},
+        {"uuid": "p-wang", "name": "王五", "self": false},
+        {"uuid": "p-zhao", "name": "赵六", "self": false}
+      ],
+      "expenseCategories": ["餐饮", "交通", "居住", "购物"],
+      "incomeCategories": ["工资"]
+    },
+    "expected": {
+      "type": 0,
+      "amount": "680.00",
+      "currencyCode": "CNY",
+      "categorySuggestion": "居住",
+      "paymentMode": "UNKNOWN",
+      "payerPersonUuid": null,
+      "participantScope": "UNKNOWN",
+      "personUuids": [],
+      "issueCodes": []
+    }
+  },
+  {
+    "id": "R24",
+    "text": "超市采购128.5元",
+    "scenario": "购物-超市",
+    "context": {
+      "referenceDate": "2026-10-05",
+      "zone": "Asia/Shanghai",
+      "currencyCode": "CNY",
+      "people": [
+        {"uuid": "p-zhang", "name": "张三", "self": true},
+        {"uuid": "p-li", "name": "李四", "self": false},
+        {"uuid": "p-wang", "name": "王五", "self": false},
+        {"uuid": "p-zhao", "name": "赵六", "self": false}
+      ],
+      "expenseCategories": ["餐饮", "交通", "居住", "购物"],
+      "incomeCategories": ["工资"]
+    },
+    "expected": {
+      "type": 0,
+      "amount": "128.50",
+      "currencyCode": "CNY",
+      "categorySuggestion": "购物",
+      "paymentMode": "UNKNOWN",
+      "payerPersonUuid": null,
+      "participantScope": "UNKNOWN",
+      "personUuids": [],
+      "issueCodes": []
+    }
+  },
+  {
+    "id": "R25",
+    "text": "兼职工资1500元",
+    "scenario": "工资-兼职",
+    "context": {
+      "referenceDate": "2026-10-05",
+      "zone": "Asia/Shanghai",
+      "currencyCode": "CNY",
+      "people": [
+        {"uuid": "p-zhang", "name": "张三", "self": true},
+        {"uuid": "p-li", "name": "李四", "self": false},
+        {"uuid": "p-wang", "name": "王五", "self": false},
+        {"uuid": "p-zhao", "name": "赵六", "self": false}
+      ],
+      "expenseCategories": ["餐饮", "交通", "居住", "购物"],
+      "incomeCategories": ["工资"]
+    },
+    "expected": {
+      "type": 1,
+      "amount": "1500.00",
+      "currencyCode": "CNY",
+      "categorySuggestion": "工资",
+      "paymentMode": "UNKNOWN",
+      "payerPersonUuid": null,
+      "participantScope": "UNKNOWN",
+      "personUuids": [],
+      "issueCodes": []
+    }
+  },
+  {
+    "id": "R26",
+    "text": "香港吃饭300港币",
+    "scenario": "多币种-HKD",
+    "context": {
+      "referenceDate": "2026-10-05",
+      "zone": "Asia/Shanghai",
+      "currencyCode": "CNY",
+      "people": [
+        {"uuid": "p-zhang", "name": "张三", "self": true},
+        {"uuid": "p-li", "name": "李四", "self": false},
+        {"uuid": "p-wang", "name": "王五", "self": false},
+        {"uuid": "p-zhao", "name": "赵六", "self": false}
+      ],
+      "expenseCategories": ["餐饮", "交通", "居住", "购物"],
+      "incomeCategories": ["工资"]
+    },
+    "expected": {
+      "type": 0,
+      "amount": "300.00",
+      "currencyCode": "HKD",
+      "categorySuggestion": "餐饮",
+      "paymentMode": "UNKNOWN",
+      "payerPersonUuid": null,
+      "participantScope": "UNKNOWN",
+      "personUuids": [],
+      "issueCodes": []
+    }
+  }
+]

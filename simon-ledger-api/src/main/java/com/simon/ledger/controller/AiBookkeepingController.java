@@ -1,6 +1,7 @@
 package com.simon.ledger.controller;
 
 import com.simon.ledger.common.Result;
+import com.simon.ledger.dto.req.AiFeedbackReq;
 import com.simon.ledger.dto.req.AiParseReq;
 import com.simon.ledger.dto.resp.AiCapabilityResp;
 import com.simon.ledger.dto.resp.AiDraftResp;
@@ -46,6 +47,13 @@ public class AiBookkeepingController {
         return Result.ok(service.parseImage(ledgerUuid, request.getInputStream(),
                 request.getContentLengthLong(), request.getContentType(), zone,
                 expenseCategories, incomeCategories, minorityLanguages));
+    }
+
+    @PostMapping("/feedback")
+    public Result<Void> feedback(@PathVariable String ledgerUuid,
+                                 @Valid @RequestBody AiFeedbackReq request) {
+        service.feedback(ledgerUuid, request);
+        return Result.ok();
     }
 
     @PostMapping(value = "/transcribe",

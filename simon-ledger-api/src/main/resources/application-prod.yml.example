@@ -42,6 +42,12 @@ ledger:
     daily-global-limit: 1000
     daily-image-user-limit: 10
     daily-image-global-limit: 200
+    concurrent-user-limit: 1
+    concurrent-instance-limit: 4
+    # Redis 并发槽位 TTL（秒），实例崩溃后由 TTL 回收；不得为 0。
+    concurrent-ttl-seconds: 300
+    # 直连视觉小票路径开关，默认关闭；开启后小票图片以 input_image 直送 Responses API。
+    vision-receipt-enabled: false
   # AI provider credentials are read only from server environment variables:
   # DEEPSEEK_API_KEY, TENCENT_ASR_SECRET_ID, TENCENT_ASR_SECRET_KEY.
   # TENCENT_OCR_SECRET_ID / TENCENT_OCR_SECRET_KEY are optional and fall back

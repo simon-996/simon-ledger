@@ -3,12 +3,14 @@ package com.simon.ledger.service.impl;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.simon.ledger.common.ErrorCode;
 import com.simon.ledger.common.exception.BusinessException;
+import com.simon.ledger.dto.req.AiFeedbackReq;
 import com.simon.ledger.dto.req.AiParseReq;
 import com.simon.ledger.dto.resp.AiCapabilityResp;
 import com.simon.ledger.dto.resp.AiDraftResp;
 import com.simon.ledger.entity.LedgerPerson;
-import com.simon.ledger.infrastructure.ai.AiProviderConfig;
 import com.simon.ledger.infrastructure.ai.AiCategoryContext;
+import com.simon.ledger.infrastructure.ai.AiProviderConfig;
+import com.simon.ledger.infrastructure.ai.AiProviderResult;
 import com.simon.ledger.infrastructure.ai.DeepSeekDraftClient;
 import com.simon.ledger.infrastructure.ai.TencentOcrClient;
 import com.simon.ledger.mapper.LedgerPersonMapper;
@@ -19,8 +21,11 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.time.DateTimeException;
 import java.time.ZoneId;
+import java.util.Base64;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -35,6 +40,8 @@ public class AiBookkeepingService {
     private final AiParsingContextFactory contextFactory;
     private final AiSemanticDraftValidator semanticValidator;
     private final AiProviderConfig config;
+    private final AiMetricsRecorder metrics;
+    private final AiLearningPreferenceService preferences;
 
     public AiCapabilityResp capability(String ledgerUuid) {
         if (limiter.killSwitchEnabled()) {
@@ -48,7 +55,7 @@ public class AiBookkeepingService {
         }
         boolean text = config.textAvailable();
         boolean voice = text && config.voiceAvailable();
-        boolean image = text && config.imageAvailable();
+        boolean image = text && (config.imageAvailable() || config.visionReceiptAvailable());
         AiUsageLimiter.Limits limits = limiter.remaining(context.user().getId());
         return new AiCapabilityResp(text, voice, image, text ? null : "AI 服务尚未配置", 2,
                 text ? limits.parseRemaining() : 0,
@@ -76,32 +83,43 @@ public class AiBookkeepingService {
         if (schemaVersion != 1 && schemaVersion != 2) {
             throw new BusinessException(ErrorCode.BAD_REQUEST, "不支持的 AI 草稿版本");
         }
-        var activePeople = AiPersonMatcher.activePeople(context.ledger().getId(),
-                people.selectList(Wrappers.<LedgerPerson>lambdaQuery()
-                        .eq(LedgerPerson::getLedgerId, context.ledger().getId())
-                        .isNull(LedgerPerson::getDeletedAt)));
+        var activePeople = activePeople(context.ledger().getId());
         if (schemaVersion == 1) {
             AiCategoryContext categories = new AiCategoryContext(request.getExpenseCategories(), request.getIncomeCategories());
             try (var permit = limiter.acquire(context.user().getId())) {
                 limiter.consume("parse", context.user().getId());
+                long start = System.nanoTime();
+                AiProviderResult result = null;
                 try {
-                    String result = provider.parse(request.getText(), zone, context.ledger().getBaseCurrencyCode(), categories,
+                    result = provider.parse(request.getText(), zone, context.ledger().getBaseCurrencyCode(), categories,
                             activePeople.stream().map(LedgerPerson::getName).toList());
-                    return validator.validate(result, context.ledger(), context.user().getId(), zone,
+                    var draft = validator.validate(result.text(), context.ledger(), context.user().getId(), zone,
                             activePeople, categories);
+                    metrics.recordParse(true, elapsedMillis(start), result.totalTokens());
+                    return draft;
                 } catch (RuntimeException exception) {
                     limiter.refund("parse", context.user().getId());
+                    metrics.recordParse(false, elapsedMillis(start), result == null ? 0 : result.totalTokens());
                     throw exception;
                 }
             }
         }
-        var parsingContext = contextFactory.create(context.ledger(), context.user().getId(), zone, request, activePeople);
+        var parsingContext = contextFactory.create(context.ledger(), context.user().getId(), zone, request,
+                activePeople,
+                preferences.aliases(context.ledger().getId(), context.user().getId()),
+                preferences.categoryPreferences(context.ledger().getId(), context.user().getId()));
         try (var permit = limiter.acquire(context.user().getId())) {
             limiter.consume("parse", context.user().getId());
+            long start = System.nanoTime();
+            AiProviderResult first = null;
             try {
-                return semanticValidator.validate(provider.parse(parsingContext), parsingContext);
+                first = provider.parse(parsingContext);
+                var draft = validateWithOneRepair(parsingContext, first, false, null, null);
+                metrics.recordParse(true, elapsedMillis(start), first.totalTokens());
+                return draft;
             } catch (RuntimeException exception) {
                 limiter.refund("parse", context.user().getId());
+                metrics.recordParse(false, elapsedMillis(start), first == null ? 0 : first.totalTokens());
                 throw exception;
             }
         }
@@ -122,7 +140,7 @@ public class AiBookkeepingService {
                                   String contentType, String zone, List<String> expenseCategories,
                                   List<String> incomeCategories, boolean minorityLanguages) {
         AiBookkeepingAccess.Context context = access.requireAllowed(ledgerUuid);
-        if (!config.imageAvailable()) {
+        if (!config.imageAvailable() && !config.visionReceiptAvailable()) {
             throw new BusinessException(ErrorCode.SYSTEM_ERROR, "小票识别尚未配置");
         }
         if (contentLength > MAX_IMAGE_BYTES) throw tooLarge();
@@ -143,32 +161,114 @@ public class AiBookkeepingService {
         }
         if (image.length > MAX_IMAGE_BYTES) throw tooLarge();
         validateImage(image);
-        var activePeople = AiPersonMatcher.activePeople(context.ledger().getId(),
-                people.selectList(Wrappers.<LedgerPerson>lambdaQuery()
-                        .eq(LedgerPerson::getLedgerId, context.ledger().getId())
-                        .isNull(LedgerPerson::getDeletedAt)));
+        var activePeople = activePeople(context.ledger().getId());
         AiParseReq request = new AiParseReq();
         request.setZone(zoneId.toString());
         request.setSchemaVersion(2);
         request.setExpenseCategories(expenseCategories);
         request.setIncomeCategories(incomeCategories);
-        try (var permit = limiter.acquire(context.user().getId())) {
+        boolean useVision = config.visionReceiptAvailable();
+        if (!useVision) {
             request.setText(ocr.extract(image, minorityLanguages));
-            var parsingContext = contextFactory.create(context.ledger(), context.user().getId(), zoneId,
-                    request, activePeople);
+        }
+        var parsingContext = contextFactory.create(context.ledger(), context.user().getId(), zoneId,
+                request, activePeople,
+                preferences.aliases(context.ledger().getId(), context.user().getId()),
+                preferences.categoryPreferences(context.ledger().getId(), context.user().getId()));
+        try (var permit = limiter.acquire(context.user().getId())) {
             limiter.consume("image", context.user().getId());
+            long start = System.nanoTime();
+            AiProviderResult result = null;
             try {
-                return semanticValidator.validate(provider.parse(parsingContext), parsingContext);
+                result = useVision
+                        ? provider.parseReceiptImage(parsingContext, receiptDataUrl(image, contentType))
+                        : provider.parse(parsingContext);
+                var draft = validateWithOneRepair(parsingContext, result, useVision, image, contentType);
+                metrics.recordParse(true, elapsedMillis(start), result.totalTokens());
+                return draft;
             } catch (RuntimeException exception) {
                 limiter.refund("image", context.user().getId());
+                metrics.recordParse(false, elapsedMillis(start), result == null ? 0 : result.totalTokens());
                 throw exception;
             }
         }
     }
 
+    /**
+     * Records draft feedback. Confirmed drafts learn category preferences and person aliases;
+     * skipped drafts only update the feedback counters. Feedback failures never block the
+     * client's manual bookkeeping, which ignores any error response.
+     */
+    public void feedback(String ledgerUuid, AiFeedbackReq request) {
+        AiBookkeepingAccess.Context context = access.requireAllowed(ledgerUuid);
+        String outcome = request.getOutcome();
+        boolean edited = Boolean.TRUE.equals(request.getEdited());
+        metrics.recordFeedback(outcome, edited);
+        if (!"CONFIRMED".equals(outcome)) {
+            return;
+        }
+        Long ledgerId = context.ledger().getId();
+        Long userId = context.user().getId();
+
+        String original = trim(request.getCategoryOriginal());
+        String finalCategory = trim(request.getCategoryFinal());
+        if (original != null && finalCategory != null && !original.equals(finalCategory)) {
+            preferences.recordCategory(ledgerId, userId, original, finalCategory);
+        }
+
+        if (request.getPersonAliases() == null || request.getPersonAliases().isEmpty()) {
+            return;
+        }
+        Set<String> activeUuids = activePeople(ledgerId).stream()
+                .map(LedgerPerson::getUuid).collect(Collectors.toSet());
+        for (AiFeedbackReq.PersonAlias alias : request.getPersonAliases()) {
+            if (!activeUuids.contains(alias.getPersonUuid())) {
+                throw new BusinessException(ErrorCode.BAD_REQUEST, "成员标识无效");
+            }
+            preferences.recordAlias(ledgerId, userId, alias.getSourceName(), alias.getPersonUuid());
+        }
+    }
+
+    /**
+     * Validates the provider output. A semantic validation failure (format/amount mismatch,
+     * BAD_REQUEST) triggers at most one repair retry carrying the previous output and reason;
+     * upstream/network failures (SYSTEM_ERROR) are never repaired. Total model calls ≤ 2.
+     */
+    private AiDraftResp validateWithOneRepair(AiParsingContext context, AiProviderResult result,
+                                              boolean useVision, byte[] image, String contentType) {
+        try {
+            return semanticValidator.validate(result.text(), context);
+        } catch (BusinessException validationFailure) {
+            if (validationFailure.getErrorCode() != ErrorCode.BAD_REQUEST) {
+                throw validationFailure;
+            }
+            AiProviderResult repaired = useVision
+                    ? provider.parseReceiptImage(context, receiptDataUrl(image, contentType))
+                    : provider.parseRepair(context, result.text(), validationFailure.getMessage());
+            return semanticValidator.validate(repaired.text(), context);
+        }
+    }
+
+    private List<LedgerPerson> activePeople(Long ledgerId) {
+        return AiPersonMatcher.activePeople(ledgerId,
+                people.selectList(Wrappers.<LedgerPerson>lambdaQuery()
+                        .eq(LedgerPerson::getLedgerId, ledgerId)
+                        .isNull(LedgerPerson::getDeletedAt)));
+    }
+
+    private static String receiptDataUrl(byte[] image, String contentType) {
+        String mime = "image/png".equals(normalize(contentType)) ? "image/png" : "image/jpeg";
+        return "data:" + mime + ";base64," + Base64.getEncoder().encodeToString(image);
+    }
+
+    private static String normalize(String contentType) {
+        if (contentType == null) return "";
+        return contentType.split(";", 2)[0].trim().toLowerCase(Locale.ROOT);
+    }
+
     private boolean supportedImageType(String contentType) {
         if (contentType == null || contentType.isBlank()) return true;
-        String type = contentType.split(";", 2)[0].trim().toLowerCase(Locale.ROOT);
+        String type = normalize(contentType);
         return "image/jpeg".equals(type) || "image/jpg".equals(type)
                 || "image/png".equals(type) || "application/octet-stream".equals(type);
     }
@@ -185,6 +285,16 @@ public class AiBookkeepingService {
         if (!jpeg && !png) {
             throw new BusinessException(ErrorCode.BAD_REQUEST, "图片为空或格式无效");
         }
+    }
+
+    private static long elapsedMillis(long startNanos) {
+        return Math.max(0, (System.nanoTime() - startNanos) / 1_000_000);
+    }
+
+    private static String trim(String value) {
+        if (value == null) return null;
+        String trimmed = value.trim();
+        return trimmed.isEmpty() ? null : trimmed;
     }
 
     private BusinessException tooLarge() {

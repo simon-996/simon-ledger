@@ -219,6 +219,33 @@ function AiUsagePanel({ usage }: { usage: AdminAiUsageResp }) {
         <UsageBar label="语音转写" used={usage.transcribeUsed} limit={usage.transcribeLimit} />
       </div>
 
+      <div className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <MetricCard
+          title="解析成功率"
+          value={formatPercent(usage.parseSuccessRate)}
+          helper={`成功 ${usage.parseSuccessCount ?? 0} · 失败 ${usage.parseFailureCount ?? 0}`}
+          icon={Gauge}
+        />
+        <MetricCard
+          title="草稿修改率"
+          value={formatPercent(usage.editRate)}
+          helper={`确认 ${usage.confirmedDraftCount ?? 0} · 修改 ${usage.editedDraftCount ?? 0}`}
+          icon={Users}
+        />
+        <MetricCard
+          title="平均延迟"
+          value={`${Math.round(usage.avgLatencyMs ?? 0)} ms`}
+          helper="单次解析耗时"
+          icon={BookOpen}
+        />
+        <MetricCard
+          title="今日 Token"
+          value={(usage.totalTokens ?? 0).toLocaleString('zh-CN')}
+          helper="上游用量合计"
+          icon={CloudWarning}
+        />
+      </div>
+
       <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
         <div>
           <p className="text-sm font-semibold text-ink-950">
@@ -342,4 +369,9 @@ function UsageBar({ label, used, limit }: { label: string; used: number; limit: 
       </div>
     </div>
   );
+}
+
+function formatPercent(rate: number | undefined): string {
+  if (rate === null || rate === undefined || Number.isNaN(rate)) return '0%';
+  return `${Math.round(Math.min(1, Math.max(0, rate)) * 100)}%`;
 }

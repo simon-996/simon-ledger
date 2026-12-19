@@ -84,6 +84,14 @@ export type AdminAiUsageResp = {
   aiEnabledUserCount: number;
   killSwitchEnabled: boolean;
   generatedAt: string;
+  parseSuccessCount: number;
+  parseFailureCount: number;
+  parseSuccessRate: number;
+  confirmedDraftCount: number;
+  editedDraftCount: number;
+  editRate: number;
+  avgLatencyMs: number;
+  totalTokens: number;
   topUsers: Array<{
     userUuid?: string | null;
     nickname: string;
