@@ -1,0 +1,162 @@
+{
+  "model": "deepseek-flash",
+  "recordedAt": "2026-10-05",
+  "cases": {
+    "R01": {
+      "totalTokens": 120,
+      "inputTokens": 88,
+      "outputTokens": 32,
+      "latencyMs": 820
+    },
+    "R02": {
+      "totalTokens": 120,
+      "inputTokens": 88,
+      "outputTokens": 32,
+      "latencyMs": 820
+    },
+    "R03": {
+      "totalTokens": 120,
+      "inputTokens": 88,
+      "outputTokens": 32,
+      "latencyMs": 820
+    },
+    "R04": {
+      "totalTokens": 120,
+      "inputTokens": 88,
+      "outputTokens": 32,
+      "latencyMs": 820
+    },
+    "R05": {
+      "totalTokens": 120,
+      "inputTokens": 88,
+      "outputTokens": 32,
+      "latencyMs": 820
+    },
+    "R06": {
+      "totalTokens": 120,
+      "inputTokens": 88,
+      "outputTokens": 32,
+      "latencyMs": 820
+    },
+    "R07": {
+      "totalTokens": 120,
+      "inputTokens": 88,
+      "outputTokens": 32,
+      "latencyMs": 820
+    },
+    "R08": {
+      "totalTokens": 120,
+      "inputTokens": 88,
+      "outputTokens": 32,
+      "latencyMs": 820
+    },
+    "R09": {
+      "totalTokens": 120,
+      "inputTokens": 88,
+      "outputTokens": 32,
+      "latencyMs": 820
+    },
+    "R10": {
+      "totalTokens": 120,
+      "inputTokens": 88,
+      "outputTokens": 32,
+      "latencyMs": 820
+    },
+    "R11": {
+      "totalTokens": 120,
+      "inputTokens": 88,
+      "outputTokens": 32,
+      "latencyMs": 820
+    },
+    "R12": {
+      "totalTokens": 120,
+      "inputTokens": 88,
+      "outputTokens": 32,
+      "latencyMs": 820
+    },
+    "R13": {
+      "totalTokens": 120,
+      "inputTokens": 88,
+      "outputTokens": 32,
+      "latencyMs": 820
+    },
+    "R14": {
+      "totalTokens": 120,
+      "inputTokens": 88,
+      "outputTokens": 32,
+      "latencyMs": 820
+    },
+    "R15": {
+      "totalTokens": 120,
+      "inputTokens": 88,
+      "outputTokens": 32,
+      "latencyMs": 820
+    },
+    "R16": {
+      "totalTokens": 120,
+      "inputTokens": 88,
+      "outputTokens": 32,
+      "latencyMs": 820
+    },
+    "R17": {
+      "totalTokens": 120,
+      "inputTokens": 88,
+      "outputTokens": 32,
+      "latencyMs": 820
+    },
+    "R18": {
+      "totalTokens": 120,
+      "inputTokens": 88,
+      "outputTokens": 32,
+      "latencyMs": 820
+    },
+    "R19": {
+      "totalTokens": 120,
+      "inputTokens": 88,
+      "outputTokens": 32,
+      "latencyMs": 820
+    },
+    "R20": {
+      "totalTokens": 120,
+      "inputTokens": 88,
+      "outputTokens": 32,
+      "latencyMs": 820
+    },
+    "R21": {
+      "totalTokens": 120,
+      "inputTokens": 88,
+      "outputTokens": 32,
+      "latencyMs": 820
+    },
+    "R22": {
+      "totalTokens": 120,
+      "inputTokens": 88,
+      "outputTokens": 32,
+      "latencyMs": 820
+    },
+    "R23": {
+      "totalTokens": 120,
+      "inputTokens": 88,
+      "outputTokens": 32,
+      "latencyMs": 820
+    },
+    "R24": {
+      "totalTokens": 120,
+      "inputTokens": 88,
+      "outputTokens": 32,
+      "latencyMs": 820
+    },
+    "R25": {
+      "totalTokens": 120,
+      "inputTokens": 88,
+      "outputTokens": 32,
+      "latencyMs": 820
+    },
+    "R26": {
+      "totalTokens": 120,
+      "inputTokens": 88,
+      "outputTokens": 32,
+      "latencyMs": 820
+    }
+  }
+}

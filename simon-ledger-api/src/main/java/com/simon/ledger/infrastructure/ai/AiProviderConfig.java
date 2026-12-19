@@ -15,10 +15,18 @@ public class AiProviderConfig {
     private final String tencentSecretKey;
     private final String tencentOcrSecretId;
     private final String tencentOcrSecretKey;
+    private final boolean visionReceiptEnabled;
 
     public AiProviderConfig(String deepSeekKey, String deepSeekModel,
                             String tencentSecretId, String tencentSecretKey) {
-        this(deepSeekKey, deepSeekModel, tencentSecretId, tencentSecretKey, "", "");
+        this(deepSeekKey, deepSeekModel, tencentSecretId, tencentSecretKey, "", "", false);
+    }
+
+    public AiProviderConfig(String deepSeekKey, String deepSeekModel,
+                            String tencentSecretId, String tencentSecretKey,
+                            String tencentOcrSecretId, String tencentOcrSecretKey) {
+        this(deepSeekKey, deepSeekModel, tencentSecretId, tencentSecretKey,
+                tencentOcrSecretId, tencentOcrSecretKey, false);
     }
 
     @Autowired
@@ -27,7 +35,8 @@ public class AiProviderConfig {
                             @Value("${TENCENT_ASR_SECRET_ID:}") String tencentSecretId,
                             @Value("${TENCENT_ASR_SECRET_KEY:}") String tencentSecretKey,
                             @Value("${TENCENT_OCR_SECRET_ID:}") String tencentOcrSecretId,
-                            @Value("${TENCENT_OCR_SECRET_KEY:}") String tencentOcrSecretKey) {
+                            @Value("${TENCENT_OCR_SECRET_KEY:}") String tencentOcrSecretKey,
+                            @Value("${ledger.ai.vision-receipt-enabled:false}") boolean visionReceiptEnabled) {
         this.deepSeekKey = deepSeekKey;
         this.deepSeekModel = deepSeekModel;
         this.tencentSecretId = tencentSecretId;
@@ -36,8 +45,9 @@ public class AiProviderConfig {
                 ? tencentSecretId : tencentOcrSecretId;
         this.tencentOcrSecretKey = tencentOcrSecretKey == null || tencentOcrSecretKey.isBlank()
                 ? tencentSecretKey : tencentOcrSecretKey;
-        log.info("AI provider configuration deepSeekConfigured={} tencentAsrConfigured={} tencentOcrConfigured={}",
-                textAvailable(), voiceAvailable(), imageAvailable());
+        this.visionReceiptEnabled = visionReceiptEnabled;
+        log.info("AI provider configuration deepSeekConfigured={} tencentAsrConfigured={} tencentOcrConfigured={} visionReceiptEnabled={}",
+                textAvailable(), voiceAvailable(), imageAvailable(), visionReceiptEnabled);
     }
 
     public boolean textAvailable() {
@@ -60,4 +70,11 @@ public class AiProviderConfig {
     public String tencentSecretKey() { return tencentSecretKey; }
     public String tencentOcrSecretId() { return tencentOcrSecretId; }
     public String tencentOcrSecretKey() { return tencentOcrSecretKey; }
+
+    /** Opt-in direct vision receipt path; the Tencent OCR + semantic pipeline stays default. */
+    public boolean visionReceiptEnabled() { return visionReceiptEnabled; }
+
+    public boolean visionReceiptAvailable() {
+        return textAvailable() && visionReceiptEnabled;
+    }
 }

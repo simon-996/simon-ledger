@@ -69,4 +69,66 @@ class AiUsageLimiterTests {
         new AiUsageLimiter(redis, 30, 1000).refund("parse", 7L);
         verify(redis, times(2)).execute(any(RedisScript.class), any(List.class));
     }
+
+    @Test
+    void admissionRejectsWhenRedisScriptReportsSlotTaken() {
+        StringRedisTemplate redis = mock(StringRedisTemplate.class);
+        when(redis.execute(any(RedisScript.class), any(List.class), any(String.class),
+                any(String.class), any(String.class))).thenReturn(0L);
+        AiUsageLimiter limiter = new AiUsageLimiter(redis, 30, 1000);
+        assertEquals(ErrorCode.FORBIDDEN, assertThrows(BusinessException.class,
+                () -> limiter.acquire(7L)).getErrorCode());
+    }
+
+    @Test
+    void admissionPassesPerUserAndGlobalLimitsAndTtlToRedis() {
+        StringRedisTemplate redis = mock(StringRedisTemplate.class);
+        when(redis.execute(any(RedisScript.class), any(List.class), any(String.class),
+                any(String.class), any(String.class))).thenReturn(1L);
+        AiUsageLimiter limiter = new AiUsageLimiter(redis, 30, 1000);
+        try (var permit = limiter.acquire(7L)) {
+            org.junit.jupiter.api.Assertions.assertNotNull(permit);
+        }
+        var captor = org.mockito.ArgumentCaptor.forClass(String.class);
+        verify(redis).execute(any(RedisScript.class), any(List.class), captor.capture(),
+                captor.capture(), captor.capture());
+        assertEquals("1", captor.getAllValues().get(0));
+        assertEquals("4", captor.getAllValues().get(1));
+        assertEquals("300", captor.getAllValues().get(2));
+    }
+
+    @Test
+    void admissionThrowsSystemErrorWhenRedisFails() {
+        StringRedisTemplate redis = mock(StringRedisTemplate.class);
+        when(redis.execute(any(RedisScript.class), any(List.class), any(String.class),
+                any(String.class), any(String.class))).thenThrow(new RuntimeException("redis down"));
+        AiUsageLimiter limiter = new AiUsageLimiter(redis, 30, 1000);
+        assertEquals(ErrorCode.SYSTEM_ERROR, assertThrows(BusinessException.class,
+                () -> limiter.acquire(7L)).getErrorCode());
+    }
+
+    @Test
+    void permitCloseReleasesSlotAndIsIdempotent() {
+        StringRedisTemplate redis = mock(StringRedisTemplate.class);
+        when(redis.execute(any(RedisScript.class), any(List.class), any(String.class),
+                any(String.class), any(String.class))).thenReturn(1L);
+        AiUsageLimiter limiter = new AiUsageLimiter(redis, 30, 1000);
+        var permit = limiter.acquire(7L);
+        permit.close();
+        permit.close(); // second close must not release again
+        // One ADMIT (5-arg) + one RELEASE (3-arg) only.
+        verify(redis, times(1)).execute(any(RedisScript.class), any(List.class),
+                any(String.class), any(String.class), any(String.class));
+        verify(redis, times(1)).execute(any(RedisScript.class), any(List.class));
+    }
+
+    @Test
+    void invalidConcurrentTtlIsRejectedBeforeAdmission() {
+        StringRedisTemplate redis = mock(StringRedisTemplate.class);
+        AiUsageLimiter limiter = new AiUsageLimiter(redis, 30, 1000);
+        org.springframework.test.util.ReflectionTestUtils.setField(limiter, "concurrentTtlSeconds", 0L);
+        assertEquals(ErrorCode.SYSTEM_ERROR, assertThrows(BusinessException.class,
+                () -> limiter.acquire(7L)).getErrorCode());
+        verify(redis, never()).execute(any(RedisScript.class), any(List.class));
+    }
 }

@@ -1,10 +1,12 @@
 package com.simon.ledger.service.impl;
 
+import com.simon.ledger.dto.req.AiFeedbackReq;
 import com.simon.ledger.dto.req.AiParseReq;
 import com.simon.ledger.entity.Ledger;
 import com.simon.ledger.entity.LedgerPerson;
 import com.simon.ledger.entity.UserAccount;
 import com.simon.ledger.infrastructure.ai.AiProviderConfig;
+import com.simon.ledger.infrastructure.ai.AiProviderResult;
 import com.simon.ledger.infrastructure.ai.DeepSeekDraftClient;
 import com.simon.ledger.infrastructure.ai.TencentOcrClient;
 import com.simon.ledger.mapper.LedgerPersonMapper;
@@ -34,6 +36,8 @@ class AiBookkeepingServiceTests {
     @Mock private DeepSeekDraftClient provider;
     @Mock private TencentOcrClient ocr;
     @Mock private LedgerPersonMapper people;
+    @Mock private AiMetricsRecorder metrics;
+    @Mock private AiLearningPreferenceService preferences;
 
     @Test
     void parsesTwoDraftsWithoutWritingTransactions() {
@@ -47,17 +51,14 @@ class AiBookkeepingServiceTests {
         when(access.requireAllowed("ledger-1"))
                 .thenReturn(new AiBookkeepingAccess.Context(user, ledger, null));
         when(people.selectList(any())).thenReturn(List.of());
-        when(provider.parse(eq("早餐18元，午饭32元"), any(), eq("CNY"), any(), any())).thenReturn("""
+        when(provider.parse(eq("早餐18元，午饭32元"), any(), eq("CNY"), any(), any()))
+                .thenReturn(AiProviderResult.textOnly("""
                 {"entries":[
                   {"sourceText":"早餐18元","type":0,"amount":"18","currencyCode":"CNY"},
                   {"sourceText":"午饭32元","type":0,"amount":"32","currencyCode":"CNY"}
                 ]}
-                """);
-        AiBookkeepingService service = new AiBookkeepingService(access, limiter, provider, ocr, people,
-                new AiDraftValidator(new com.fasterxml.jackson.databind.ObjectMapper()),
-                new AiParsingContextFactory(),
-                new AiSemanticDraftValidator(new com.fasterxml.jackson.databind.ObjectMapper(), new AiSemanticRules()),
-                new AiProviderConfig("test-key", "deepseek-flash", "", ""));
+                """));
+        AiBookkeepingService service = service(new AiParsingContextFactory());
         AiParseReq request = new AiParseReq();
         request.setText("早餐18元，午饭32元");
         request.setZone("Asia/Shanghai");
@@ -86,13 +87,13 @@ class AiBookkeepingServiceTests {
         person.setLinkedUserId(7L);
         when(people.selectList(any())).thenReturn(List.of(person));
         String source = "张三垫付早餐18元，所有人都吃了。";
-        when(provider.parse(any(AiParsingContext.class))).thenReturn("""
+        when(provider.parse(any(AiParsingContext.class))).thenReturn(AiProviderResult.textOnly("""
                 {"entries":[{"sourceText":"张三垫付早餐18元，所有人都吃了。","type":0,
                 "amount":"18.00","amountExpression":"18","currencyCode":"CNY",
                 "categorySuggestion":"餐饮","note":"早餐费用","dateExpression":null,"happenedAt":null,
                 "paymentMode":"PERSON_PAID","payerName":"张三","participantScope":"ALL",
                 "personNames":[],"excludedPersonNames":[],"splitMode":"EQUAL"}]}
-                """);
+                """));
         AiBookkeepingService service = service(
                 new AiParsingContextFactory(Clock.fixed(Instant.parse("2026-10-04T18:00:00Z"), ZoneOffset.UTC)));
         var request = new AiParseReq();
@@ -158,13 +159,13 @@ class AiBookkeepingServiceTests {
         person.setLinkedUserId(7L);
         when(people.selectList(any())).thenReturn(List.of(person));
         when(ocr.extract(any(), anyBoolean())).thenReturn("便利店早餐100元");
-        when(provider.parse(any(AiParsingContext.class))).thenReturn("""
+        when(provider.parse(any(AiParsingContext.class))).thenReturn(AiProviderResult.textOnly("""
                 {"entries":[{"sourceText":"便利店早餐100元","type":0,
                 "amount":"100.00","amountExpression":"100","currencyCode":"CNY",
                 "categorySuggestion":"餐饮","note":"便利店早餐","dateExpression":null,"happenedAt":null,
                 "paymentMode":"PERSON_PAID","payerName":"我","participantScope":"ALL",
                 "personNames":[],"excludedPersonNames":[],"splitMode":"EQUAL"}]}
-                """);
+                """));
         byte[] image = new byte[]{(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0,
                 0, 0x10, 'J', 'F'};
         var result = service(new AiParsingContextFactory(), imageConfig()).parseImage(
@@ -245,6 +246,179 @@ class AiBookkeepingServiceTests {
         verifyNoInteractions(people, limiter, provider);
     }
 
+    @Test
+    void validationFailureTriggersOneRepairThatSucceeds() {
+        var permit = mock(AiUsageLimiter.Permit.class);
+        when(limiter.acquire(7L)).thenReturn(permit);
+        when(access.requireAllowed("ledger-1")).thenReturn(context());
+        when(people.selectList(any())).thenReturn(List.of(person()));
+        when(provider.parse(any(AiParsingContext.class))).thenReturn(AiProviderResult.textOnly("""
+                {"entries":[{"sourceText":"早餐18元","type":0,"amount":null,"amountExpression":null,
+                "currencyCode":"CNY","categorySuggestion":null,"note":null,"dateExpression":null,
+                "happenedAt":null,"paymentMode":"UNKNOWN","payerName":null,
+                "participantScope":"UNKNOWN","personNames":[],"excludedPersonNames":[],"splitMode":"EQUAL"}]}
+                """));
+        when(provider.parseRepair(any(AiParsingContext.class), any(), any()))
+                .thenReturn(AiProviderResult.textOnly("""
+                {"entries":[{"sourceText":"早餐18元","type":0,"amount":"18.00","amountExpression":"18",
+                "currencyCode":"CNY","categorySuggestion":"餐饮","note":"早餐","dateExpression":null,
+                "happenedAt":null,"paymentMode":"UNKNOWN","payerName":null,
+                "participantScope":"UNKNOWN","personNames":[],"excludedPersonNames":[],"splitMode":"EQUAL"}]}
+                """));
+        var service = service(new AiParsingContextFactory());
+        var request = validRequest();
+        request.setSchemaVersion(2);
+        request.setExpenseCategories(List.of("餐饮"));
+
+        var result = service.parse("ledger-1", request);
+
+        assertEquals("18.00", result.getEntries().getFirst().getAmount().toPlainString());
+        verify(provider, times(1)).parse(any(AiParsingContext.class));
+        verify(provider, times(1)).parseRepair(any(AiParsingContext.class), any(), any());
+        verify(limiter, never()).refund(any(), any());
+        verify(permit).close();
+    }
+
+    @Test
+    void repairStillFailsKeepsOriginalErrorAndRefundsQuota() {
+        var permit = mock(AiUsageLimiter.Permit.class);
+        when(limiter.acquire(7L)).thenReturn(permit);
+        when(access.requireAllowed("ledger-1")).thenReturn(context());
+        when(people.selectList(any())).thenReturn(List.of(person()));
+        when(provider.parse(any(AiParsingContext.class))).thenReturn(AiProviderResult.textOnly("""
+                {"entries":[{"sourceText":"早餐18元","type":0,"amount":null,"amountExpression":null,
+                "currencyCode":"CNY","categorySuggestion":null,"note":null,"dateExpression":null,
+                "happenedAt":null,"paymentMode":"UNKNOWN","payerName":null,
+                "participantScope":"UNKNOWN","personNames":[],"excludedPersonNames":[],"splitMode":"EQUAL"}]}
+                """));
+        when(provider.parseRepair(any(AiParsingContext.class), any(), any()))
+                .thenReturn(AiProviderResult.textOnly("""
+                {"entries":[{"sourceText":"早餐18元","type":0,"amount":null,"amountExpression":null,
+                "currencyCode":"CNY","categorySuggestion":null,"note":null,"dateExpression":null,
+                "happenedAt":null,"paymentMode":"UNKNOWN","payerName":null,
+                "participantScope":"UNKNOWN","personNames":[],"excludedPersonNames":[],"splitMode":"EQUAL"}]}
+                """));
+        var service = service(new AiParsingContextFactory());
+        var request = validRequest();
+        request.setSchemaVersion(2);
+        request.setExpenseCategories(List.of("餐饮"));
+
+        assertThrows(com.simon.ledger.common.exception.BusinessException.class,
+                () -> service.parse("ledger-1", request));
+        verify(provider, times(1)).parse(any(AiParsingContext.class));
+        verify(provider, times(1)).parseRepair(any(AiParsingContext.class), any(), any());
+        verify(limiter).refund("parse", 7L);
+        verify(permit).close();
+    }
+
+    @Test
+    void networkFailureDoesNotTriggerRepair() {
+        var permit = mock(AiUsageLimiter.Permit.class);
+        when(limiter.acquire(7L)).thenReturn(permit);
+        when(access.requireAllowed("ledger-1")).thenReturn(context());
+        when(people.selectList(any())).thenReturn(List.of(person()));
+        when(provider.parse(any(AiParsingContext.class)))
+                .thenThrow(new com.simon.ledger.common.exception.BusinessException(
+                        com.simon.ledger.common.ErrorCode.SYSTEM_ERROR, "network down"));
+        var service = service(new AiParsingContextFactory());
+        var request = validRequest();
+        request.setSchemaVersion(2);
+
+        assertThrows(com.simon.ledger.common.exception.BusinessException.class,
+                () -> service.parse("ledger-1", request));
+        verify(provider, never()).parseRepair(any(AiParsingContext.class), any(), any());
+        verify(limiter).refund("parse", 7L);
+        verify(permit).close();
+    }
+
+    @Test
+    void confirmedFeedbackPersistsCategoryAndAliasPreferences() {
+        when(access.requireAllowed("ledger-1")).thenReturn(context());
+        when(people.selectList(any())).thenReturn(List.of(person()));
+        var service = service(new AiParsingContextFactory());
+
+        var alias = new AiFeedbackReq.PersonAlias();
+        alias.setSourceName("小张");
+        alias.setPersonUuid("p-zhang");
+        alias.setPersonName("张三");
+        var req = new AiFeedbackReq();
+        req.setOutcome("CONFIRMED");
+        req.setEdited(true);
+        req.setCategoryOriginal("住宿");
+        req.setCategoryFinal("居住");
+        req.setPersonAliases(List.of(alias));
+
+        service.feedback("ledger-1", req);
+
+        verify(preferences).recordCategory(5L, 7L, "住宿", "居住");
+        verify(preferences).recordAlias(5L, 7L, "小张", "p-zhang");
+        verify(metrics).recordFeedback("CONFIRMED", true);
+    }
+
+    @Test
+    void feedbackRejectsUnknownMemberAlias() {
+        when(access.requireAllowed("ledger-1")).thenReturn(context());
+        when(people.selectList(any())).thenReturn(List.of(person()));
+        var service = service(new AiParsingContextFactory());
+
+        var alias = new AiFeedbackReq.PersonAlias();
+        alias.setSourceName("小张");
+        alias.setPersonUuid("not-a-member");
+        var req = new AiFeedbackReq();
+        req.setOutcome("CONFIRMED");
+        req.setPersonAliases(List.of(alias));
+
+        var exception = assertThrows(com.simon.ledger.common.exception.BusinessException.class,
+                () -> service.feedback("ledger-1", req));
+        assertEquals(com.simon.ledger.common.ErrorCode.BAD_REQUEST, exception.getErrorCode());
+        verify(preferences, never()).recordAlias(any(), any(), any(), any());
+    }
+
+    @Test
+    void skippedFeedbackOnlyRecordsCounterWithoutPreferences() {
+        when(access.requireAllowed("ledger-1")).thenReturn(context());
+        var service = service(new AiParsingContextFactory());
+        var req = new AiFeedbackReq();
+        req.setOutcome("SKIPPED");
+        req.setEdited(false);
+
+        service.feedback("ledger-1", req);
+
+        verify(metrics).recordFeedback("SKIPPED", false);
+        verifyNoInteractions(preferences);
+    }
+
+    @Test
+    void visionProviderFailureRefundsImageQuotaAndSkipsOcr() {
+        var permit = mock(AiUsageLimiter.Permit.class);
+        when(limiter.acquire(7L)).thenReturn(permit);
+        when(access.requireAllowed("ledger-1")).thenReturn(context());
+        when(people.selectList(any())).thenReturn(List.of());
+        when(provider.parseReceiptImage(any(AiParsingContext.class), any()))
+                .thenThrow(new com.simon.ledger.common.exception.BusinessException(
+                        com.simon.ledger.common.ErrorCode.SYSTEM_ERROR, "vision down"));
+        var visionConfig = new AiProviderConfig("test-key", "deepseek-flash", "", "", "", "", true);
+        var service = service(new AiParsingContextFactory(), visionConfig);
+        byte[] jpeg = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, 0, 0, 0, 0, 0, 0, 0};
+
+        assertThrows(com.simon.ledger.common.exception.BusinessException.class,
+                () -> service.parseImage("ledger-1", new ByteArrayInputStream(jpeg), 10,
+                        "image/jpeg", "Asia/Shanghai", List.of("餐饮"), null));
+        verify(limiter).consume("image", 7L);
+        verify(limiter).refund("image", 7L);
+        verifyNoInteractions(ocr);
+        verify(permit).close();
+    }
+
+    private static LedgerPerson person() {
+        var person = new LedgerPerson();
+        person.setUuid("p-zhang");
+        person.setName("张三");
+        person.setLedgerId(5L);
+        person.setLinkedUserId(7L);
+        return person;
+    }
+
     private AiBookkeepingService service(AiParsingContextFactory contextFactory) {
         return service(contextFactory,
                 new AiProviderConfig("test-key", "deepseek-flash", "", ""));
@@ -255,7 +429,8 @@ class AiBookkeepingServiceTests {
         var mapper = new com.fasterxml.jackson.databind.ObjectMapper();
         return new AiBookkeepingService(access, limiter, provider, ocr, people,
                 new AiDraftValidator(mapper), contextFactory,
-                new AiSemanticDraftValidator(mapper, new AiSemanticRules()), config);
+                new AiSemanticDraftValidator(mapper, new AiSemanticRules()), config,
+                metrics, preferences);
     }
 
     private static AiProviderConfig imageConfig() {

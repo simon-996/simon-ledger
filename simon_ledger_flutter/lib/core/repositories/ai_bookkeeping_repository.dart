@@ -46,6 +46,24 @@ class AiCapability {
   }
 }
 
+class AiPersonAliasFeedback {
+  const AiPersonAliasFeedback({
+    required this.sourceName,
+    required this.personUuid,
+    required this.personName,
+  });
+
+  final String sourceName;
+  final String personUuid;
+  final String personName;
+
+  Map<String, dynamic> toJson() => {
+    'sourceName': sourceName,
+    'personUuid': personUuid,
+    'personName': personName,
+  };
+}
+
 class AiBookkeepingRepository {
   const AiBookkeepingRepository(this.apiClient);
 
@@ -121,4 +139,28 @@ class AiBookkeepingRepository {
               .toList(),
     );
   }
+
+  /// Best-effort feedback report for a confirmed or skipped draft. Failures
+  /// are intentionally swallowed by callers so they never roll back a saved
+  /// transaction or removal.
+  Future<void> submitFeedback(
+    String ledgerUuid, {
+    required String outcome,
+    required bool edited,
+    String? categoryOriginal,
+    String? categoryFinal,
+    List<AiPersonAliasFeedback> personAliases = const [],
+  }) =>
+      apiClient.postVoid(
+        '${_path(ledgerUuid)}/feedback',
+        data: {
+          'outcome': outcome,
+          'edited': edited,
+          'categoryOriginal': categoryOriginal,
+          'categoryFinal': categoryFinal,
+          'personAliases': personAliases
+              .map((alias) => alias.toJson())
+              .toList(growable: false),
+        },
+      );
 }

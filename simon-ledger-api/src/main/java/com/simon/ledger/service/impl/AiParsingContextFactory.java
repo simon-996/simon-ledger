@@ -15,6 +15,7 @@ import java.time.ZoneId;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 
 @Component
@@ -33,6 +34,12 @@ public class AiParsingContextFactory {
 
     public AiParsingContext create(Ledger ledger, Long userId, ZoneId zone,
                                    AiParseReq request, List<LedgerPerson> people) {
+        return create(ledger, userId, zone, request, people, Map.of(), Map.of());
+    }
+
+    public AiParsingContext create(Ledger ledger, Long userId, ZoneId zone,
+                                   AiParseReq request, List<LedgerPerson> people,
+                                   Map<String, String> personAliases, Map<String, String> categoryPreferences) {
         if (ledger == null || ledger.getId() == null || zone == null || request == null) {
             throw badRequest("账本 AI 解析上下文无效");
         }
@@ -60,7 +67,9 @@ public class AiParsingContextFactory {
                 currency, zone, LocalDate.now(clock.withZone(zone)), candidates,
                 categories(request.getExpenseCategories(), AiCategoryContext.defaults().expenseCategories()),
                 categories(request.getIncomeCategories(), AiCategoryContext.defaults().incomeCategories()),
-                supportedCurrencies(ledger, currency));
+                supportedCurrencies(ledger, currency),
+                personAliases == null ? Map.of() : personAliases,
+                categoryPreferences == null ? Map.of() : categoryPreferences);
     }
 
     /**

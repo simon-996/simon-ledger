@@ -29,6 +29,36 @@ class FakeRepository extends AiBookkeepingRepository {
   int parseCalls = 0;
   int transcribeCalls = 0;
   int imageCalls = 0;
+  final feedbacks = <Map<String, Object?>>[];
+  bool failFeedback = false;
+
+  @override
+  Future<void> submitFeedback(
+    String ledgerUuid, {
+    required String outcome,
+    required bool edited,
+    String? categoryOriginal,
+    String? categoryFinal,
+    List<AiPersonAliasFeedback> personAliases = const [],
+  }) async {
+    feedbacks.add({
+      'ledgerUuid': ledgerUuid,
+      'outcome': outcome,
+      'edited': edited,
+      'categoryOriginal': categoryOriginal,
+      'categoryFinal': categoryFinal,
+      'personAliases': personAliases
+          .map(
+            (alias) => {
+              'sourceName': alias.sourceName,
+              'personUuid': alias.personUuid,
+              'personName': alias.personName,
+            },
+          )
+          .toList(growable: false),
+    });
+    if (failFeedback) throw StateError('feedback unavailable');
+  }
   Uint8List? lastImage;
   List<String>? lastExpenseCategories;
   List<String>? lastIncomeCategories;
@@ -1004,6 +1034,192 @@ void main() {
       saved?.happenedAt?.day,
       DateTime.now().subtract(const Duration(days: 1)).day,
     );
+  });
+
+  testWidgets('confirmed and skipped drafts report feedback once each', (
+    tester,
+  ) async {
+    final ledger = Ledger()
+      ..uuid = 'ledger-1'
+      ..name = '旅行账本'
+      ..baseCurrencyCode = 'CNY'
+      ..personUuids = ['p1', 'p2'];
+    final people = [
+      Person()
+        ..uuid = 'p1'
+        ..name = '张三',
+      Person()
+        ..uuid = 'p2'
+        ..name = '李四',
+    ];
+    final repository = SemanticRepository([
+      AiDraft(
+        sourceText: '小张昨天住宿花了400元，他垫付的，所有人都用上了。',
+        type: 0,
+        amount: 400,
+        currencyCode: 'CNY',
+        categorySuggestion: '居住',
+        categoryOriginalSuggestion: '住宿',
+        note: '住宿费用',
+        happenedAt: DateTime.now().subtract(const Duration(days: 1)),
+        payerPersonUuid: 'p1',
+        personUuids: const ['p1', 'p2'],
+        unresolvedNames: const [],
+        schemaVersion: 2,
+        paymentMode: 'PERSON_PAID',
+        participantScope: 'ALL',
+        splitMode: 'EQUAL',
+        fieldSources: const {'amount': 'USER', 'category': 'SUGGESTED'},
+        personMatches: const [
+          AiPersonMatch(
+            sourceName: '小张',
+            role: 'payer',
+            personUuid: 'p1',
+            matchedName: '张三',
+          ),
+        ],
+      ),
+      const AiDraft(
+        sourceText: '打车花了35元',
+        type: 0,
+        amount: 35,
+        currencyCode: 'CNY',
+        categorySuggestion: '出行',
+        categoryOriginalSuggestion: '交通',
+        payerPersonUuid: 'p1',
+        personUuids: ['p1'],
+        unresolvedNames: [],
+        schemaVersion: 2,
+        paymentMode: 'PERSON_PAID',
+        participantScope: 'SPECIFIED',
+        splitMode: 'EQUAL',
+      ),
+    ]);
+    final queue = AiDraftQueue(
+      scope: const LocalDataScope.account('alice'),
+      loadTransactions: (_) async => [],
+    );
+    var saved = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: AiBookkeepingFlow(
+            ledger: ledger,
+            people: people,
+            queue: queue,
+            repository: repository,
+            draftSchemaVersion: 2,
+            onSave: (_, _) async {
+              saved++;
+            },
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byType(TextField).first,
+      '小张昨天住宿花了400元，打车35元',
+    );
+    await tester.tap(find.text('生成草稿'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('同意并继续'));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('确认记账'));
+    await tester.tap(find.text('确认记账'));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('跳过此笔'));
+    await tester.tap(find.text('跳过此笔'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('确定跳过'));
+    await tester.pumpAndSettle();
+
+    expect(saved, 1);
+    expect(repository.feedbacks, hasLength(2));
+    final confirmed = repository.feedbacks.first;
+    expect(confirmed['ledgerUuid'], 'ledger-1');
+    expect(confirmed['outcome'], 'CONFIRMED');
+    expect(confirmed['edited'], isTrue);
+    expect(confirmed['categoryOriginal'], '住宿');
+    expect(confirmed['categoryFinal'], '居住');
+    final aliases = confirmed['personAliases'] as List<Map<String, String>>;
+    expect(aliases, [
+      {'sourceName': '小张', 'personUuid': 'p1', 'personName': '张三'},
+    ]);
+    final skipped = repository.feedbacks.last;
+    expect(skipped['outcome'], 'SKIPPED');
+    expect(skipped['edited'], isFalse);
+    expect(skipped['personAliases'], isEmpty);
+  });
+
+  testWidgets('feedback failure never blocks saving or removing a draft', (
+    tester,
+  ) async {
+    final ledger = Ledger()
+      ..uuid = 'ledger-1'
+      ..name = '旅行账本'
+      ..baseCurrencyCode = 'CNY'
+      ..personUuids = ['p1'];
+    final person = Person()
+      ..uuid = 'p1'
+      ..name = '张三';
+    final repository = FakeRepository()..failFeedback = true;
+    final queue = AiDraftQueue(
+      scope: const LocalDataScope.account('alice'),
+      loadTransactions: (_) async => [],
+    );
+    var saved = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: AiBookkeepingFlow(
+            ledger: ledger,
+            people: [person],
+            queue: queue,
+            repository: repository,
+            onSave: (_, _) async {
+              saved++;
+            },
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, '早餐18元');
+    await tester.tap(find.text('生成草稿'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('同意并继续'));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('共同支出'));
+    await tester.tap(find.text('共同支出'));
+    await tester.ensureVisible(find.text('确认记账'));
+    await tester.tap(find.text('确认记账'));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 20)),
+    );
+    await tester.pumpAndSettle();
+
+    // The second draft is skipped; failed feedback reporting must not block it.
+    await tester.ensureVisible(find.text('跳过此笔'));
+    await tester.tap(find.text('跳过此笔'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('确定跳过'));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 20)),
+    );
+    await tester.pumpAndSettle();
+
+    expect(saved, 1);
+    expect(await queue.load('ledger-1'), isEmpty);
+    expect(repository.feedbacks, hasLength(2));
+    expect(repository.feedbacks.map((f) => f['outcome']), [
+      'CONFIRMED',
+      'SKIPPED',
+    ]);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('shows editable transcript and does not parse until submitted', (

@@ -20,6 +20,7 @@ import 'package:simon_ledger_flutter/core/widgets/app_inputs.dart';
 import 'package:simon_ledger_flutter/features/people_pool/presentation/providers/person_provider.dart';
 import 'package:simon_ledger_flutter/features/transactions/presentation/providers/transaction_provider.dart';
 import 'package:simon_ledger_flutter/features/transactions/presentation/widgets/bookkeeping_tab.dart';
+import 'package:simon_ledger_flutter/features/transactions/presentation/widgets/ai_assistant_capsule.dart';
 import 'package:simon_ledger_flutter/features/transactions/presentation/widgets/transaction_form_components.dart';
 
 void main() {
@@ -74,7 +75,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('AI 记账'), findsNothing);
+      expect(find.byType(AiAssistantCapsule), findsOneWidget);
       final initialRequests = requests;
       granted = true;
       if (refreshEvent == 'app resume') {
@@ -94,7 +95,7 @@ void main() {
         updateTab(() => isActive = true);
       }
       await tester.pumpAndSettle();
-      expect(find.text('AI 记账'), findsOneWidget);
+      expect(find.byType(AiAssistantCapsule), findsOneWidget);
       expect(requests, greaterThan(initialRequests));
       expect(tester.takeException(), isNull);
     });

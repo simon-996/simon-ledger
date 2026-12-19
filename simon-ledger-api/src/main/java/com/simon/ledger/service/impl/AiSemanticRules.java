@@ -68,6 +68,14 @@ public class AiSemanticRules {
                 .filter(person -> normalized.equals(AiPersonMatcher.normalize(person.name()))).toList();
         if (!exact.isEmpty()) return new NameMatch(exact, false);
 
+        // Learned aliases are treated as exact matches within this ledger/member only.
+        String aliasUuid = context.personAliases().get(normalized);
+        if (aliasUuid != null) {
+            var aliasHit = context.people().stream()
+                    .filter(person -> aliasUuid.equals(person.uuid())).toList();
+            if (!aliasHit.isEmpty()) return new NameMatch(aliasHit, false);
+        }
+
         var spokenSounds = AiPersonMatcher.sounds(normalized);
         List<AiParsingContext.PersonCandidate> homophones = context.people().stream()
                 .filter(person -> {
@@ -187,6 +195,8 @@ public class AiSemanticRules {
         var candidates = type == 1 ? context.incomeCategories() : context.expenseCategories();
         if (suggestion == null || suggestion.isBlank()) return null;
         String value = suggestion.trim();
+        String preferred = context.categoryPreferences().get(value);
+        if (preferred != null && candidates.contains(preferred)) return preferred;
         if (candidates.contains(value)) return value;
         return CATEGORY_ALIASES.getOrDefault(value, List.of()).stream()
                 .filter(candidates::contains).findFirst().orElse(null);

@@ -62,12 +62,12 @@ public class DeepSeekDraftClient {
         this.semanticPrompt = semanticPrompt;
     }
 
-    public String parse(String text, ZoneId zone, String currency) {
+    public AiProviderResult parse(String text, ZoneId zone, String currency) {
         return parse(text, zone, currency, AiCategoryContext.defaults(), List.of());
     }
 
-    public String parse(String text, ZoneId zone, String currency, AiCategoryContext categories,
-                        List<String> personNames) {
+    public AiProviderResult parse(String text, ZoneId zone, String currency, AiCategoryContext categories,
+                                  List<String> personNames) {
         if (!config.textAvailable()) {
             throw new BusinessException(ErrorCode.SYSTEM_ERROR, "AI 文字记账未配置");
         }
@@ -97,11 +97,55 @@ public class DeepSeekDraftClient {
         }
     }
 
-    public String parse(AiParsingContext context) {
+    public AiProviderResult parse(AiParsingContext context) {
         return send(Map.of(
                 "model", config.deepSeekModel(),
                 "instructions", semanticPrompt.instructions(),
                 "input", serialize(context.providerInput()),
+                "text", Map.of("format", Map.of("type", "json_schema", "name", "ledger_semantic_drafts",
+                        "schema", semanticPrompt.schema())),
+                "store", false));
+    }
+
+    /**
+     * One repair attempt after a semantic validation failure. The previous model output and
+     * the validation reason are passed back as data; the model must fix the reported issues
+     * without inventing people, categories, amounts or dates.
+     */
+    public AiProviderResult parseRepair(AiParsingContext context, String previousOutput, String reason) {
+        Map<String, Object> input = new LinkedHashMap<>(context.providerInput());
+        input.put("previousOutput", previousOutput == null ? "" : previousOutput);
+        input.put("repairReason", reason == null ? "" : reason);
+        return send(Map.of(
+                "model", config.deepSeekModel(),
+                "instructions", semanticPrompt.instructions()
+                        + "上一版草稿未通过服务端校验，repairReason 给出了失败原因。请仅修正被指出的问题，保留可确认的字段；"
+                        + "不得新增人员、分类、金额、日期或分摊份额，不得编造 UUID。若原文信息不足，仍按无法确定处理。",
+                "input", serialize(input),
+                "text", Map.of("format", Map.of("type", "json_schema", "name", "ledger_semantic_drafts",
+                        "schema", semanticPrompt.schema())),
+                "store", false));
+    }
+
+    /**
+     * Direct visual receipt path (opt-in). The receipt image is sent as an Responses API
+     * {@code input_image} part alongside the ledger context; output still follows the draft-v2
+     * schema. The image lives only in request memory and its base64 is never logged or stored.
+     */
+    public AiProviderResult parseReceiptImage(AiParsingContext context, String imageDataUrl) {
+        Object imagePart = Map.of(
+                "type", "input_image",
+                "image_url", imageDataUrl == null ? "" : imageDataUrl,
+                "detail", "auto");
+        List<Object> inputParts = List.of(
+                Map.of("type", "input_text", "text", serialize(context.providerInput())),
+                imagePart);
+        return send(Map.of(
+                "model", config.deepSeekModel(),
+                "instructions", semanticPrompt.instructions()
+                        + "input_image 为用户拍摄或上传的小票/收据照片，只识别照片上明确打印的金额、币种、分类、日期和人员信息；"
+                        + "看不清或缺失的字段按无法确定处理，不得补全商户、地址、时刻或人员。",
+                "input", inputParts,
                 "text", Map.of("format", Map.of("type", "json_schema", "name", "ledger_semantic_drafts",
                         "schema", semanticPrompt.schema())),
                 "store", false));
@@ -115,7 +159,7 @@ public class DeepSeekDraftClient {
         }
     }
 
-    private String send(Map<String, Object> payload) {
+    private AiProviderResult send(Map<String, Object> payload) {
         if (!config.textAvailable()) {
             throw new BusinessException(ErrorCode.SYSTEM_ERROR, "AI 文字记账未配置");
         }
@@ -147,21 +191,30 @@ public class DeepSeekDraftClient {
                 throw unavailable();
             }
             JsonNode output = responsePayload.path("output");
+            String text = null;
             if (output.isArray()) {
                 for (JsonNode item : output) {
                     if (!"message".equals(item.path("type").asText())) continue;
                     for (JsonNode part : item.path("content")) {
                         if ("output_text".equals(part.path("type").asText())) {
                             String value = part.path("text").asText("");
-                            if (value.length() <= 32000 && !value.isBlank()) return value;
+                            if (value.length() <= 32000 && !value.isBlank()) text = value;
                         }
                     }
                 }
             }
-            log.warn("DeepSeek response did not contain usable output status={} requestId={}",
-                    response.statusCode(),
-                    AiDiagnosticLog.safeIdentifier(response.headers().firstValue("x-request-id").orElse(null)));
-            throw unavailable();
+            if (text == null) {
+                log.warn("DeepSeek response did not contain usable output status={} requestId={}",
+                        response.statusCode(),
+                        AiDiagnosticLog.safeIdentifier(response.headers().firstValue("x-request-id").orElse(null)));
+                throw unavailable();
+            }
+            JsonNode usage = responsePayload.path("usage");
+            long inputTokens = usage.path("input_tokens").asLong(0);
+            long outputTokens = usage.path("output_tokens").asLong(0);
+            long totalTokens = usage.path("total_tokens").asLong(0);
+            if (totalTokens == 0) totalTokens = inputTokens + outputTokens;
+            return AiProviderResult.of(text, totalTokens, inputTokens, outputTokens, 0);
         } catch (BusinessException exception) {
             throw exception;
         } catch (InterruptedException exception) {

@@ -54,6 +54,8 @@ sql/
   009_add_transaction_date_precision.sql
   010_add_transaction_split_mode.sql
   011_add_ledger_categories.sql
+  012_add_transaction_accounting_mode.sql
+  013_add_ai_learning_preferences.sql
 ```
 
 部署账号永久删除接口前，先在目标数据库执行 `sql/006_anonymize_deleted_accounts.sql`。它将 `ledger_transaction.created_by_user_id` 和 `ledger_change_log.operator_user_id` 改为可空，以便保留共享历史流水而移除原账号，并创建短期的会话撤销重试队列表。迁移与新版 API 必须先于新版后台上线。
@@ -62,7 +64,19 @@ sql/
 
 部署共享自定义分类前，先在目标数据库执行 `sql/011_add_ledger_categories.sql`；它只新增可空的 `ledger.custom_categories` JSON 列，旧账本读取为无自定义分类。分类列表随账本 `PUT` 更新并参与乐观锁版本，最多各 50 个、每个名称最多 24 个字符；删除分类只影响后续选择，不改写历史流水的分类文本。
 
+部署 AI 偏好沉淀前，先在目标数据库执行 `sql/013_add_ai_learning_preferences.sql`；它新建 `ai_learning_preference` 表，按 `ledger_id + user_id` 隔离，记录「原始称呼→成员」别名（`PERSON_ALIAS`）与「原始分类建议→最终分类」（`CATEGORY`），唯一键为账本、成员、类型、原始值，命中次数累加。偏好不跨账本、不跨成员泄漏；每账本成员每类最多 200 条，单个值最长 64 字符。解析时注入上下文与规则：分类偏好优先命中，人员别名在精确匹配阶段生效并视为精确匹配。
+
 AI 调用使用 Redis 按上海自然日限额，默认每用户每日各 30 次文字解析和语音转写、全局各 1000 次，另设每用户每日 10 次小票图片识别、全局 200 次，可通过 `ledger.ai.daily-user-limit`、`ledger.ai.daily-global-limit`、`ledger.ai.daily-image-user-limit`、`ledger.ai.daily-image-global-limit` 配置。Redis 不可用时请求拒绝而不放行。语音接受 AAC/M4A、OGG Opus、MP3 或 16 kHz 单声道 16-bit PCM，最长 60 秒且请求体不超过 2 MB。小票图片仅支持 JPG/PNG，请求体超过 3 MB 时返回 413；图片只在请求内存中交给腾讯 OCR，随后使用 OCR 文本走现有语义 v2 管道，不落盘、不写对象存储、不记录 Base64 或识别原文日志。文字最多 1000 个 Unicode 字符，一次最多返回 10 条草稿。真实设备的麦克风、相机与相册权限提示须在发布前另行验收。
+
+并发准入迁入 Redis：每用户并发上限与全局集群并发上限由原子 Lua 脚本准入/释放，槽位带 TTL（`ledger.ai.concurrent-ttl-seconds`，默认 300，不得为 0）以防实例崩溃后槽位泄漏，释放幂等；每日配额与全局熔断行为保持不变。语义校验失败（格式、金额不一致等 `BAD_REQUEST`）时，带校验原因与上一次模型输出进行最多 1 次修复重试，总模型调用不超过 2 次；网络/上游失败不触发修复，两次都失败保持原错误并按原逻辑退配额。
+
+`POST /api/ledgers/{ledgerUuid}/ai-bookkeeping/feedback` 请求体：`{"outcome":"CONFIRMED"|"SKIPPED","edited":false,"categoryOriginal":"住宿"|null,"categoryFinal":"居住"|null,"personAliases":[{"sourceName":"小张","personUuid":"p-zhang","personName":"张三"}]}`。`outcome`/`edited`/分类/别名均做边界校验（长度、数量、`personUuid` 属于当前账本）；确认草稿时沉淀分类偏好与人员别名，跳过只记计数。反馈失败不影响客户端记账，客户端会忽略错误响应。
+
+`GET /api/admin/ai-usage` 返回当日指标：`parseSuccessCount`、`parseFailureCount`、`parseSuccessRate`（0~1）、`confirmedDraftCount`、`editedDraftCount`、`editRate`（0~1）、`avgLatencyMs`、`totalTokens`；旧数据或缺省为 0。
+
+视觉小票为可选直连路径：`ledger.ai.vision-receipt-enabled`（默认 `false`）开启后，小票图片以 Responses API `input_image`（base64 data URL，`detail` 可选）直送模型，仍按 draft-v2 Schema 输出，复用图片配额与隐私要求；默认仍走腾讯 OCR + 文本语义管道。评估结论、成本（单图最多 1024 图像 token）、延迟/风险与试点建议见 `docs/research/2026-12-18-deepseek-flash-receipt-vision.md`。
+
+模型升级回归：离线回归集 `src/test/resources/ai/regression-cases.json`（匿名合成样例，固定参考日期 `2026-10-05` 与 `Asia/Shanghai`，覆盖餐饮/交通/住宿/购物/工资/多币种/多人分摊/共同钱包/日期表达式/边界失败），基线 fixture `src/test/resources/ai/regression-baseline.json` 记录基线模型输出与 token/延迟；评估器 `com.simon.ledger.ai.evaluation.AiRegressionEvaluator` 计算成功率、字段匹配率、平均延迟与 token 总消耗。回归测试 `AiRegressionBaselineTests` 默认只回放基线 fixture，不调用付费接口；仅当 `AI_EVAL_REAL=1` 且 `DEEPSEEK_API_KEY` 存在时才走真实模型入口。本地执行：`mvn -B -ntp test -Dtest=AiRegressionBaselineTests`。接入真实模型时对比候选与基线，成功率/字段匹配率降幅超过阈值（建议 10%）不得上线。
 
 ## 主要接口
 
@@ -124,6 +138,8 @@ GET    /api/ledgers/{ledgerUuid}/changes
 
 GET    /api/ledgers/{ledgerUuid}/ai-bookkeeping/capability
 POST   /api/ledgers/{ledgerUuid}/ai-bookkeeping/parse
+POST   /api/ledgers/{ledgerUuid}/ai-bookkeeping/parse-image
+POST   /api/ledgers/{ledgerUuid}/ai-bookkeeping/feedback
 POST   /api/ledgers/{ledgerUuid}/ai-bookkeeping/transcribe
 ```
 
@@ -144,6 +160,7 @@ DELETE /api/admin/users/{uuid}
 GET  /api/admin/ledgers?keyword=&page=&pageSize=
 GET  /api/admin/audit-logs?page=&pageSize=
 GET  /api/admin/system/health
+GET  /api/admin/ai-usage
 ```
 
 后台登录使用独立 `admin_user` 表，登录 ID 使用 `admin:` 前缀与普通 App 用户隔离。除 `POST /api/admin/auth/login` 外，后台接口都需要有效后台登录态。
@@ -186,7 +203,7 @@ simon-ledger: <token>
 src/main/resources/application-prod.yml.example
 ```
 
-全新数据库直接执行当前 `001_init_schema.sql`（Fresh 001），其中已经包含流水付款人字段、五类实体的 `version` 字段和流水 `clientOperationId` 的 active-only 唯一键；随后必须依次执行 `003_add_admin_console.sql`、`006_anonymize_deleted_accounts.sql`、`007_add_ai_bookkeeping_access.sql`、`008_add_currency_rates_to_cny.sql`、`009_add_transaction_date_precision.sql`、`010_add_transaction_split_mode.sql`、`011_add_ledger_categories.sql`。即使不启用 AI，当前实体查询也依赖 007 的授权列；008 的汇率和审计列、010 的分摊方式、011 的共享分类同样是新版 API 的基本结构。不要再对这类全新结构执行 `002`、`004` 或 `005`，否则会重复添加已有字段或索引。
+全新数据库直接执行当前 `001_init_schema.sql`（Fresh 001），其中已经包含流水付款人字段、五类实体的 `version` 字段和流水 `clientOperationId` 的 active-only 唯一键；随后必须依次执行 `003_add_admin_console.sql`、`006_anonymize_deleted_accounts.sql`、`007_add_ai_bookkeeping_access.sql`、`008_add_currency_rates_to_cny.sql`、`009_add_transaction_date_precision.sql`、`010_add_transaction_split_mode.sql`、`011_add_ledger_categories.sql`、`012_add_transaction_accounting_mode.sql`、`013_add_ai_learning_preferences.sql`。即使不启用 AI，当前实体查询也依赖 007 的授权列；008 的汇率和审计列、010 的分摊方式、011 的共享分类、012 的记账模式、013 的 AI 偏好表同样是新版 API 的基本结构。不要再对这类全新结构执行 `002`、`004` 或 `005`，否则会重复添加已有字段或索引。
 
 历史数据库只执行尚未应用的增量脚本，并严格按编号顺序升级：
 
@@ -201,6 +218,8 @@ sql/008_add_currency_rates_to_cny.sql
 sql/009_add_transaction_date_precision.sql
 sql/010_add_transaction_split_mode.sql
 sql/011_add_ledger_categories.sql
+sql/012_add_transaction_accounting_mode.sql
+sql/013_add_ai_learning_preferences.sql
 ```
 
 `009_add_transaction_date_precision.sql` 只新增 `date_precision`，已有行默认 `TIME`，不重写 `happened_at`。升级前建议先运行只读审计 `sql/audit_bookkeeping_legacy_rows.sql`，检查超长备注、未来日期、未配置币种、非法流水币种代码等历史异常值；新写入会拒绝未来日期和账本未配置币种，但历史异常行只修改备注等未变化字段时仍可保存。

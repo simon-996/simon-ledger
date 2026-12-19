@@ -38,5 +38,9 @@ ledger:
     daily-global-limit: 1000
     concurrent-user-limit: 1
     concurrent-instance-limit: 4
+    # TTL (seconds) for a Redis-held concurrency slot; reclaims a slot if an instance crashes.
+    concurrent-ttl-seconds: 300
+    # Opt-in direct vision receipt path. Default false: Tencent OCR + semantic pipeline stays default.
+    vision-receipt-enabled: false
   web:
     allowed-origin-patterns: http://localhost:*,http://127.0.0.1:*,https://ledger.simon996.com,https://admin-ledger.simon996.com,https://ladmin.simon996.com

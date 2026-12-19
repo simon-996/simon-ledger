@@ -78,6 +78,7 @@ public class AdminServiceImpl extends ServiceImpl<AdminUserMapper, AdminUser> im
     private final DataSource dataSource;
     private final StringRedisTemplate redisTemplate;
     private final AiUsageLimiter aiUsageLimiter;
+    private final AiMetricsRecorder aiMetricsRecorder;
     private final AiProviderConfig aiProviderConfig;
     private final ClientIpResolver clientIpResolver;
 
@@ -201,6 +202,15 @@ public class AdminServiceImpl extends ServiceImpl<AdminUserMapper, AdminUser> im
         resp.setAiEnabledUserCount(userAccountMapper.selectCount(Wrappers.<UserAccount>lambdaQuery()
                 .eq(UserAccount::getAiBookkeepingEnabled, true)
                 .isNull(UserAccount::getDeletedAt)));
+        AiMetricsRecorder.Snapshot metrics = aiMetricsRecorder.snapshot();
+        resp.setParseSuccessCount(metrics.parseSuccessCount());
+        resp.setParseFailureCount(metrics.parseFailureCount());
+        resp.setParseSuccessRate(metrics.parseSuccessRate());
+        resp.setConfirmedDraftCount(metrics.confirmedDraftCount());
+        resp.setEditedDraftCount(metrics.editedDraftCount());
+        resp.setEditRate(metrics.editRate());
+        resp.setAvgLatencyMs(metrics.avgLatencyMs());
+        resp.setTotalTokens(metrics.totalTokens());
         resp.setGeneratedAt(LocalDateTime.now());
 
         List<Map.Entry<Long, long[]>> top = usage.userCounts().entrySet().stream()
