@@ -50,3 +50,9 @@
 - 定向统一（T014）：业务页排版统一走主题 `textTheme`/`AppTextStyles`，禁止局部 `fontWeight`/裸 `TextStyle`；输入统一 `AppTextField`；弹层统一 `showAppSheet` + `AppSheetScaffold`，简单确认统一 `showAppConfirmDialog`，由静态守卫守住。[T014 交接](../../handoff/F008-界面与交互/2026-12-18-T014.md)
 - 定向统一（T015）：`app_surfaces.dart` 提供语义 surface/描边/饱和底档位，业务层清零手调 `withValues(alpha:)`/`Color.alphaBlend`；深浅色卡片不透明、`secondaryContainer` 校正为 muted 角色；玻璃层补 `clear` 档与 Reduce Transparency/高对比实底降级，并记录 iOS 26 原生玻璃评估。[T015 交接](../../handoff/F008-界面与交互/2026-12-18-T015.md)
 - 模拟器走查修复（T016）：`AppSectionCard` 把内边距移入裁剪 `Material`，修复 Android 真机式渲染下四角内容被裁切（我的登录/注册输入框、外观/备份标题与按钮、记账支付方式/币种、统计卡片）；提取 `transactionAccentTheme` 供快速记账与编辑明细共用，编辑明细的支付方式、人员选择与保存按钮同步交易类型语义色，消除同屏蓝/炭黑混用。版本 `2.3.3+19` 已完成 Web 上线并发布 [GitHub Release app-v2.3.3](https://github.com/simon-996/simon-ledger/releases/tag/app-v2.3.3)（SHA-256 `b6cc060b...520147`）。[T016 交接](../../handoff/F008-界面与交互/2026-12-18-T016.md)
+
+## 2.4.0 记账页 AI 吸边胶囊
+
+- 移除记账页顶部 AI 按钮，改为仅记账页显示的可拖动吸边双圆胶囊（相机 / 麦克风）；拖动按实际渲染位置约束并吸边，保留安全区与键盘避让，以及原有待确认角标与提示。
+- 相机圆打开底部弹层选择「拍照 / 相册」，图片压缩后进入草稿复核；麦克风圆打开大圆语音弹层，按住说话、松开发送、上滑取消，60 秒自动结束发送，失败/空音频保留可重试状态。
+- 草稿确认/跳过分别上报反馈，上报失败不阻塞保存或移除草稿；队列移除与待保存编辑串行化，避免草稿被并发写回。实现见 `ai_assistant_capsule.dart`、`ai_assistant_camera_sheet.dart`、`ai_assistant_voice_sheet.dart`，测试 `ai_assistant_capsule_test.dart`（11 项）与 `bookkeeping_tab_test.dart`（30 项）。[T018 验收记录](../../handoff/F008-界面与交互/2026-12-19-T018.md)
