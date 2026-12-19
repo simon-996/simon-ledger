@@ -619,6 +619,14 @@ class _AiBookkeepingFlowState extends State<AiBookkeepingFlow> {
     }
   }
 
+  Future<void> _removeDraft(String itemUuid) {
+    final removal = _pendingEdit.then(
+      (_) => widget.queue.remove(widget.ledger.uuid, itemUuid),
+    );
+    _pendingEdit = removal.catchError((_) {});
+    return removal;
+  }
+
   Future<void> _confirm(AiDraft draft) async {
     final item = _activeItem;
     if (_busy || item == null) return;
@@ -634,7 +642,8 @@ class _AiBookkeepingFlowState extends State<AiBookkeepingFlow> {
       if (!await widget.queue.isSaved(widget.ledger.uuid, item)) {
         await widget.onSave(item, draft);
       }
-      await widget.queue.remove(widget.ledger.uuid, item.uuid);
+      await _removeDraft(item.uuid);
+      _reportFeedback(item, 'CONFIRMED');
       final remaining = await widget.queue.load(widget.ledger.uuid);
       if (!mounted) return;
       setState(() {
@@ -691,7 +700,8 @@ class _AiBookkeepingFlowState extends State<AiBookkeepingFlow> {
       if (_editFailedUuids.contains(item.uuid)) {
         throw StateError('草稿修改未保存');
       }
-      await widget.queue.remove(widget.ledger.uuid, item.uuid);
+      await _removeDraft(item.uuid);
+      _reportFeedback(item, 'SKIPPED');
       final remaining = await widget.queue.load(widget.ledger.uuid);
       if (!mounted) return;
       setState(() {
@@ -778,6 +788,7 @@ class _AiBookkeepingFlowState extends State<AiBookkeepingFlow> {
           } catch (_) {
             if (!await widget.queue.isSaved(widget.ledger.uuid, item)) rethrow;
           }
+          _reportFeedback(item, 'CONFIRMED');
           saved++;
         } catch (_) {
           failed++;
@@ -810,6 +821,48 @@ class _AiBookkeepingFlowState extends State<AiBookkeepingFlow> {
       }
     } finally {
       if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// Best-effort feedback report. Any failure is swallowed so it can never
+  /// roll back a saved transaction, a queue removal, or the UI state.
+  void _reportFeedback(AiDraftItem item, String outcome) {
+    try {
+      final draft = item.draft;
+      final edited = draft.fieldSources.values.any(
+        (value) => value == 'USER',
+      );
+      final aliases = draft.personMatches
+          .where(
+            (match) =>
+                match.personUuid != null &&
+                match.personUuid!.trim().isNotEmpty &&
+                match.sourceName.trim().isNotEmpty &&
+                (match.matchedName?.trim().isNotEmpty ?? false) &&
+                match.matchedName!.trim() != match.sourceName.trim(),
+          )
+          .map(
+            (match) => AiPersonAliasFeedback(
+              sourceName: match.sourceName.trim(),
+              personUuid: match.personUuid!.trim(),
+              personName: match.matchedName!.trim(),
+            ),
+          )
+          .toList(growable: false);
+      unawaited(
+        widget.repository
+            .submitFeedback(
+              widget.ledger.uuid,
+              outcome: outcome,
+              edited: edited,
+              categoryOriginal: draft.categoryOriginalSuggestion,
+              categoryFinal: draft.categorySuggestion,
+              personAliases: aliases,
+            )
+            .catchError((_) {}),
+      );
+    } catch (_) {
+      // Keep the draft flow unaffected when feedback reporting fails.
     }
   }
 

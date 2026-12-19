@@ -40,6 +40,7 @@ import 'transaction_split_draft.dart';
 import 'transaction_split_editor.dart';
 import 'category_manager_sheet.dart';
 import 'ai_bookkeeping_flow.dart';
+import 'ai_assistant_capsule.dart';
 
 part 'bookkeeping_chrome_widgets.dart';
 part 'bookkeeping_ledger_picker_sheet.dart';
@@ -1148,6 +1149,12 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
             bottomSafeInset: widget.bottomSafeInset,
             keyboardBottom: keyboardBottom,
           );
+          final activeLedger = selectedLedger;
+          final capsuleVisible = widget.isActive &&
+              aiEligible &&
+              recordableLedgers.isNotEmpty &&
+              keyboardBottom == 0 &&
+              activeLedger != null;
 
           return Stack(
             children: [
@@ -1177,34 +1184,6 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
                             _switchSelectedLedger(ledgerUuid);
                           },
                         ),
-                        if (aiEligible &&
-                            (aiCapability?.textAvailable == true ||
-                                aiPending.isNotEmpty)) ...[
-                          const SizedBox(height: AppSpace.compactInset),
-                          AppButton.secondary(
-                            onPressed: () => _openAiFlow(
-                              selectedLedger,
-                              canParse: aiCapability?.textAvailable == true,
-                              canTranscribe:
-                                  aiCapability?.voiceAvailable == true,
-                              canParseImage:
-                                  aiCapability?.imageAvailable == true,
-                              draftSchemaVersion:
-                                  aiCapability?.draftSchemaVersion ?? 1,
-                              remainingParse: aiCapability?.remainingParse ?? 0,
-                              remainingTranscribe:
-                                  aiCapability?.remainingTranscribe ?? 0,
-                              remainingImage: aiCapability?.remainingImage ?? 0,
-                              dailyLimit: aiCapability?.dailyLimit ?? 0,
-                              imageDailyLimit:
-                                  aiCapability?.imageDailyLimit ?? 0,
-                            ),
-                            icon: Icons.auto_awesome_outlined,
-                            label: aiPending.isNotEmpty
-                                ? '继续确认 ${aiPending.length} 笔 AI 草稿'
-                                : 'AI 记账',
-                          ),
-                        ],
                         if (syncStatus?.hasPending == true) ...[
                           const SizedBox(height: AppSpace.compactInset),
                           _BookkeepingSyncBanner(status: syncStatus!),
@@ -1764,6 +1743,33 @@ class _BookkeepingTabState extends ConsumerState<BookkeepingTab>
                   ),
                 ),
               ),
+              if (capsuleVisible)
+                AiAssistantCapsule(
+                  ledger: activeLedger,
+                  people: peopleAsyncValue.value ?? const [],
+                  queue: ref.read(aiDraftQueueProvider),
+                  repository: ref.read(aiBookkeepingRepositoryProvider),
+                  canParse: aiCapability?.textAvailable == true,
+                  canTranscribe: aiCapability?.voiceAvailable == true,
+                  canParseImage: aiCapability?.imageAvailable == true,
+                  draftSchemaVersion: aiCapability?.draftSchemaVersion ?? 1,
+                  pendingCount: aiPending.length,
+                  bottomReserve: navigationReserve +
+                      _BookkeepingSaveTray.contentHeight +
+                      AppSpace.md,
+                  onOpenFlow: () => _openAiFlow(
+                    activeLedger,
+                    canParse: aiCapability?.textAvailable == true,
+                    canTranscribe: aiCapability?.voiceAvailable == true,
+                    canParseImage: aiCapability?.imageAvailable == true,
+                    draftSchemaVersion: aiCapability?.draftSchemaVersion ?? 1,
+                    remainingParse: aiCapability?.remainingParse ?? 0,
+                    remainingTranscribe: aiCapability?.remainingTranscribe ?? 0,
+                    remainingImage: aiCapability?.remainingImage ?? 0,
+                    dailyLimit: aiCapability?.dailyLimit ?? 0,
+                    imageDailyLimit: aiCapability?.imageDailyLimit ?? 0,
+                  ),
+                ),
             ],
           );
         },
